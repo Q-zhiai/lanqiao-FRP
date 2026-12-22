@@ -184,3 +184,34 @@ sudo bash /opt/lanqiao/deploy/uninstall.sh --purge
 - `/etc/lanqiao`、`/opt/lanqiao/data` 权限不要放宽；不要把密钥/数据库提交进 Git。
 - 保持 frps / frpc 版本一致并关注官方安全公告。
 - 定期备份 SQLite：`sqlite3 /opt/lanqiao/data/lanqiao.db ".backup '/root/backup-$(date +%F).db'"`。
+
+---
+
+## 8. 迁移到新服务器（一键迁移）
+
+适用：旧服务器到期 / 换机。要求新机同为 Ubuntu 22.04+ / Debian 12、amd64，且 DNS 域名（`fmjj.top`）托管在 Cloudflare（自动切 DNS 需要 API Token）。
+
+### 旧机导出
+面板 → **设置 → 迁移与备份 → 下载迁移包**（`GET /api/migration/export`，需登录；`manifest.json` + `lanqiao.db` 一致性快照 + `secrets.env` + 域名入口信息）。低峰导出；导出之后的写入不会进包。
+
+### 新机导入
+```bash
+curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install.sh -o install.sh
+sudo bash install.sh --bundle ./lanqiao-migrate-YYYYMMDD-HHMMSS.tar.gz --cf-token <Cloudflare API Token>
+```
+等价手动：先 `bash install.sh` 装同版本 → `sudo bash /opt/lanqiao/deploy/migrate-import.sh --bundle <包> --cf-token <token>`。
+
+`migrate-import.sh` 做的事：备份新机 → 恢复 DB + `secrets.env` → 改 `lanqiao.env` 的 `LQ_PUBLIC_HOST / LQ_PANEL_URL / LQ_DOMAIN / LQ_DOMAIN_READY` 与 DB 的 `public_host` → 重跑 `deploy/install.sh` 重新渲染 `frps.toml` → `setup-https.sh` 按旧域名签证书 →（有 token 时）`migrate-dns.sh` 把旧 IP 的 A 记录全量改到新 IP → 验证 HTTPS。证书在新机按需重新签发，不需要搬 Caddy 数据。
+
+`--cf-token` 对应 Cloudflare API Token 权限：`Zone:Read` + `DNS:Edit`（范围限 `fmjj.top`）。旧 IP 取自切换前 `getent ahostsv4 <面板域名>`；新 IP 自动探测（阿里云元数据 eipv4 → 外网回显），也可 `--new-ip`。可先只跑：
+```bash
+sudo bash /opt/lanqiao/deploy/migrate-dns.sh --token <T> --zone fmjj.top --old-ip <旧IP> --dry-run
+```
+
+### 客户端
+接入地址为域名（`public_host=frp.fmjj.top`）且 frpc 为自动同步版（`lanqiao-frpc.service` + `lanqiao-frpc-sync.timer`，20s）时：DNS 生效后自动拉取新配置并连上新机，不用动任何客户端。写死 IP 的旧客户端需改 `serverAddr`。
+
+### 验证与回退
+- 新机：`https://frp.fmjj.top` 登录 → 隧道 / 映射 / 流量 / 审计记录都在；`systemctl status lanqiao lanqiao-frps caddy`。
+- 旧机保持不动，确认新机正常后再释放。
+- 新机迁移前数据在 `/opt/lanqiao-backups/pre-migrate-<时间>/`。

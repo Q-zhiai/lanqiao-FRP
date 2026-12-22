@@ -1,5 +1,17 @@
 # 更新日志（CHANGELOG）
 
+## v2.5.0 — 2026-12-22
+
+- **一键迁移**：设置页新增「迁移与备份 → 下载迁移包」（`GET /api/migration/export`：SQLite 一致性快照 + `secrets.env` + 域名/入口 manifest）；
+  新机 `install.sh --bundle <包>`（→ `deploy/migrate-import.sh`）一键恢复全部数据并沿用旧密钥；`--cf-token` 时
+  `deploy/migrate-dns.sh` 自动把 Cloudflare 中指向旧 IP 的 A 记录切到新机 IP；新机按旧域名自动重签 HTTPS 证书。
+- **接入地址域名化**：`public_host` 由 IP 改为 `frp.fmjj.top`（`LQ_PUBLIC_HOST` / settings），frpc `serverAddr` 随之用域名——
+  迁移时只需切 DNS，客户端即可自动重连。
+- **客户端升级为 0.72.1 自动同步版**：Ubuntu 节点换装 `/usr/local/bin/frpc-lanqiao` + `/etc/lanqiao-client/frpc.toml` +
+  `lanqiao-frpc.service` / `lanqiao-frpc-sync.timer`（20s 同步），旧 0.52.3 frpc 已停用；面板改映射自动生效。
+- 迁移文档：README「迁移到新服务器（一键迁移）」、`docs/DEPLOY.md` 第 8 节。
+
+
 ## v2.3.4 — 2026-12-22
 
 - 修复：Windows 上打包的发布包在 tar 里没有可执行位，一键安装在预检时误报「缺少控制面二进制」。

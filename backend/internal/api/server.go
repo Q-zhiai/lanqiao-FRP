@@ -193,6 +193,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/activity", auth(s.handleActivity))
 	mux.HandleFunc("GET /api/settings", auth(s.handleGetSettings))
 	mux.HandleFunc("PATCH /api/settings", auth(s.handleUpdateSettings))
+	mux.HandleFunc("GET /api/migration/export", auth(s.handleMigrationExport))
 
 	mux.HandleFunc("/", s.staticHandler)
 

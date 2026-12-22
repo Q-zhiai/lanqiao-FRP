@@ -307,6 +307,16 @@ func (s *Store) Close() error { return s.db.Close() }
 
 func (s *Store) DBPath() string { return filepath.Join(s.dir, "lanqiao.db") }
 
+// SnapshotTo writes a consistent standalone copy of the database to dst.
+// Used by the migration export endpoint (VACUUM INTO keeps WAL state consistent).
+func (s *Store) SnapshotTo(dst string) error {
+	if err := os.Remove(dst); err != nil && !os.IsNotExist(err) {
+		return err
+	}
+	_, err := s.db.Exec(`VACUUM INTO ?`, dst)
+	return err
+}
+
 func (s *Store) Dir() string { return s.dir }
 
 // ---- settings ----

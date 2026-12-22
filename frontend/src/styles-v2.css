@@ -209,3 +209,13 @@
 .game-preset-head small { font-size: 10.5px; color: var(--muted); line-height: 1.5; }
 .game-preset-row select { width: 100%; padding: 9px 10px; border: 1px solid var(--line-strong); border-radius: 9px; background: #fff; font-size: 12.5px; color: var(--ink); }
 .game-preset-hint { margin: 0; font-size: 11px; line-height: 1.6; color: var(--green-dark); }
+
+/* ---- settings: migration export ---- */
+.migration-box { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: rgba(31, 111, 84, .04); }
+.migration-box > div { min-width: 0; }
+.migration-box strong { display: block; font-size: 13px; color: var(--ink); margin-bottom: 4px; }
+.migration-box p { margin: 0; font-size: 11.5px; line-height: 1.65; color: var(--muted); }
+.migration-box .button { flex: 0 0 auto; text-decoration: none; gap: 6px; }
+.migration-box code, .migration-note code { font-family: 'JetBrains Mono Variable', ui-monospace, monospace; font-size: 11px; padding: 1px 5px; border-radius: 5px; background: rgba(20, 35, 29, .06); }
+.migration-note { margin: 10px 0 0; font-size: 11px; line-height: 1.7; color: var(--muted); }
+@media (max-width: 560px) { .migration-box { flex-direction: column; align-items: stretch; } .migration-box .button { justify-content: center; } }

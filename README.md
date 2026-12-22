@@ -7,7 +7,7 @@
 
 支持自定义域名与根域名快捷选择、游戏联机预设（Minecraft Java / 基岩版等）、Caddy 按需自动 HTTPS、实时在线状态与流量观测、审计日志。
 
-当前版本 **v2.3.4** · [MIT License](LICENSE)
+当前版本 **v2.5.0** · [MIT License](LICENSE)
 
 GitHub 仓库：<https://github.com/Q-zhiai/lanqiao-FRP>
 
@@ -21,6 +21,7 @@ GitHub 仓库：<https://github.com/Q-zhiai/lanqiao-FRP>
 - **域名自由**：HTTP 映射可填任意域名；也可在设置里维护多个「根域名」，添加映射时只填名字 + 下拉选根域名。
 - **TCP / UDP 也能命名**：给端口映射配一个访问域名（`ssh.example.com:20022`、`mc.example.com:25565`）。
 - **游戏联机预设**：Minecraft Java / 基岩版、Palworld、Terraria、Valheim、CS2、Rust、Factorio 等 12 个预设，一键填好协议/端口/名字/域名。
+- **一键迁移**：设置页导出迁移包（DB + 密钥 + 域名信息）→ 新服务器 `install.sh --bundle 包 --cf-token <CF Token>` 一键恢复，自动把 Cloudflare A 记录切到新 IP、按旧域名重签 HTTPS；客户端用域名接入 + 自动同步，DNS 生效后自动连上新机。
 - **自动 HTTPS**：Caddy v2 + on-demand TLS（Let's Encrypt，TLS-ALPN-01），按映射域名白名单签发；未知域名拒绝签发。
 - **安全默认**：单管理员 bcrypt 密码、HttpOnly + Secure 会话 Cookie（12h）、登录失败限流、写接口 Origin 校验、
   agent key 认证、frps 强制 TLS、systemd 沙箱与内存上限。
@@ -159,6 +160,27 @@ printf '%s' '新密码' | sudo runuser -u lanqiao -- /opt/lanqiao/bin/lanqiao -d
 sudo systemctl start lanqiao
 ```
 
+### 5. 迁移到新服务器（一键迁移）
+
+服务器快到期 / 要换机时：
+
+1. **旧面板 → 设置 → 迁移与备份 → 下载迁移包**。得到 `lanqiao-migrate-<时间>.tar.gz`，内含：SQLite 一致性快照（隧道 / 映射 / 设置 / 流量 / 审计、管理员密码哈希）、frps 密钥（`secrets.env`）、域名与入口信息（`manifest.json`）。建议在低峰时导出，导出后旧面板的新写入不会进包。
+2. 新服务器（Ubuntu 22.04+ / Debian 12，amd64）安全组放行 `8088/7000/20000-29999`（+`80/443`）。把迁移包传上去，执行一条命令：
+
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install.sh -o install.sh
+   sudo bash install.sh --bundle ./lanqiao-migrate-20261222-193806.tar.gz --cf-token <Cloudflare_API_Token>
+   ```
+
+3. 脚本依次：装同版本 → 恢复数据库与 frps 密钥 → 重写 `lanqiao.env` / `frps.toml` → `setup-https.sh` 按旧域名在新机重新签发 HTTPS 证书 → 如果给了 Cloudflare Token：把 `fmjj.top` 里所有指向旧 IP 的 A 记录改成新机 IP → 等解析生效并验证 HTTPS → 打印结果。
+4. 客户端：`public_host` 已是域名（`frp.fmjj.top`），frpc 使用域名接入 + 20 秒自动同步；DNS 生效后各节点会自动拉取新配置并连上新机，**不用改客户端**。（仍写死旧 IP 的旧客户端需要改 `serverAddr` 或重新执行接入命令。）
+5. 验证新面板（隧道 / 映射 / 流量 / 审计都在）后，再停掉/释放旧服务器。旧机数据保留，可作回退。
+
+Cloudflare API Token 权限：`Zone → Zone → Read` + `Zone → DNS → Edit`（范围限 `fmjj.top` 即可）。不用 `--cf-token` 也行，脚本会提示手动把 zone 里指向旧 IP 的 A 记录改到新 IP。也可单独跑 `deploy/migrate-dns.sh --token ... --zone fmjj.top --old-ip <旧IP>`（`--dry-run` 可先预览）。
+
+> 说明：`install.sh --bundle` 默认不交互；--public-host 不传时会自动探测新机 IP。若旧包的 `public_host` 是 IP，导入时会把新机 IP 写回；若已是域名则保持域名只切 DNS。
+
+
 ---
 
 ## 从源码构建
@@ -245,6 +267,8 @@ Caddy 日志 `journalctl -u caddy -f` 可看到按需签发情况。
 
 **EIP 换了 / 公网 IP 变了怎么办？** 在面板「设置 → 公网地址」改成新 IP（同时改 `/etc/lanqiao/lanqiao.env` 的
 `LQ_PUBLIC_HOST` 并重启 `lanqiao`），各客户端会在下次同步时自动拿到新 `serverAddr` 并重连；有域名的话更新 DNS 即可。
+
+**迁移时客户端要重新配吗？** 不用：接入地址用域名（`frp.fmjj.top`）且 frpc 是自动同步版时，切完 DNS 后 20 秒内自动连上新机。只有仍把旧 IP 写死在自己配置里的旧客户端需要改一次 `serverAddr`。
 
 **支持 ARM / 其他系统吗？** 目前发布包是 linux/amd64、systemd（Ubuntu/Debian）。源码可自行交叉编译。
 

@@ -341,7 +341,7 @@ else
   [ -x "$RELEASE_DIR/bin/frpc-lanqiao" ] && install -m 0755 -o root -g root "$RELEASE_DIR/bin/frpc-lanqiao" "$LQ_ROOT/bin/frpc-lanqiao"
 fi
 install -m 0755 -o root -g root "$RELEASE_DIR/bin/lanqiao" "$LQ_ROOT/bin/lanqiao"
-for f in install.sh rollback.sh upgrade.sh uninstall.sh setup-https.sh common.sh frps.toml.tmpl lanqiao.service lanqiao-frps.service Caddyfile.tmpl; do
+for f in install.sh rollback.sh upgrade.sh uninstall.sh setup-https.sh migrate-import.sh migrate-dns.sh common.sh frps.toml.tmpl lanqiao.service lanqiao-frps.service Caddyfile.tmpl; do
   [ -f "$SCRIPT_DIR/$f" ] && install -m 0644 -o root -g root "$SCRIPT_DIR/$f" "$LQ_ROOT/deploy/$f"
 done
 chmod 0755 "$LQ_ROOT"/deploy/*.sh

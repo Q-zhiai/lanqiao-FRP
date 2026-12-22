@@ -24,6 +24,8 @@
 #   --yes                   不交互，全部用默认值（配合 --domain 使用）
 #   --take-over-7000        允许接管占用 7000 的旧 frps（旧 FRP-Panel 场景）
 #   -h, --help              显示帮助
+#   --bundle <迁移包>       迁移模式：装好同版本后导入 `install.sh --bundle` 的迁移包（旧机设置页下载）
+#   --cf-token <Token>      配合 --bundle：Cloudflare API Token（Zone:Read + DNS:Edit），自动把 A 记录切到新 IP
 #
 # 安装后：
 #   控制面 /opt/lanqiao/bin/lanqiao，数据 /opt/lanqiao/data，配置 /etc/lanqiao
@@ -39,6 +41,8 @@ REPO="${LANQIAO_REPO:-$LANQIAO_DEFAULT_REPO}"
 VERSION="latest"
 RELEASE_URL="${LANQIAO_RELEASE_URL:-}"
 RELEASE_FILE=""
+BUNDLE=""
+CF_TOKEN="${CF_API_TOKEN:-}"
 DOMAIN=""
 TUNNEL_DOMAIN=""
 EMAIL=""
@@ -56,7 +60,7 @@ info() { printf '%b\n' "    $*"; }
 warn() { printf '%b\n' "${c_ylw}[warn]${c_off} $*" >&2; }
 die()  { printf '%b\n' "${c_red}[error]${c_off} $*" >&2; exit 1; }
 
-usage() { sed -n '2,32p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -68,6 +72,8 @@ while [ $# -gt 0 ]; do
     --release-url)    RELEASE_URL="${2:-}"; shift 2 ;;
     --release-file)   RELEASE_FILE="${2:-}"; shift 2 ;;
     --repo)           REPO="${2:-}"; shift 2 ;;
+    --bundle)         BUNDLE="${2:-}"; shift 2 ;;
+    --cf-token)       CF_TOKEN="${2:-}"; shift 2 ;;
     --no-https)       NO_HTTPS=1; shift ;;
     --no-ufw)         NO_UFW=1; shift ;;
     --dry-run)        DRY_RUN=1; shift ;;
@@ -89,7 +95,7 @@ ask() { # ask <var> <prompt>
 }
 
 # ---- 域名：交互模式或命令行参数 ----
-if [ "$NO_HTTPS" = 0 ] && [ -z "$DOMAIN" ] && [ "$ASSUME_YES" = 0 ] && [ -r /dev/tty ]; then
+if [ "$NO_HTTPS" = 0 ] && [ -z "$DOMAIN" ] && [ -z "$BUNDLE" ] && [ "$ASSUME_YES" = 0 ] && [ -r /dev/tty ]; then
   ask DOMAIN "面板域名（如 frp.example.com；直接回车 = 先用 IP:8088 访问）: "
   if [ -n "$DOMAIN" ] && [ -z "$EMAIL" ]; then
     ask EMAIL "Let's Encrypt 邮箱（可留空，自动用 admin@域名）: "
@@ -172,6 +178,17 @@ bash "$REL/deploy/install.sh" "${INSTALL_ARGS[@]}"
 # 安装脚本会自动探测公网 IP；这里读回最终生效值
 if [ -z "$PUBLIC_HOST" ]; then
   PUBLIC_HOST="$(grep '^LQ_PUBLIC_HOST=' /etc/lanqiao/lanqiao.env 2>/dev/null | tail -n1 | cut -d= -f2- || true)"
+fi
+
+# ---- 迁移模式：恢复旧机数据 + 按旧域名启用 HTTPS（+ 可选 Cloudflare DNS 切换）----
+if [ -n "$BUNDLE" ]; then
+  [ -f "$BUNDLE" ] || die "迁移包不存在：$BUNDLE"
+  say "导入迁移包（恢复旧机数据与域名配置）"
+  MIG_ARGS=(--bundle "$BUNDLE" --release-dir "$REL")
+  [ -n "$PUBLIC_HOST" ] && MIG_ARGS+=(--public-host "$PUBLIC_HOST")
+  [ -n "$CF_TOKEN" ] && MIG_ARGS+=(--cf-token "$CF_TOKEN")
+  bash "$REL/deploy/migrate-import.sh" "${MIG_ARGS[@]}"
+  exit 0
 fi
 
 # ---- 3. 域名 + 自动 HTTPS（可选）----

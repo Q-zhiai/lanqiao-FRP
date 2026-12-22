@@ -89,6 +89,17 @@ export default function SettingsPage() {
           <div className="settings-form-foot"><span /><Button type="submit" icon={Save} loading={saving}>保存网关设置</Button></div>
         </form>
       </Panel>
+      <Panel className="settings-section">
+        <PanelHeader title="迁移与备份" meta="换服务器时一键搬家" action={<span className="section-icon"><Download /></span>} />
+        <div className="migration-box">
+          <div>
+            <strong>导出迁移包</strong>
+            <p>打包数据库（隧道 / 映射 / 设置 / 流量与审计记录）、frps 密钥与域名信息。新服务器上运行 <code>install.sh --bundle 迁移包</code> 即可恢复；HTTPS 证书会在新机按域名自动重新签发。建议在低峰时段导出，导出后旧面板的写入不会进入迁移包。</p>
+          </div>
+          <a className="button button-secondary" href="/api/migration/export" download><Download /><span>下载迁移包</span></a>
+        </div>
+        <p className="migration-note">迁移步骤：① 旧机点「下载迁移包」→ ② 新机（Ubuntu 22.04+ / Debian 12、amd64）上传迁移包并执行 <code>sudo bash install.sh --bundle &lt;迁移包&gt; --cf-token &lt;Cloudflare API Token&gt;</code> → ③ 脚本恢复数据、配好 HTTPS，并把 Cloudflare 上指向旧 IP 的 A 记录改成新 IP → ④ 客户端自动连上新机（已使用域名接入 + 自动同步）。</p>
+      </Panel>
     </div>
     <aside className="settings-aside">
       <Panel className="settings-summary"><PanelHeader title="运行参数" meta="只读摘要" /><dl>
