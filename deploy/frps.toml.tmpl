@@ -1,0 +1,47 @@
+# 岚桥 LANQIAO · frps v0.72.1 生产配置模板
+# 由 deploy/install.sh 渲染到 /etc/lanqiao/frps.toml（root:lanqiao 0640）。
+# 占位符：__FRPS_TOKEN__  __FRPS_ADMIN_USER__  __FRPS_ADMIN_PASSWORD__  __SUBDOMAIN_HOST__
+# 仅使用 frps v0.72.1 已验证字段（frps verify 通过），不要在此加入未验证字段。
+# 渲染方式：bash deploy/render-frps.sh（或由 install.sh 自动完成）；也可手工 sed 后：
+#   /opt/lanqiao/bin/frps verify -c /etc/lanqiao/frps.toml
+
+# ---- 客户端控制连接（frpc serverAddr/serverPort）----
+bindAddr = "0.0.0.0"       # 必须公网可达；阿里云安全组放行 TCP 7000
+bindPort = 7000
+
+# 不要设置 proxyBindAddr：它同时作用于 vhostHTTPPort 与 TCP/UDP 远程端口，
+# 设成 127.0.0.1 会让 20000-29999 的 TCP/UDP 隧道只绑回环、无法公网访问。
+
+# ---- 认证：所有节点共用一个 token（控制面用同一值生成 frpc.toml）----
+auth.method = "token"
+auth.token = "__FRPS_TOKEN__"
+
+# ---- 传输层 TLS（实测必需）----
+# 2026-12-21 在 203.0.113.10 上实测：明文 frp 登录在公网路径会被中间设备立即断开
+# （frpc: session shutdown；frps: prelogin 30s 超时），同一配置启用 TLS 后正常。
+# 因此强制 TLS：客户端配置 transport.tls.enable = true。
+transport.tls.force = true
+
+# ---- TCP/UDP 隧道允许分配的远程端口范围（与产品契约一致）----
+allowPorts = [
+  { start = 20000, end = 29999 }
+]
+
+# ---- HTTP 隧道入口 ----
+# 18080 为 frps 的 vhost HTTP 入口，按 Host 头路由到各隧道。
+# 注意：frps 无法让 18080 单独只绑 127.0.0.1（见上方 proxyBindAddr 说明），
+# 因此 18080 会监听 0.0.0.0，请勿在安全组放行 18080；install.sh 在 UFW 启用时补一条 deny 规则。
+# 阶段二由 Caddy 在 443 终止 TLS 后反代到 127.0.0.1:18080（保留 Host）。
+vhostHTTPPort = 18080
+subDomainHost = "__SUBDOMAIN_HOST__"   # 阶段一不依赖域名，但仍写入，便于阶段二免改配置
+
+# ---- Dashboard / Admin API：仅回环，Basic Auth；控制面通过它只读轮询 ----
+webServer.addr = "127.0.0.1"
+webServer.port = 17500
+webServer.user = "__FRPS_ADMIN_USER__"
+webServer.password = "__FRPS_ADMIN_PASSWORD__"
+
+# ---- 日志：输出到 stdout，由 journald 收集 ----
+log.to = "console"
+log.level = "info"
+log.disablePrintColor = true

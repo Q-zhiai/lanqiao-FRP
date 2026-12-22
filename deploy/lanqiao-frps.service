@@ -1,0 +1,56 @@
+# 岚桥 LANQIAO · frps v0.72.1 数据面
+# 安装位置：/etc/systemd/system/lanqiao-frps.service（由 deploy/install.sh 拷贝）
+# 独立于旧 FRP-Panel 的 frps（名称 lanqiao-frps，无名字冲突）。
+# 监听：TCP 7000（frpc 控制连接，公网）、TCP 18080（vhost HTTP，仅 Caddy 反代，勿对公网放行）、
+#       127.0.0.1:17500（Admin API，Basic Auth）、TCP/UDP 20000-29999（隧道远程端口）。
+# 配置：/etc/lanqiao/frps.toml（root:lanqiao 0640）
+# 回归：修改后执行  /opt/lanqiao/bin/frps verify -c /etc/lanqiao/frps.toml && systemctl restart lanqiao-frps
+
+[Unit]
+Description=LANQIAO frps v0.72.1 (data plane)
+Documentation=https://github.com/fatedier/frp/releases/tag/v0.72.1
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=lanqiao
+Group=lanqiao
+ExecStart=/opt/lanqiao/bin/frps -c /etc/lanqiao/frps.toml
+Restart=always
+RestartSec=3
+# 大量并发连接需要较高 fd 上限
+LimitNOFILE=65536
+# frps 崩溃后给 systemd 一个干净的退出状态
+KillMode=process
+TimeoutStopSec=15
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=lanqiao-frps
+
+# ---- 安全加固 ----
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+ReadOnlyPaths=/etc/lanqiao
+# frps 不需要写任何目录（日志走 journald）
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+# ---- 资源预算：frps ≤ 40MB 常驻，上限 120M ----
+MemoryMax=120M
+MemorySwapMax=0
+CPUQuota=120%
+
+[Install]
+WantedBy=multi-user.target

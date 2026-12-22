@@ -1,0 +1,47 @@
+# ---- build outputs ----
+dist/
+frontend/dist/
+backend/bin/
+*.exe
+*.test
+*.out
+
+# ---- dependencies ----
+frontend/node_modules/
+node_modules/
+
+# ---- runtime data / local dev ----
+data/
+backend/data/
+backend/data-*/
+dev-data/
+dev-v2/
+*.db
+*.db-shm
+*.db-wal
+*.log
+
+# ---- secrets & local config ----
+.env
+.env.*
+*.local
+initial-admin.txt
+lanqiao.env
+secrets.env
+frps.toml
+!deploy/frps.toml.tmpl
+
+# ---- QA & screenshots (kept outside the repo) ----
+**/QA/
+**/QA2/
+**/screenshots/
+
+# ---- tooling / OS ----
+tools/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

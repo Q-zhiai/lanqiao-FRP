@@ -1,0 +1,7 @@
+# local test data / build output
+.tmp/
+bin/
+data/
+*.db
+*.db-wal
+*.db-shm

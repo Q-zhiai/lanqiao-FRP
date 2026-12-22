@@ -1,0 +1,57 @@
+# 岚桥 LANQIAO · 控制面（Go）
+# 安装位置：/etc/systemd/system/lanqiao.service（由 deploy/install.sh 拷贝）
+# 运行用户 lanqiao（无登录 shell）；数据目录 /opt/lanqiao/data（0700，lanqiao:lanqiao）
+# 配置来源：/etc/lanqiao/lanqiao.env（0600 root:root，systemd 以 root 读取后注入，进程无需读权限）
+# 回归：修改本文件后执行  systemctl daemon-reload && systemctl restart lanqiao
+
+[Unit]
+Description=LANQIAO control plane (Go, listens on :8088)
+Documentation=file:///opt/lanqiao/deploy/../docs/DEPLOY.md
+After=network-online.target lanqiao-frps.service
+Wants=network-online.target
+# 不 Requires frps：frps 未就绪时控制面仍可启动并显示「数据延迟」而不是崩溃循环
+
+[Service]
+Type=simple
+User=lanqiao
+Group=lanqiao
+WorkingDirectory=/opt/lanqiao
+EnvironmentFile=/etc/lanqiao/lanqiao.env
+ExecStart=/opt/lanqiao/bin/lanqiao
+Restart=always
+RestartSec=3
+TimeoutStopSec=20
+LimitNOFILE=65536
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=lanqiao
+
+# ---- 安全加固（适度）----
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+# 需要写：SQLite 数据库；需要只读：静态前端、/etc/lanqiao（可选读取 LQ_FRPS_CONFIG）
+ReadWritePaths=/opt/lanqiao/data
+ReadOnlyPaths=/opt/lanqiao/web /opt/lanqiao/bin
+# /proc 保持可读：控制面从 /proc/meminfo、/proc/stat、/proc/loadavg 读取主机指标
+# 网络仅需回环（frps Admin API、自身监听）与对外监听 8088
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+# ---- 2C2G 资源预算：Go 控制面常驻 RSS ≤ 40MB，上限 160M ----
+MemoryMax=160M
+MemorySwapMax=0
+CPUQuota=100%
+
+[Install]
+WantedBy=multi-user.target

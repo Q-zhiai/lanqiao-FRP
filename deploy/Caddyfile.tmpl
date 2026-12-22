@@ -1,0 +1,57 @@
+# 岚桥 LANQIAO · Caddyfile 模板（统一 443 + 按需 TLS）
+# 渲染：bash deploy/setup-https.sh（占位符 __ACME_EMAIL__ __PANEL_DOMAIN__ __TUNNEL_DOMAIN__）
+# 安装到：/etc/caddy/Caddyfile
+#
+# 设计说明（2026-12-22 实测后定稿）：
+#   - 只监听 443；不监听 80（本机 80 被宝塔 nginx 占用；证书用 TLS-ALPN-01 签发）。
+#   - 所有站点统一走 on-demand TLS：每次握手先问控制面 /api/tls/ask?domain=xxx，
+#     200 才签发；控制面只对「面板域名」和「已启用的 HTTP 映射域名」返回 200。
+#   - 路由：主机名 == 面板域名 → 127.0.0.1:8088；其余（*.xxx 及任意自定义域名）→ frps vhost 127.0.0.1:18080。
+#   - 之前试过「具名站点 + :443 兜底」的写法，实测 Caddy 不会为具名站点自动取证书
+#     （ON_DEMAND=false 且不触发 ACME），统一成单一 :443 站点后证书正常签发。
+#
+# Cloudflare 记录必须为「灰云 / 仅 DNS」，否则 TLS-ALPN 校验会落到 Cloudflare 边缘而失败。
+
+{
+	# 管理端点仅本机；默认即此值，显式写出避免被其他配置改掉
+	admin 127.0.0.1:2019
+	email __ACME_EMAIL__
+	# 我们只监听 443，不要 Caddy 自动建 :80 跳转监听
+	auto_https disable_redirects
+	log {
+		output stdout
+		level INFO
+	}
+
+	# on-demand TLS 白名单：由控制面决定哪些域名可以签发证书
+	on_demand_tls {
+		ask http://127.0.0.1:8088/api/tls/ask
+	}
+}
+
+:443 {
+	tls {
+		on_demand
+	}
+
+	# ---- 面板：走控制面 8088 ----
+	@panel host __PANEL_DOMAIN__
+	handle @panel {
+		encode zstd gzip
+		# Caddy 默认注入 X-Forwarded-For / X-Forwarded-Proto / X-Forwarded-Host，
+		# 控制面据此判定 HTTPS（Cookie Secure）与面板 URL；Host 头原样透传。
+		reverse_proxy 127.0.0.1:8088
+	}
+
+	# ---- 隧道入口：平台子域 + 任意自定义域名 → frps vhost 18080 ----
+	handle {
+		reverse_proxy 127.0.0.1:18080 {
+			flush_interval -1
+			transport http {
+				read_timeout 0
+				write_timeout 0
+				dial_timeout 5s
+			}
+		}
+	}
+}

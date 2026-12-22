@@ -1,0 +1,75 @@
+# 更新日志（CHANGELOG）
+
+## v2.3.3 — 2026-12-22
+
+- 仓库发布到 GitHub：<https://github.com/Q-zhiai/lanqiao-FRP>；
+  `install.sh` 的 `LANQIAO_DEFAULT_REPO` 指向该仓库，README / DEPLOY 的一键安装地址同步更新。
+
+## v2.3.2 — 2026-12-22
+
+- **弹性公网 IP（EIP）/ NAT 云服务器识别**：`deploy/install.sh` 自动探测公网地址时优先读取阿里云元数据 `eipv4`，
+  其次外网回显，最后网卡地址；若只拿到私网 IP（EIP/NAT 典型情况），交互模式提示输入、非交互模式明确报错，
+  不再把内网 IP 误当公网地址。可用 `--public-host <EIP>` 显式指定。
+- README 增加 EIP / 更换公网 IP 的 FAQ。
+
+## v2.3.1 — 2026-12-22
+
+- 清理仓库中的个人环境信息（域名/IP/本地路径全部替换为示例或改为自动探测），补充 README 与各文档；
+- 验证干净仓库可从零 `npm ci && npm run build` 并打包发布 `lanqiao-linux-amd64.tar.gz`；
+- 用根目录 `install.sh`（`--release-file` 指向本地发布包）在本机生产环境复跑一键安装，确认幂等、配置与 HTTPS 不受影响。
+
+## v2.3.0 — 2026-12-22
+
+- **游戏联机预设**：添加映射抽屉新增「游戏预设」下拉（Minecraft Java / 基岩版、Palworld、Terraria、Valheim、CS2、Rust、
+  Factorio、7 Days to Die、DST、Garry's Mod、ARK），一键填好协议、本地端口、远程端口、名称与访问域名。
+- **代码整理 / 开源准备**：仓库只保留源码与文档；开发产物（构建包、截图、测试工具）移出仓库并加入 `.gitignore`。
+- **一键安装**：新增根目录 `install.sh`（`curl … | sudo bash`），自动获取 GitHub Release 包、探测公网 IP、
+  可选配置域名与自动 HTTPS；`deploy/install.sh` 支持自动探测公网 IP、保留已有域名配置。
+- **HTTPS 安装更稳**：`setup-https.sh` 增加 Caddy 二进制安装兜底与 systemd 单元生成；80 空闲时自动追加 HTTP→HTTPS 跳转。
+- **开源默认值**：默认域名改为占位（`frp.example.com`），去除了个人服务器相关硬编码；`scripts/build.*` 额外输出稳定命名的
+  `lanqiao-linux-amd64.tar.gz` 供一键安装使用。
+- 文档重写：README、docs/DEPLOY.md、docs/OPERATIONS.md、docs/GAME-SERVERS.md、docs/ARCHITECTURE.md。
+
+## v2.2.0 — 2026-12-22
+
+- **TCP / UDP 可选访问域名**：给端口映射配一个友好的 `域名:远程端口` 地址（仅显示/访问地址用，流量仍按远程端口转发，
+  不写入 frpc 配置、不参与 TLS 证书签发）。
+
+## v2.1.1 — 2026-12-22
+
+- **静态资源缓存策略**：`index.html` 改为 `no-cache, must-revalidate`，哈希资产 `immutable` 长缓存。
+
+## v2.1.0 — 2026-12-22
+
+- **根域名快捷选择**：设置里维护「可选根域名」（`root_domains`）；添加映射时输入名字 + 选择根域名即可拼出完整域名，
+  仍可切换为自定义完整域名输入；编辑时自动拆分。
+
+## v2.0.4 — 2026-12-22
+
+- 放开了 `www` 等常见子域保留词（仅保留 `frp` 等平台占位名）；`www.example.com` 等可以正常配置。
+
+## v2.0.x — 2026-12-22
+
+- 域名 + 自动 HTTPS 上线：Caddy 统一 `:443` on-demand TLS（Let's Encrypt，TLS-ALPN-01）；
+  `/api/tls/ask` 支持面板域名与自定义域名白名单；HTTP→HTTPS 跳转；修复 `subDomainHost` 被重装重置的问题；
+  新增 `/api/nodes/{id}/access`（v1 语义，后由主隧道 `/access` 取代）。
+- 控制面 `-reset-password` 命令行密码重置。
+- 活动日志中文动作映射、相对时间修正、token 预览默认隐藏。
+
+## v2.0.0 — 2026-12-22
+
+- **模型重构：主隧道（一台服务器）+ 多条端口映射（规则）**；HTTP 支持自定义域名与平台子域，TCP/UDP 保留远程端口。
+- 主隧道专属 `frpc.toml`、专属 `agent_key`；保存映射即更新配置，客户端 20s 自动同步。
+- 旧 v1 数据自动迁移（节点 → 主隧道，隧道 → 映射；id 保持不变，旧 frpc 代理名不变）；旧表改名为 `legacy_*` 保留。
+- 移除独立「节点」页；总览指标改为隧道/映射口径。
+- **frps / frpc 强制 TLS**：公网明文 frp 登录会被中间设备中断（session shutdown / prelogin 超时），TLS 正常。
+- 流量统计改为每 5 秒增量入桶，首见流量即计入。
+
+## v1.1.0 — 2026-12-22
+
+- 新增 `-reset-password` 管理员密码重置命令行。
+
+## v1.0.0 — 2026-12-21
+
+- 首个版本：单管理员登录（bcrypt + 会话 Cookie + 限流 + Origin 校验）、节点/隧道 CRUD、官方 frps v0.72.1 集成、
+  agent 一键接入脚本与 20 秒配置同步、实时状态/流量/审计、Caddy 按需 HTTPS 模板、安装/回退/升级脚本。
