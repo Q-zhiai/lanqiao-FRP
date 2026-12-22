@@ -118,6 +118,7 @@ if [ -n "$RELEASE_FILE" ]; then
     LC="$(find "$WORK" -maxdepth 4 -type f -path '*/bin/lanqiao' | head -n1)"
     [ -n "$LC" ] || die "发布包 $RELEASE_FILE 里没有 bin/lanqiao"
     REL="$(dirname "$(dirname "$LC")")"
+    chmod +x "$REL/bin/"* "$REL/deploy/"*.sh 2>/dev/null || true
     info "已解压本地发布包：$RELEASE_FILE"
   else
     die "--release-file 不存在：$RELEASE_FILE"
@@ -140,6 +141,7 @@ else
     LC="$(find "$WORK" -maxdepth 4 -type f -path '*/bin/lanqiao' | head -n1)"
     [ -n "$LC" ] || die "发布包里没有 bin/lanqiao"
     REL="$(dirname "$(dirname "$LC")")"
+    chmod +x "$REL/bin/"* "$REL/deploy/"*.sh 2>/dev/null || true
   fi
 fi
 

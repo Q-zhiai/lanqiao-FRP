@@ -7,7 +7,7 @@
 
 支持自定义域名与根域名快捷选择、游戏联机预设（Minecraft Java / 基岩版等）、Caddy 按需自动 HTTPS、实时在线状态与流量观测、审计日志。
 
-当前版本 **v2.3.3** · [MIT License](LICENSE)
+当前版本 **v2.3.4** · [MIT License](LICENSE)
 
 GitHub 仓库：<https://github.com/Q-zhiai/lanqiao-FRP>
 

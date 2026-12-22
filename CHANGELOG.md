@@ -1,5 +1,11 @@
 # 更新日志（CHANGELOG）
 
+## v2.3.4 — 2026-12-22
+
+- 修复：Windows 上打包的发布包在 tar 里没有可执行位，一键安装在预检时误报「缺少控制面二进制」。
+  `deploy/install.sh` 与根目录 `install.sh` 现在会在解压后统一补上 `chmod +x`
+  （`bin/*`、`deploy/*.sh`），Linux 直接解压手动安装也受影响已一并修复。
+
 ## v2.3.3 — 2026-12-22
 
 - 仓库发布到 GitHub：<https://github.com/Q-zhiai/lanqiao-FRP>；

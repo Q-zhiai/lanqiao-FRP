@@ -110,6 +110,10 @@ info "公网地址：$PUBLIC_HOST"
 STEP_PLAN=()
 plan() { STEP_PLAN+=("$*"); }
 
+# 发布包可能是在 Windows 上打的（tar 里没有执行位）：统一补上，否则 preflight 的 -x 检查会失败
+chmod +x "$RELEASE_DIR/bin/"* "$RELEASE_DIR/deploy/"*.sh 2>/dev/null || true
+
+
 # =====================================================================
 step "Preflight · 发布包"
 [ -d "$RELEASE_DIR" ] || die "发布包目录不存在：$RELEASE_DIR"
