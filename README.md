@@ -7,7 +7,7 @@
 
 支持自定义域名与根域名快捷选择、游戏联机预设（Minecraft Java / 基岩版等）、Caddy 按需自动 HTTPS、实时在线状态与流量观测、审计日志。
 
-当前版本 **v2.5.0** · [MIT License](LICENSE)
+当前版本 **v2.5.1** · [MIT License](LICENSE)
 
 GitHub 仓库：<https://github.com/Q-zhiai/lanqiao-FRP>
 
@@ -176,7 +176,7 @@ sudo systemctl start lanqiao
 4. 客户端：`public_host` 已是域名（`frp.fmjj.top`），frpc 使用域名接入 + 20 秒自动同步；DNS 生效后各节点会自动拉取新配置并连上新机，**不用改客户端**。（仍写死旧 IP 的旧客户端需要改 `serverAddr` 或重新执行接入命令。）
 5. 验证新面板（隧道 / 映射 / 流量 / 审计都在）后，再停掉/释放旧服务器。旧机数据保留，可作回退。
 
-Cloudflare API Token 权限：`Zone → Zone → Read` + `Zone → DNS → Edit`（范围限 `fmjj.top` 即可）。不用 `--cf-token` 也行，脚本会提示手动把 zone 里指向旧 IP 的 A 记录改到新 IP。也可单独跑 `deploy/migrate-dns.sh --token ... --zone fmjj.top --old-ip <旧IP>`（`--dry-run` 可先预览）。
+Cloudflare API Token 权限：`Zone → Zone → Read` + `Zone → DNS → Edit`（范围限 `fmjj.top` 即可）。把 token 存到旧机 `/opt/lanqiao/data/cloudflare.env`（内容 `CF_API_TOKEN=...`、`CF_ZONE=fmjj.top`，`chown lanqiao:lanqiao; chmod 600`）后，导出的迁移包会自动带上它，新机 `--bundle` 一条命令即可自动切 DNS，无需再传 `--cf-token`（命令行 `--cf-token` 仍可覆盖）。不用 `--cf-token` 也行，脚本会提示手动把 zone 里指向旧 IP 的 A 记录改到新 IP。也可单独跑 `deploy/migrate-dns.sh --token ... --zone fmjj.top --old-ip <旧IP>`（`--dry-run` 可先预览）。
 
 > 说明：`install.sh --bundle` 默认不交互；--public-host 不传时会自动探测新机 IP。若旧包的 `public_host` 是 IP，导入时会把新机 IP 写回；若已是域名则保持域名只切 DNS。
 

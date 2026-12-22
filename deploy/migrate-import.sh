@@ -52,6 +52,13 @@ trap 'rm -rf "$TMP"' EXIT
 step "解包迁移包"
 tar -xzf "$BUNDLE" -C "$TMP"
 for f in manifest.json lanqiao.db secrets.env; do [ -f "$TMP/$f" ] || die "迁移包缺少 $f"; done
+# 迁移包可携带 Cloudflare 凭据（旧机 /opt/lanqiao/data/cloudflare.env，导出时自动打包）；--cf-token 优先
+CF_ZONE_PACK=""
+if [ -z "$CF_TOKEN" ] && [ -f "$TMP/cloudflare.env" ]; then
+  CF_TOKEN="$(env_get "$TMP/cloudflare.env" CF_API_TOKEN || true)"
+  CF_ZONE_PACK="$(env_get "$TMP/cloudflare.env" CF_ZONE || true)"
+  [ -n "$CF_TOKEN" ] && info "已从迁移包读取 Cloudflare 凭据（自动切 DNS）"
+fi
 jget() { python3 - "$TMP/manifest.json" "$1" <<'PY'
 import json, sys
 try:
@@ -98,7 +105,13 @@ if [ "$DRY_RUN" = 1 ]; then
   info "3) 更新 $ENV_FILE：LQ_PUBLIC_HOST=$TARGET_PUBLIC LQ_PANEL_URL=$PANEL_URL LQ_DOMAIN=$DOMAIN LQ_DOMAIN_READY=true"
   info "4) 重新渲染 /etc/lanqiao/frps.toml 并重启 lanqiao / lanqiao-frps"
   info "5) setup-https：--email $EMAIL --panel-domain $PANEL_HOST --tunnel-domain $DOMAIN --force"
-  [ -n "$CF_TOKEN" ] && info "6) Cloudflare DNS：把 $DOMAIN 中指向旧 IP 的 A 记录改成新 IP（自动探测）" || info "6) 未提供 Cloudflare Token：DNS 需手动把 $DOMAIN 的 A 记录指到新机"
+  if [ -n "$CF_TOKEN" ]; then
+    info "6) Cloudflare DNS：把 $DOMAIN 中指向旧 IP 的 A 记录改成新 IP（自动探测）"
+  elif [ -f "$TMP/cloudflare.env" ]; then
+    info "6) 检测到迁移包里的 cloudflare.env：将自动切 Cloudflare DNS"
+  else
+    info "6) 未提供 Cloudflare Token：DNS 需手动把 $DOMAIN 的 A 记录指到新机"
+  fi
   info "dry-run 完成，未改动系统。"
   exit 0
 fi
@@ -161,7 +174,7 @@ if [ -n "$CF_TOKEN" ]; then
   OLD_IP="$(getent ahostsv4 "$PANEL_HOST" 2>/dev/null | awk 'NR==1{print $1}' || true)"
   if printf '%s' "$OLD_IP" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$'; then
     info "旧 IP（当前 $PANEL_HOST 解析）：$OLD_IP"
-    if bash "$SCRIPT_DIR/migrate-dns.sh" --token "$CF_TOKEN" --zone "$DOMAIN" --old-ip "$OLD_IP"; then
+    if bash "$SCRIPT_DIR/migrate-dns.sh" --token "$CF_TOKEN" --zone "${CF_ZONE_PACK:-$DOMAIN}" --old-ip "$OLD_IP"; then
       info "DNS 已切换。等待解析生效并触发首次证书签发…"
       for i in 1 2 3 4 5 6 7 8; do
         sleep 5

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -17,6 +18,7 @@ import (
 //	manifest.json  — public host / panel URL / tunnel domain / ACME email
 //	lanqiao.db     — consistent SQLite snapshot (all tunnels, rules, settings, audit)
 //	secrets.env    — FRPS_TOKEN / FRPS_ADMIN_USER / FRPS_ADMIN_PASSWORD
+//	cloudflare.env — (optional) CF_API_TOKEN / CF_ZONE, only if present in data dir
 //
 // The bundle is imported on the new server by `deploy/migrate-import.sh` (called by
 // `install.sh --bundle <file>`); certificates are re-issued on the new host because
@@ -71,6 +73,11 @@ func (s *Server) handleMigrationExport(w http.ResponseWriter, r *http.Request) {
 	add("manifest.json", manifestBytes)
 	add("lanqiao.db", dbBytes)
 	add("secrets.env", []byte(secrets))
+	// Optional Cloudflare credentials for automatic DNS switch on the new server
+	// (stored in /opt/lanqiao/data/cloudflare.env, 0600 lanqiao; not returned via API).
+	if cf, err := os.ReadFile(filepath.Join(s.cfg.DataDir, "cloudflare.env")); err == nil && len(cf) > 0 {
+		add("cloudflare.env", cf)
+	}
 	_ = tw.Close()
 	_ = gz.Close()
 	_ = s.store.CreateAudit("system", "migration_export", "migration", "导出迁移包 "+name, "admin")

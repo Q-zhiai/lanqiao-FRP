@@ -1,5 +1,13 @@
 # 更新日志（CHANGELOG）
 
+## v2.5.1 — 2026-12-22
+
+- 迁移包自动携带 Cloudflare 凭据：把 `CF_API_TOKEN` / `CF_ZONE` 写入 `/opt/lanqiao/data/cloudflare.env`（0600 lanqiao）后，
+  `GET /api/migration/export` 会把它打进 `cloudflare.env`；新机 `install.sh --bundle <包>` 自动用其切换 DNS
+  （`--cf-token` 仍可覆盖）。`migrate-dns.sh` 也支持 `CF_API_TOKEN` / `CF_ZONE` 环境变量。
+- 文档更新；v2.5.0 起 `public_host` 已是域名 `frp.fmjj.top`。
+
+
 ## v2.5.0 — 2026-12-22
 
 - **一键迁移**：设置页新增「迁移与备份 → 下载迁移包」（`GET /api/migration/export`：SQLite 一致性快照 + `secrets.env` + 域名/入口 manifest）；

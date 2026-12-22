@@ -11,8 +11,8 @@
 # 只改 content == --old-ip 的 A 记录；其它记录一律不动。
 set -euo pipefail
 
-TOKEN=""
-ZONE=""
+TOKEN="${CF_API_TOKEN:-}"
+ZONE="${CF_ZONE:-}"
 OLD_IP=""
 NEW_IP=""
 DRY_RUN=0
