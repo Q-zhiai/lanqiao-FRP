@@ -1,0 +1,131 @@
+# 岚桥联机（LANQIAO PLAY）
+
+给朋友之间用的《我的世界》联机工具：**Windows 客户端 + 联机服务端 + Web 管理端**，与主面板（岚桥 FRP 控制台）在同一个仓库。
+
+- 客户端：邮箱注册/登录、好友、6 位房间码建房/进房、**服务器中转**（两端都无需公网 IP）、Minecraft Java 版「直接连接」
+- 服务端（`cmd/playd`）：账号 / 好友 / 房间 / WebSocket 信令 / 房间流量中转 / 客户端更新分发与推送 / 内嵌 Web 管理端
+- 管理端：`https://play.<你的域名>/admin`（用户封禁、房间监控、客户端版本上传与推送）
+
+当前线上：`https://play.fmjj.top`（服务端），Windows 客户端版本 `0.1.0`。
+
+## 它是怎么让 Minecraft 联机的
+
+1. **房主** 在游戏里「对局域网开放」→ 聊天栏显示本地端口（如 `51234`）；或直接开一个专用服（默认 `25565`）。
+2. 房主在客户端「联机房间」创建房间（拿到 6 位房间码）→ 填这个 Minecraft 端口 → **开启中转**。
+   客户端（Electron 主进程）用 WebSocket 连到 `wss://play.<域名>/relay?role=host`，作为房间的房主端。
+3. **好友** 输入房间码加入房间 → 点「连接房间」→ 客户端在本机监听 `127.0.0.1:<端口>`，并连 `wss://.../relay?role=member`。
+4. 好友在 Minecraft「多人游戏 → 直接连接」粘贴 `127.0.0.1:<端口>` → 流量经 服务端 ↔ 房主端 ↔ 房主本机 Minecraft 端口，完成双向转发。
+
+协议（WebSocket 二进制帧，多路复用）：
+
+- 文本控制帧（JSON）：成员发送 `{"t":"open","sid":<本地流id>}` / `{"t":"close","sid":..}`；服务端给房主 `{"t":"open","gid":<全局流id>}` / `{"t":"close","gid":..}`、`{"t":"openfail","gid":..}`；房主给成员闭流：`{"t":"close","gid":..}`（服务端转成成员的 `{"t":"close","sid":..}`）。
+- 二进制数据帧：`[4 字节大端流 id][负载]`。成员的流 id 由服务端重映射到全局 gid，房主流回来的帧按 gid 找到对应成员。
+- 房间生命周期：房主离开/关房 → 房间关闭并断开所有人；成员离开/被踢 → 清理其流并通知；房主中继掉线 → 成员收到 `host_gone`。
+
+## 目录
+
+```
+backend/cmd/playd/            联机服务端入口（单二进制）
+backend/internal/play/        store.go  server.go  relay.go  admin.go  admin_page.go
+apps/play-client/             Windows 客户端（Electron）
+  main.js  preload.js         WebSocket 在线/推送 + 房间中继 + 自更新
+  renderer/                   登录注册 / 好友 / 联机房间 界面（原生 JS）
+```
+
+## 服务端部署（与岚桥面板同一台 2C2G VPS）
+
+数据：`/opt/lanqiao-play/data/play.db`（SQLite）、`.../updates/`（客户端更新包）。
+配置：`/etc/lanqiao-play/play.env`（0600 root）。systemd：`lanqiao-play.service`（User=lanqiao，MemoryMax=160M）。
+
+```bash
+# 构建（在 backend/ 下）
+GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags '-s -w' -o playd ./cmd/playd
+
+# /etc/lanqiao-play/play.env
+PLAY_ADDR=127.0.0.1:18090
+PLAY_DATA_DIR=/opt/lanqiao-play/data
+PLAY_PUBLIC_URL=https://play.example.com
+PLAY_ADMIN_PASSWORD=<管理端密码，建议与面板密码相同>
+# 邮箱验证码（可选；不配 = 直接邮箱+密码注册）
+PLAY_SMTP_HOST=
+PLAY_SMTP_PORT=465
+PLAY_SMTP_USER=
+PLAY_SMTP_PASS=
+PLAY_SMTP_FROM=
+PLAY_SMTP_MODE=ssl          # ssl（465）| starttls（587）
+```
+
+`lanqiao-play.service` 见 `/etc/systemd/system/lanqiao-play.service`（`EnvironmentFile=/etc/lanqiao-play/play.env`、
+`ExecStart=/opt/lanqiao-play/bin/playd`、`Restart=always`、`ProtectSystem=strict`、`ReadWritePaths=/opt/lanqiao-play/data`）。
+
+### Caddy / 域名
+
+`play.<隧道域名>` 一个独立站点反代到 `127.0.0.1:18090`（`deploy/Caddyfile.tmpl` 末尾已包含；`setup-https.sh` 渲染时自动带上）。
+
+```caddyfile
+play.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:18090
+}
+```
+
+并在 DNS 加一条 `play` 的 A 记录指向服务器（灰云 / 仅 DNS），Caddy 会自动签证书（首次 reload 时）。WebSocket 自动经 `reverse_proxy` 透传。
+
+## 服务端 API 速览
+
+公开：
+- `GET /api/health`
+- `POST /api/auth/register` `{email,password,nickname?,code?}` → `{token,user}`
+- `POST /api/auth/login` `{email,password}` → `{token,user}`
+- `POST /api/auth/send-code` `{email}`（仅在配置 SMTP 后生效）
+- `GET /api/client/update/latest` → `{update:{version,url,sha256,notes,size,created_at}|null}`
+- `GET /updates/<file>`（客户端更新包下载）
+- `GET /admin`（Web 管理端）
+
+需 `Authorization: Bearer <token>`：
+- `GET /api/me` · `POST /api/auth/logout`
+- `GET /api/friends` → `{friends:[{id,nickname,email,friend_code,online}], incoming:[...], outgoing:[...]}`
+- `POST /api/friends/request {code}`（好友码或邮箱）· `POST /api/friends/respond {request_id,accept}` · `DELETE /api/friends/{id}`
+- `GET /api/rooms/mine` · `GET /api/rooms/{code}` · `POST /api/rooms {name,max_players}` · `POST /api/rooms/join {code}` · `POST /api/rooms/leave {code}` · `POST /api/rooms/close {code}` · `POST /api/rooms/kick {code,user_id}`
+
+WebSocket：
+- `GET /ws?token=<token>`：在线状态 + 通知（好友申请/申请通过/好友上下线/房间变化/更新推送）
+- `GET /relay?token=<token>&room=<CODE>&role=host|member`：房间流量中转（见上）
+
+管理端 API（`POST /api/admin/login {password}` 换 admin token，放 `Authorization: Bearer`）：
+`GET /api/admin/overview` · `GET /api/admin/users?q=` · `POST /api/admin/users/{id}/ban {banned}` · `GET /api/admin/rooms` · `POST /api/admin/rooms/{code}/close` · `GET /api/admin/updates` · `POST /api/admin/updates`（multipart：`version`、`notes`、`file`）· `POST /api/admin/updates/push`
+
+## Windows 客户端构建（Electron）
+
+```bash
+cd apps/play-client
+npm install                     # 依赖：electron（dev）、ws（运行）
+npm start                       # 直接运行开发版
+```
+
+打包成便携目录（当前线上分发形式）：
+
+1. 取 `node_modules/electron/dist` 目录（Electron 38.8.6 win32-x64）→ 复制为 `build/LanqiaoPlay-win32-x64/`
+2. 把 `electron.exe` 重命名为 `LanqiaoPlay.exe`
+3. 删除 `resources/default_app.asar`；新建 `resources/app/`，放入 `main.js`、`preload.js`、`renderer/`、`assets/`、`node_modules/ws/` 以及一个干净的 `package.json`
+   （`{"name":"lanqiao-play-client","version":"0.1.0","main":"main.js","dependencies":{"ws":"^8.18.0"}}`）
+4. 把 `build/LanqiaoPlay-win32-x64` 里的**内容**打成 zip（解压后根目录即 `LanqiaoPlay.exe`），例如用 Windows 自带 `tar.exe -a -c -f x.zip -C <目录> .`
+
+> 也可以用 `electron-packager`（`@electron/packager`），但需可用的 Electron 下载源；本机环境里 packager 的 zip 获取不稳定，所以线上包用手工组装。
+> 开发时可用 `LQ_PLAY_BASE=http://127.0.0.1:18090` 覆盖服务端地址（客户端默认 `https://play.fmjj.top`）。
+
+## 更新推送怎么用
+
+1. 管理端 → **客户端更新 / 推送** → 填版本号（如 `v0.1.1`，需**大于**当前客户端版本）、更新说明、选择 zip → 上传。
+2. 点「推送给在线客户端」：服务端通过 `/ws` 把 `{"t":"update","update":{...}}` 推给所有在线客户端 → 客户端弹出更新框。
+3. 客户端「立即更新」：下载 zip → 校验 SHA256 → 解压到 `%APPDATA%\lanqiao-play-client\updates\extract-<ver>` → 生成 `apply-update.bat`（robocopy 覆盖程序目录、重启 exe）→ 退出旧进程让其自动替换重启。
+4. 没在线的客户端下次启动时会 `GET /api/client/update/latest` 自动发现新版本（顶部提示条）。
+5. 更新 zip 必须是「内容在根目录」的便携包（与上面打包一致）。
+
+## 设计边界 / 后续
+
+- 当前仅 **Minecraft Java 版**：房主填端口，好友用「直接连接 `127.0.0.1:<端口>`」；未做自动写入 `servers.dat`，也未做局域网广播 sniff/伪造。
+- Android 端暂未做（计划：账号/好友/房间管理，或做基岩版 UDP 中继后再考虑）。
+- 仅服务端中转（无 P2P 打洞）；同一台 2C2G VPS 可承载小圈子朋友联机，人数多/流量大时需换更大带宽的服务器。
+- 邮箱验证码：配置 SMTP 后自动启用；不配则邮箱+密码直接注册（仍要求邮箱唯一）。
+- 安全：密码 bcrypt；会话 token 30 天；管理端密码在 `/etc/lanqiao-play/play.env`；管理端 token 12 小时；被封禁用户会立刻失去会话并无法连 WS。

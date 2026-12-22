@@ -9,6 +9,8 @@
 
 当前版本 **v2.5.1** · [MIT License](LICENSE)
 
+另含 **岚桥联机 LANQIAO PLAY**（Minecraft 好友联机：服务端中转 + Windows 客户端 + Web 管理端）——见 [docs/PLAY.md](docs/PLAY.md)。
+
 GitHub 仓库：<https://github.com/Q-zhiai/lanqiao-FRP>
 
 ---
@@ -180,6 +182,15 @@ Cloudflare API Token 权限：`Zone → Zone → Read` + `Zone → DNS → Edit`
 
 > 说明：`install.sh --bundle` 默认不交互；--public-host 不传时会自动探测新机 IP。若旧包的 `public_host` 是 IP，导入时会把新机 IP 写回；若已是域名则保持域名只切 DNS。
 
+
+
+## 岚桥联机（LANQIAO PLAY）
+
+给朋友用的《我的世界》Java 版联机工具，与本仓库一体：
+
+- **联机服务端** `cmd/playd`（Go）：邮箱注册/登录、好友、6 位房间码、WebSocket 信令、房间流量中转、客户端更新分发/推送、内嵌 Web 管理端 `/admin`；线上地址 `https://play.<你的域名>`（本仓库线上实例：`https://play.fmjj.top`）。
+- **Windows 客户端** `apps/play-client`（Electron）：注册登录 → 加好友 → 创建/加入房间 → 房主填 Minecraft 端口开中转，成员拿 `127.0.0.1:<端口>` 直接连接；支持服务器推送更新。
+- 详细架构、协议、部署与构建步骤：[docs/PLAY.md](docs/PLAY.md)。
 
 ---
 

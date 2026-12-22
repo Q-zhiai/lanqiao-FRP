@@ -55,3 +55,10 @@
 		}
 	}
 }
+
+# 岚桥联机（lanqiao-play）：play.<隧道域名> → 127.0.0.1:18090
+# 独立站点（不使用 on-demand），首次加载时由 Caddy 自动申请该域名证书；需在 DNS 增加 play 的 A 记录（灰云）。
+play.__TUNNEL_DOMAIN__ {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:18090
+}

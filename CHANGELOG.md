@@ -1,5 +1,16 @@
 # 更新日志（CHANGELOG）
 
+## v2.6.0 — 2026-12-22
+
+- **新增「岚桥联机 LANQIAO PLAY」**（独立服务 `cmd/playd` + Windows 客户端 `apps/play-client` + 内嵌 Web 管理端 `/admin`）：
+  - 账号：邮箱注册/登录（bcrypt + 30 天会话）、可选 SMTP 邮箱验证码；好友码/邮箱加好友、申请与同意、在线状态；
+  - 房间：6 位房间码建房/进房/离房/关房/踢人；房主与成员各一条 WebSocket 到 `wss://play.<域名>/relay`，服务端按流 ID 复用转发（房主 → 本机 Minecraft 端口，成员 → `127.0.0.1:<本地端口>`）；
+  - 更新：管理员在 `/admin` 上传客户端 zip（记录 version/sha256/notes）并「推送给在线客户端」；客户端经 `/ws` 收到 `update` 事件或启动时 `GET /api/client/update/latest` 自动提示，一键下载校验后替换重启；
+  - 部署：`play.fmjj.top` A 记录（Cloudflare）+ Caddy 独立站点反代 `127.0.0.1:18090`（`deploy/Caddyfile.tmpl` 已含）；`lanqiao-play.service`（User=lanqiao，MemoryMax 160M）；
+  - 首个 Windows 客户端 v0.1.0（`LanqiaoPlay-Windows-x64-v0.1.0.zip`，约 130 MB）已上传到服务端更新库。
+- 文档：新增 [docs/PLAY.md](docs/PLAY.md)。
+
+
 ## v2.5.1 — 2026-12-22
 
 - 迁移包自动携带 Cloudflare 凭据：把 `CF_API_TOKEN` / `CF_ZONE` 写入 `/opt/lanqiao/data/cloudflare.env`（0600 lanqiao）后，

@@ -1,0 +1,20 @@
+{
+  "name": "lanqiao-play-client",
+  "productName": "LanqiaoPlay",
+  "version": "0.1.0",
+  "description": "岚桥联机 · 我的世界局域网友好联机客户端（Windows）",
+  "main": "main.js",
+  "author": "Q-zhiai",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron ."
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@electron/packager": "^19.0.0",
+    "electron": "^38.0.0"
+  }
+}
