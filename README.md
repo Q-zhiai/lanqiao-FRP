@@ -172,11 +172,11 @@ sudo systemctl start lanqiao
    sudo bash install.sh --bundle ./lanqiao-migrate-20261222-193806.tar.gz --cf-token <Cloudflare_API_Token>
    ```
 
-3. 脚本依次：装同版本 → 恢复数据库与 frps 密钥 → 重写 `lanqiao.env` / `frps.toml` → `setup-https.sh` 按旧域名在新机重新签发 HTTPS 证书 → 如果给了 Cloudflare Token：把 `fmjj.top` 里所有指向旧 IP 的 A 记录改成新机 IP → 等解析生效并验证 HTTPS → 打印结果。
-4. 客户端：`public_host` 已是域名（`frp.fmjj.top`），frpc 使用域名接入 + 20 秒自动同步；DNS 生效后各节点会自动拉取新配置并连上新机，**不用改客户端**。（仍写死旧 IP 的旧客户端需要改 `serverAddr` 或重新执行接入命令。）
+3. 脚本依次：装同版本 → 恢复数据库与 frps 密钥 → 重写 `lanqiao.env` / `frps.toml` → `setup-https.sh` 按旧域名在新机重新签发 HTTPS 证书 → 如果给了 Cloudflare Token：把 `example.com` 里所有指向旧 IP 的 A 记录改成新机 IP → 等解析生效并验证 HTTPS → 打印结果。
+4. 客户端：`public_host` 已是域名（`frp.example.com`），frpc 使用域名接入 + 20 秒自动同步；DNS 生效后各节点会自动拉取新配置并连上新机，**不用改客户端**。（仍写死旧 IP 的旧客户端需要改 `serverAddr` 或重新执行接入命令。）
 5. 验证新面板（隧道 / 映射 / 流量 / 审计都在）后，再停掉/释放旧服务器。旧机数据保留，可作回退。
 
-Cloudflare API Token 权限：`Zone → Zone → Read` + `Zone → DNS → Edit`（范围限 `fmjj.top` 即可）。把 token 存到旧机 `/opt/lanqiao/data/cloudflare.env`（内容 `CF_API_TOKEN=...`、`CF_ZONE=fmjj.top`，`chown lanqiao:lanqiao; chmod 600`）后，导出的迁移包会自动带上它，新机 `--bundle` 一条命令即可自动切 DNS，无需再传 `--cf-token`（命令行 `--cf-token` 仍可覆盖）。不用 `--cf-token` 也行，脚本会提示手动把 zone 里指向旧 IP 的 A 记录改到新 IP。也可单独跑 `deploy/migrate-dns.sh --token ... --zone fmjj.top --old-ip <旧IP>`（`--dry-run` 可先预览）。
+Cloudflare API Token 权限：`Zone → Zone → Read` + `Zone → DNS → Edit`（范围限 `example.com` 即可）。把 token 存到旧机 `/opt/lanqiao/data/cloudflare.env`（内容 `CF_API_TOKEN=...`、`CF_ZONE=example.com`，`chown lanqiao:lanqiao; chmod 600`）后，导出的迁移包会自动带上它，新机 `--bundle` 一条命令即可自动切 DNS，无需再传 `--cf-token`（命令行 `--cf-token` 仍可覆盖）。不用 `--cf-token` 也行，脚本会提示手动把 zone 里指向旧 IP 的 A 记录改到新 IP。也可单独跑 `deploy/migrate-dns.sh --token ... --zone example.com --old-ip <旧IP>`（`--dry-run` 可先预览）。
 
 > 说明：`install.sh --bundle` 默认不交互；--public-host 不传时会自动探测新机 IP。若旧包的 `public_host` 是 IP，导入时会把新机 IP 写回；若已是域名则保持域名只切 DNS。
 
@@ -268,7 +268,7 @@ Caddy 日志 `journalctl -u caddy -f` 可看到按需签发情况。
 **EIP 换了 / 公网 IP 变了怎么办？** 在面板「设置 → 公网地址」改成新 IP（同时改 `/etc/lanqiao/lanqiao.env` 的
 `LQ_PUBLIC_HOST` 并重启 `lanqiao`），各客户端会在下次同步时自动拿到新 `serverAddr` 并重连；有域名的话更新 DNS 即可。
 
-**迁移时客户端要重新配吗？** 不用：接入地址用域名（`frp.fmjj.top`）且 frpc 是自动同步版时，切完 DNS 后 20 秒内自动连上新机。只有仍把旧 IP 写死在自己配置里的旧客户端需要改一次 `serverAddr`。
+**迁移时客户端要重新配吗？** 不用：接入地址用域名（`frp.example.com`）且 frpc 是自动同步版时，切完 DNS 后 20 秒内自动连上新机。只有仍把旧 IP 写死在自己配置里的旧客户端需要改一次 `serverAddr`。
 
 **支持 ARM / 其他系统吗？** 目前发布包是 linux/amd64、systemd（Ubuntu/Debian）。源码可自行交叉编译。
 

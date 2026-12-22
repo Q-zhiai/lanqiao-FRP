@@ -5,7 +5,7 @@
 - 迁移包自动携带 Cloudflare 凭据：把 `CF_API_TOKEN` / `CF_ZONE` 写入 `/opt/lanqiao/data/cloudflare.env`（0600 lanqiao）后，
   `GET /api/migration/export` 会把它打进 `cloudflare.env`；新机 `install.sh --bundle <包>` 自动用其切换 DNS
   （`--cf-token` 仍可覆盖）。`migrate-dns.sh` 也支持 `CF_API_TOKEN` / `CF_ZONE` 环境变量。
-- 文档更新；v2.5.0 起 `public_host` 已是域名 `frp.fmjj.top`。
+- 文档更新；v2.5.0 起 `public_host` 已是域名 `frp.example.com`。
 
 
 ## v2.5.0 — 2026-12-22
@@ -13,7 +13,7 @@
 - **一键迁移**：设置页新增「迁移与备份 → 下载迁移包」（`GET /api/migration/export`：SQLite 一致性快照 + `secrets.env` + 域名/入口 manifest）；
   新机 `install.sh --bundle <包>`（→ `deploy/migrate-import.sh`）一键恢复全部数据并沿用旧密钥；`--cf-token` 时
   `deploy/migrate-dns.sh` 自动把 Cloudflare 中指向旧 IP 的 A 记录切到新机 IP；新机按旧域名自动重签 HTTPS 证书。
-- **接入地址域名化**：`public_host` 由 IP 改为 `frp.fmjj.top`（`LQ_PUBLIC_HOST` / settings），frpc `serverAddr` 随之用域名——
+- **接入地址域名化**：`public_host` 由 IP 改为 `frp.example.com`（`LQ_PUBLIC_HOST` / settings），frpc `serverAddr` 随之用域名——
   迁移时只需切 DNS，客户端即可自动重连。
 - **客户端升级为 0.72.1 自动同步版**：Ubuntu 节点换装 `/usr/local/bin/frpc-lanqiao` + `/etc/lanqiao-client/frpc.toml` +
   `lanqiao-frpc.service` / `lanqiao-frpc-sync.timer`（20s 同步），旧 0.52.3 frpc 已停用；面板改映射自动生效。

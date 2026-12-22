@@ -3,7 +3,7 @@
 # 把 Cloudflare 某个 zone 里所有指向「旧 IP」的 A 记录改成「新 IP」。
 #
 # 用法：
-#   sudo bash deploy/migrate-dns.sh --token <CF_API_TOKEN> --zone fmjj.top --old-ip 47.238.190.59 \
+#   sudo bash deploy/migrate-dns.sh --token <CF_API_TOKEN> --zone example.com --old-ip 203.0.113.10 \
 #        [--new-ip <新公网IP>] [--dry-run]
 #
 # Cloudflare API Token 权限：Zone → Zone → Read，Zone → DNS → Edit（范围限该 zone 即可）。
@@ -29,7 +29,7 @@ while [ $# -gt 0 ]; do
 done
 
 [ -n "$TOKEN" ] || { echo "缺少 --token <Cloudflare API Token>（权限：Zone:Read + DNS:Edit）" >&2; exit 2; }
-[ -n "$ZONE" ] || { echo "缺少 --zone <域名，例如 fmjj.top>" >&2; exit 2; }
+[ -n "$ZONE" ] || { echo "缺少 --zone <域名，例如 example.com>" >&2; exit 2; }
 [ -n "$OLD_IP" ] || { echo "缺少 --old-ip <旧服务器公网 IP>" >&2; exit 2; }
 command -v python3 >/dev/null 2>&1 || { echo "缺少 python3（apt-get install -y python3）" >&2; exit 2; }
 command -v curl >/dev/null 2>&1 || { echo "缺少 curl" >&2; exit 2; }
