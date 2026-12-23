@@ -149,6 +149,11 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleRoot(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/" {
+		// 统一平台：联机门户已并入岚桥主面板 frp.<域名>/play，根路径直接跳过去
+		if p := strings.TrimRight(s.cfg.PanelURL, "/"); p != "" {
+			http.Redirect(w, r, p+"/play", http.StatusFound)
+			return
+		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		_, _ = w.Write([]byte(s.renderPortal()))

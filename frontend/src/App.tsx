@@ -6,6 +6,7 @@ import { ToastProvider } from './context/ToastContext';
 import ActivityPage from './pages/ActivityPage';
 import LoginPage from './pages/LoginPage';
 import PlayAdminPage from './pages/PlayAdminPage';
+import PlayPortalPage from './pages/PlayPortalPage';
 import OverviewPage from './pages/OverviewPage';
 import SettingsPage from './pages/SettingsPage';
 import TunnelDetailPage from './pages/TunnelDetailPage';
@@ -37,6 +38,7 @@ export default function App() {
       <Route path="/activity" element={<ActivityPage />} />
       <Route path="/settings" element={<SettingsPage />} />
       <Route path="/play-admin" element={<PlayAdminPage />} />
+      <Route path="/play" element={<PlayPortalPage />} />
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes></AuthProvider></ToastProvider></BrowserRouter>;

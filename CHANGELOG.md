@@ -1,5 +1,15 @@
 # 更新日志（CHANGELOG）
 
+## v2.10.0 — 2026-12-23
+
+- **把 frp.fmjj.top 和 play.fmjj.top 合成一个平台（功能分开）**：
+  - 统一入口 `https://frp.fmjj.top`：左侧导航 → 总览 / 隧道 / 动态（**FRP 内网穿透：隧道+端口映射**）｜**玩家门户**（新）/ 联机管理（**游戏联机**）｜设置。
+  - 新增 **玩家门户页 `/play`**（React）：下载 Windows 客户端（→ `play.fmjj.top/download`）、最新客户端版本/大小（HEAD 取 exe 实际大小）、联机服务状态、三步联机教程、快速入口（联机管理 / 服务状态 / 隧道）。
+  - `https://play.fmjj.top/` 根路径在配置了 `PLAY_PANEL_URL` 时 **302 → `<主面板>/play`**；`play.fmjj.top` 继续作为联机 API / WebSocket(`/ws`,`/relay`) / 客户端下载 的端点（客户端仍连它，客户端只负责游戏联机；FRP 映射在面板里管）。
+  - 文档/README 同步；`install-play.sh` 部署时若配置了 `PLAY_PANEL_URL`，门户自动并入主面板。
+- 注意：`PLAY_ADMIN_PATH`（独立管理页）仍保留作备用；联机管理主入口仍在主面板「联机管理」。
+
+
 ## v2.9.10 — 2026-12-23
 
 - **修复重跑 install-play.sh 把更新库/门户版本“退级”的问题**：脚本里的 `CLIENT_VERSION` 之前写死 `v0.1.5`，重跑时会用旧版本号再上传一个 v0.1.5 zip，导致 `latest` 变成 v0.1.5、门户显示旧版本。

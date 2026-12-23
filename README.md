@@ -9,7 +9,8 @@
 
 当前版本 **v2.9.5** · [Apache License 2.0](LICENSE)
 
-另含 **岚桥联机 LANQIAO PLAY**（Minecraft 好友联机：服务端中转 + Windows 客户端 + Web 管理端）——见 [docs/PLAY.md](docs/PLAY.md)。
+另含 **岚桥联机 LANQIAO PLAY**（Minecraft 好友联机：服务端中转 + Windows 客户端 + Web 管理端）——见 [docs/PLAY.md](docs/PLAY.md)。**平台已统一**：`frp.fmjj.top` 一个入口里管理 FRP 隧道/映射（隧道·动态）与游戏联机（玩家门户·联机管理）；`play.fmjj.top` 继续做联机 API/下载端点。
+
 
 **一键部署联机服务端（新服务器，root）**：`curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install-play.sh | sudo bash`（按提示填域名/邮箱/管理密码，自动装 playd + Caddy + HTTPS + 客户端 server.txt）。
 

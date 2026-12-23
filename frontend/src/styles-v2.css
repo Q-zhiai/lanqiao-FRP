@@ -249,3 +249,15 @@
 .playadmin-foot { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 11px; }
 .playadmin-foot code { font-size: 11px; background: rgba(20,35,29,.06); padding: 1px 5px; border-radius: 4px; }
 @media (max-width: 640px) { .playadmin-upform { grid-template-columns: 1fr; } }
+
+/* ---- 统一平台 · 玩家门户（/play） ---- */
+.playportal-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: 14px; align-items: start; }
+.playportal-steps { margin: 0; padding-left: 20px; font-size: 12.5px; line-height: 1.95; color: var(--muted, #65736b); }
+.playportal-steps b { color: var(--ink, #14231d); }
+.playportal-steps code { font-family: Consolas, ui-monospace, monospace; font-size: 12px; background: rgba(20,35,29,.06); padding: 1px 6px; border-radius: 5px; color: var(--ink, #14231d); }
+.playportal-links { display: grid; gap: 8px; }
+.playportal-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid var(--line, rgba(20,35,29,.12)); border-radius: 11px; text-decoration: none; background: #fff; color: var(--ink, #14231d); }
+.playportal-link:hover { border-color: rgba(31,111,84,.45); }
+.playportal-link b { display: block; font-size: 13px; }
+.playportal-link span { font-size: 11px; color: var(--muted, #65736b); }
+@media (max-width: 900px) { .playportal-grid { grid-template-columns: 1fr; } }
