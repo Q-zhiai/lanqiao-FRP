@@ -29,6 +29,9 @@ type Config struct {
 	FrpRootDomain     string // HTTP 映射的平台根域名（如 fmjj.top）
 	FrpNodeName       string // 节点名（当前单节点）
 	PanelInternalURL  string // 主面板内网地址（如 http://127.0.0.1:8088），用于校验域名占用
+	FrpAdminURL       string // frps 管理 API（如 http://127.0.0.1:17500），用户流量统计用
+	FrpAdminUser      string
+	FrpAdminPass      string
 	SMTP          SMTPConfig
 	Logger        *slog.Logger
 }
@@ -107,6 +110,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/user/avatar", s.auth(s.handleUserAvatarUpload))
 	mux.HandleFunc("GET /avatars/{file}", s.handleAvatarGet)
 	mux.HandleFunc("GET /api/internal/tls-ask", s.handleTLSAskInternal)
+	mux.HandleFunc("GET /api/user/traffic", s.auth(s.handleUserTraffic))
+	mux.HandleFunc("GET /api/user/music/search", s.auth(s.handleUserMusicSearch))
+	mux.HandleFunc("GET /api/user/music/url", s.auth(s.handleUserMusicURL))
+	mux.HandleFunc("GET /api/user/bili/search", s.auth(s.handleUserBiliSearch))
+	mux.HandleFunc("GET /api/user/bili/popular", s.auth(s.handleUserBiliPopular))
 
 	mux.HandleFunc("GET /api/client/update/latest", s.handleUpdateLatest)
 	mux.HandleFunc("GET /updates/{file}", s.handleUpdateDownload)

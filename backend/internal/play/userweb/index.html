@@ -8,6 +8,7 @@
 </head>
 <body>
 <div id="landing">
+  <div class="deco deco-1">🌸</div><div class="deco deco-2">✨</div><div class="deco deco-3">🍀</div><div class="deco deco-4">💚</div>
   <header class="top">
     <div class="brand"><span class="mark">岚</span><span class="bname">岚桥<small>LANQIAO · 内网穿透 &amp; 游戏联机</small></span></div>
     <div class="top-actions">
@@ -18,17 +19,19 @@
 
   <section class="hero">
     <div class="hero-copy">
-      <div class="pill">翠绿 · 一个平台，两种连接</div>
+      <div class="pill">🌸 翠绿 · 一个平台，两种连接</div>
       <h1>把你的内网，<br/>和朋友的方块世界，<br/><em>连到一块儿。</em></h1>
       <p>岚桥 = <b>FRP 内网穿透</b> + <b>《我的世界》联机</b>。<br/>在家也能放出 NAS / 网站 / SSH；开个房间，朋友输房间码就能进你的世界。</p>
       <div class="hero-feats">
         <div class="feat"><i>⌁</i><div><b>我的 FRP 隧道</b><span>HTTP 域名 / TCP / UDP 端口映射，frpc 配置一键生成</span></div></div>
         <div class="feat"><i>▣</i><div><b>我的游戏房间</b><span>6 位房间码，服务端中转，不需要公网 IP</span></div></div>
-        <div class="feat"><i>◉</i><div><b>个人主页</b><span>头像、昵称、简介随时换</span></div></div>
+        <div class="feat"><i>♪</i><div><b>摸鱼电台 &amp; B 站</b><span>搜索全网歌曲在线听，还能刷 B 站视频</span></div></div>
+        <div class="feat"><i>◉</i><div><b>流量检测 &amp; 个人主页</b><span>今日流量/实时连接一目了然，头像昵称简介随时换</span></div></div>
       </div>
     </div>
 
     <div class="auth-card" id="authCard">
+      <div class="mascot">🐱<span>欢迎回来喵～</span></div>
       <div class="auth-tabs"><button id="tabLogin" class="on" type="button">登录</button><button id="tabRegister" type="button">注册</button></div>
       <form id="loginForm">
         <label>邮箱</label>
@@ -68,19 +71,42 @@
     </div>
   </header>
   <div class="c-layout">
-    <nav class="c-nav">
-      <button data-tab="overview" class="on" type="button">概览</button>
-      <button data-tab="frp" type="button">我的 FRP 隧道</button>
-      <button data-tab="game" type="button">游戏房间</button>
-      <button data-tab="profile" type="button">个人资料</button>
-      <div class="c-nav-foot">v1 · 岚桥用户端</div>
-    </nav>
+    <aside class="c-side">
+      <nav class="c-nav">
+        <button data-tab="overview" class="on" type="button">🏠 概览</button>
+        <button data-tab="frp" type="button">🌐 我的 FRP 隧道</button>
+        <button data-tab="game" type="button">🎮 游戏房间</button>
+        <button data-tab="music" type="button">🎵 摸鱼电台</button>
+        <button data-tab="bili" type="button">📺 追番 / B 站</button>
+        <button data-tab="profile" type="button">🎀 个人资料</button>
+      </nav>
+      <div class="traffic-card" id="trafficCard">
+        <div class="tc-title"><span>📶 流量检测</span><span class="tc-dot" id="tcDot"></span></div>
+        <div class="tc-num"><span>今日上行</span><b id="tcIn">—</b></div>
+        <div class="tc-num"><span>今日下行</span><b id="tcOut">—</b></div>
+        <div class="tc-row"><span>今日合计</span><b id="tcTotal">—</b></div>
+        <div class="tc-row"><span>在线映射</span><b id="tcOnline">—</b></div>
+        <div class="tc-row"><span>当前连接</span><b id="tcConns">—</b></div>
+        <div class="tc-bar"><i id="tcBar"></i></div>
+        <div class="tc-hint" id="tcHint">每 4 秒自动刷新 · 统计今日用量</div>
+      </div>
+      <div class="side-mascot">🌙 夜深了也要早点睡哦～</div>
+    </aside>
     <main id="view"></main>
   </div>
 </div>
 
+<div id="miniplayer" class="miniplayer hidden">
+  <img id="mpCover" alt="" />
+  <div class="mp-info"><b id="mpTitle">—</b><span id="mpSinger">—</span></div>
+  <button class="ghost-btn small-btn" id="mpPlay">⏸</button>
+  <button class="ghost-btn small-btn" id="mpClose">✕</button>
+  <audio id="audioEl" preload="none"></audio>
+</div>
+
 <div id="toast" class="toast"></div>
 <div id="modal" class="modal hidden"><div class="modal-card"><h3 id="modalTitle">frpc 配置</h3><pre id="modalBody"></pre><div class="modal-actions"><button class="ghost-btn" id="modalClose">关闭</button><button class="primary-btn" id="modalCopy">复制配置</button></div></div></div>
+<canvas id="trail"></canvas>
 <script src="/assets/user.js"></script>
 </body>
 </html>

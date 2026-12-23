@@ -1,5 +1,16 @@
 # 更新日志（CHANGELOG）
 
+## v2.12.0 — 2026-12-23
+
+**用户端（play.fmjj.top）二次元可爱风大改版**
+- 全新翠绿+樱粉配色、圆角卡片、装饰贴纸、表情图标、**鼠标拖尾**（爱心/星星粒子）。
+- 左侧栏新增 **📶 流量检测**：今日上行 / 今日下行 / 今日合计 / 在线映射 / 当前连接 + 进度条，4 秒自动刷新（数据来自 frps 管理 API `/api/proxy/*` 的 todayTrafficIn/Out）。
+- 新增 **🎵 摸鱼电台**：全网搜歌（vkeys 网易云接口，经 playd 代理）→ 在线播放（底部迷你播放条）。
+- 新增 **📺 追番 / B 站**：B 站视频搜索 / 热门，点击站内 iframe 播放，支持粘贴 BV 号直链。
+- 新接口：`/api/user/traffic`、`/api/user/music/search`、`/api/user/music/url`、`/api/user/bili/search`、`/api/user/bili/popular`；新 env `PLAY_FRP_ADMIN_URL/USER/PASS`（读 frps 管理 API）。
+- 概览页增加「今日流量」卡片与摸鱼入口；导航全部带 emoji。
+
+
 ## v2.11.0 — 2026-12-23
 
 **架构调整：`frp.fmjj.top` = 管理员后台；`play.fmjj.top` = 用户端（翠绿新界面）**

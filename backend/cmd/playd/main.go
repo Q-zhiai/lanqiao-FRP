@@ -56,6 +56,9 @@ func main() {
 		FrpRootDomain:  envOr("PLAY_FRP_ROOT_DOMAIN", ""),
 		FrpNodeName:    envOr("PLAY_FRP_NODE_NAME", "主节点"),
 		PanelInternalURL: envOr("PLAY_PANEL_INTERNAL_URL", ""),
+		FrpAdminURL:    envOr("PLAY_FRP_ADMIN_URL", ""),
+		FrpAdminUser:   envOr("PLAY_FRP_ADMIN_USER", ""),
+		FrpAdminPass:   envOr("PLAY_FRP_ADMIN_PASS", ""),
 		GitHubURL:       envOr("PLAY_GITHUB_URL", ""),
 		GitHubMirrorURL: envOr("PLAY_GITHUB_MIRROR_URL", ""),
 		SMTP: play.SMTPConfig{
