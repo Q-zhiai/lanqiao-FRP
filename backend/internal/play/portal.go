@@ -3,6 +3,8 @@ package play
 import (
 	"fmt"
 	"html"
+	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -89,8 +91,7 @@ const portalHTML = `<!doctype html>
         <div class="links">
           <a class="linkrow" href="__DOWNLOAD_URL__"><span><b>下载 Windows 客户端</b><span>__VERSION_LINE__</span></span><i>→</i></a>
           __GITHUB_ROW__
-          <a class="linkrow" href="__PANEL_URL__"><span><b>管理后台（岚桥主面板）</b><span>隧道 / 联机管理 / 用户 / 房间 / 客户端更新推送</span></span><i>→</i></a>
-          <a class="linkrow" href="__PANEL_URL__/play-admin"><span><b>联机管理</b><span>登录主面板后直达：用户 / 用量 / 房间 / 版本推送</span></span><i>→</i></a>
+__ADMIN_ROWS__
           <a class="linkrow" href="/api/health"><span><b>服务状态</b><span>带外健康检查 JSON</span></span><i>→</i></a>
         </div>
         <div class="statusline"><span class="dot"></span> 联机服务端运行中 · 更新时间 __NOW__</div>
@@ -100,7 +101,7 @@ const portalHTML = `<!doctype html>
 
   <footer>
     <span>岚桥 LANQIAO · LANQIAO PLAY — 和朋友联机《我的世界》Java 版</span>
-    <span><a href="https://github.com/Q-zhiai/lanqiao-FRP" target="_blank" rel="noreferrer">GitHub</a> · <a href="__PANEL_URL__">岚桥主面板</a></span>
+    <span><a href="https://github.com/Q-zhiai/lanqiao-FRP" target="_blank" rel="noreferrer">GitHub</a>__FOOTER_ADMIN__</span>
   </footer>
 </body>
 </html>
@@ -116,7 +117,9 @@ func (s *Server) renderPortal() string {
 	if u != nil {
 		// 网站上一键下载 = 单文件 exe（/download 会把 LanqiaoPlay.exe 以附件发出去）
 		downloadURL = strings.TrimRight(s.cfg.PublicURL, "/") + "/download"
-		versionLine = "最新版本 " + u.Version + " · 单文件 exe · " + humanSize(u.Size)
+		sz := u.Size
+		if fi, err := os.Stat(filepath.Join(s.cfg.DataDir, "updates", "LanqiaoPlay.exe")); err == nil && fi.Size() > 0 { sz = fi.Size() }
+		versionLine = "最新版本 " + u.Version + " · 单文件 exe · " + humanSize(sz)
 		versionShort = " · " + u.Version
 	}
 	panel := strings.TrimRight(s.cfg.PanelURL, "/")
@@ -124,6 +127,19 @@ func (s *Server) renderPortal() string {
 	out = strings.ReplaceAll(out, "__VERSION_LINE__", html.EscapeString(versionLine))
 	out = strings.ReplaceAll(out, "__VERSION_SHORT__", html.EscapeString(versionShort))
 	out = strings.ReplaceAll(out, "__PANEL_URL__", html.EscapeString(panel))
+	// 管理入口：有主面板则指向主面板（管理后台 + 联机管理直达）；没有主面板但有独立管理页(PLAY_ADMIN_PATH)则指向它
+	adminRows, footerAdmin := "", ""
+	if panel != "" {
+		adminRows = `<a class="linkrow" href="` + html.EscapeString(panel) + `"><span><b>管理后台（岚桥主面板）</b><span>隧道 / 联机管理 / 用户 / 房间 / 客户端更新推送</span></span><i>→</i></a>` +
+			`<a class="linkrow" href="` + html.EscapeString(panel) + `/play-admin"><span><b>联机管理</b><span>登录主面板后直达：用户 / 用量 / 房间 / 版本推送</span></span><i>→</i></a>`
+		footerAdmin = ` · <a href="` + html.EscapeString(panel) + `">岚桥主面板</a>`
+	} else if ap := normalizeAdminPath(s.cfg.AdminPath); ap != "" {
+		au := strings.TrimRight(s.cfg.PublicURL, "/") + ap
+		adminRows = `<a class="linkrow" href="` + html.EscapeString(au) + `"><span><b>管理后台（独立管理页）</b><span>用户 / 用量 / 房间 / 封禁 / 客户端版本推送</span></span><i>→</i></a>`
+		footerAdmin = ` · <a href="` + html.EscapeString(au) + `">管理后台</a>`
+	}
+	out = strings.ReplaceAll(out, "__ADMIN_ROWS__", adminRows)
+	out = strings.ReplaceAll(out, "__FOOTER_ADMIN__", footerAdmin)
 	ghRow := ""
 	ghMirror := strings.TrimSpace(s.cfg.GitHubMirrorURL)
 	ghPage := strings.TrimSpace(s.cfg.GitHubURL)
