@@ -112,7 +112,7 @@ v0.1.3 起客户端为**纯原生 WinForms**（无 Electron、无 WebView2），
   cd apps/play-client
   dotnet build -c Release          # → bin/Release/net48/（LanqiaoPlay.exe + WebView2 dll + renderer/ + assets/）
   ```
-  把 `bin/Release/net48/` 里的**内容**打成 zip（解压后根目录即 `LanqiaoPlay.exe`）：
+  v0.1.4 起 `bin/Release/net48/` 下只有一个 `LanqiaoPlay.exe`（约 170 KB，图标内嵌；无附加 dll/config）。网站下载走 `GET /download` 直接发这个 exe；自动更新则上传 zip（里面就一个 exe）：
   ```powershell
   tar.exe -a -c -f LanqiaoPlay-Windows-x64-v0.1.1.zip -C bin\Release\net48 .
   ```

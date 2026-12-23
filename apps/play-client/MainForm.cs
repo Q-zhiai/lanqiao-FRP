@@ -85,7 +85,7 @@ namespace LanqiaoPlay
             BackColor = Paper;
             ClientSize = new Size(1084, 672);
             StartPosition = FormStartPosition.Manual;
-            try { Icon = new Icon(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "icon.ico")); } catch { }
+            try { using (var s = typeof(MainForm).Assembly.GetManifestResourceStream("LanqiaoPlay.icon.ico")) { if (s != null) Icon = new Icon(s); } } catch { }
             DoubleBuffered = true;
 
             BuildAuth();

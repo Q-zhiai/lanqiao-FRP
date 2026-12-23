@@ -77,7 +77,7 @@ const portalHTML = `<!doctype html>
     <div class="grid">
       <section class="card" id="howto">
         <h2><span class="num">1</span> 装客户端 &amp; 注册</h2>
-        <p>下载上面的 <span class="hl">Windows 客户端</span> → 解压 → 运行 <code>LanqiaoPlay.exe</code> → 用邮箱注册并登录（第一次需要收邮箱验证码）→ 记下自己的 <span class="hl">好友码</span>。</p>
+        <p>下载 <span class="hl">LanqiaoPlay.exe</span>（单文件，不用解压）→ 双击运行 → 用邮箱注册并登录（第一次需要收邮箱验证码）→ 记下自己的 <span class="hl">好友码</span>。</p>
         <h2 style="margin-top:16px"><span class="num">2</span> 加好友 / 建房</h2>
         <p>互相用好友码或邮箱加好友；房主在客户端「联机房间」→ 创建房间 → 拿到 <span class="hl">6 位房间码</span> 发给朋友。</p>
         <h2 style="margin-top:16px"><span class="num">3</span> 开中转，进游戏</h2>
@@ -114,8 +114,9 @@ func (s *Server) renderPortal() string {
 	versionLine := "还没有上传客户端版本"
 	versionShort := ""
 	if u != nil {
-		downloadURL = u.URL
-		versionLine = "最新版本 " + u.Version + " · " + humanSize(u.Size)
+		// 网站上一键下载 = 单文件 exe（/download 会把 LanqiaoPlay.exe 以附件发出去）
+		downloadURL = strings.TrimRight(s.cfg.PublicURL, "/") + "/download"
+		versionLine = "最新版本 " + u.Version + " · 单文件 exe · " + humanSize(u.Size)
 		versionShort = " · " + u.Version
 	}
 	panel := strings.TrimRight(s.cfg.PanelURL, "/")

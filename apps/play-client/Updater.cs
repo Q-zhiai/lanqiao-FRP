@@ -67,6 +67,17 @@ namespace LanqiaoPlay
                     Process.Start(new ProcessStartInfo("cmd.exe", "/c start \"\" /min \"" + bat + "\"") { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden });
                     return new Dictionary<string, object> { { "ok", true }, { "applied", true }, { "file", file } };
                 }
+                if (file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    // 单文件 exe 更新：退出后用 bat 覆盖正在运行的旧 exe 并重启
+                    var exeDir = Path.GetDirectoryName(Application.ExecutablePath);
+                    var exePath = Application.ExecutablePath;
+                    var bat = Path.Combine(dir, "apply-update.bat");
+                    var text = "@echo off\r\ntimeout /t 2 /nobreak >nul\r\ncopy /Y \"" + file + "\" \"" + exePath + "\" >nul\r\nstart \"\" \"" + exePath + "\"\r\ndel \"%~f0\"\r\n";
+                    File.WriteAllText(bat, text, Encoding.Default);
+                    Process.Start(new ProcessStartInfo("cmd.exe", "/c start \"\" /min \"" + bat + "\"") { UseShellExecute = false, CreateNoWindow = true, WindowStyle = ProcessWindowStyle.Hidden });
+                    return new Dictionary<string, object> { { "ok", true }, { "applied", true }, { "file", file } };
+                }
                 Process.Start(new ProcessStartInfo(file) { UseShellExecute = true });
                 return new Dictionary<string, object> { { "ok", true }, { "applied", false }, { "file", file } };
             }

@@ -90,6 +90,7 @@ func (s *Server) Handler() http.Handler {
 	// client updates
 	mux.HandleFunc("GET /api/client/update/latest", s.handleUpdateLatest)
 	mux.HandleFunc("GET /updates/{file}", s.handleUpdateDownload)
+	mux.HandleFunc("GET /download", s.handleDownload)
 	// websockets
 	mux.HandleFunc("GET /ws", s.handlePresenceWS)
 	mux.HandleFunc("GET /relay", s.handleRelayWS)

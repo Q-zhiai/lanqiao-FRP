@@ -428,6 +428,9 @@ func (s *Server) handleUpdateDownload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
+	if strings.HasSuffix(strings.ToLower(name), ".exe") {
+		w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+	}
 	http.ServeFile(w, r, p)
 }
 

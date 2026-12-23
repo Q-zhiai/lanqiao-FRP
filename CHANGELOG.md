@@ -1,5 +1,14 @@
 # 更新日志（CHANGELOG）
 
+## v2.9.2 — 2026-12-23
+
+- **网站一键下载单文件 exe**：`https://play.fmjj.top/` 的「下载 Windows 客户端」现在直接下载 **`LanqiaoPlay.exe`**（170 KB，`Content-Disposition: attachment`），不用再解压 zip。
+  - playd 新增 `GET /download`：有 `updates/LanqiaoPlay.exe` 就直接发 exe，否则 302 到最新更新包；门户下载按钮改指向 `/download`。
+  - 客户端 v0.1.4：**单文件 exe**（图标内嵌资源、去掉 exe.config 与 assets 目录）；自动更新同时支持 zip（解压替换）与 exe（覆盖重启）两种包。
+  - 更新库仍保留 zip `LanqiaoPlay-Windows-x64-v0.1.4.zip` 供已装用户自动更新；GitHub Release 资产直接提供 `LanqiaoPlay.exe`。
+- 门户文案改为「下载 LanqiaoPlay.exe（单文件，不用解压）」。
+
+
 ## v2.9.1 — 2026-12-23
 
 - **客户端 v0.1.3：外观重做 + 高分屏清晰**
