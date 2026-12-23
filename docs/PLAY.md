@@ -38,6 +38,10 @@ apps/play-client/             Windows 客户端（Electron）
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install-play.sh | sudo bash
+# raw 访问不了时用镜像：
+curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install-play.sh | sudo bash
+# 或先下载再跑（同样能交互）：
+curl -fsSL -o install-play.sh https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install-play.sh && sudo bash install-play.sh
 ```
 
 按提示输入即可：**联机域名**（如 `play.example.com`，先把 DNS A 记录指向本机）、ACME 邮箱、公网 IP（自动探测，可确认/修改）、管理密码（可自动生成）、是否配 SMTP（可选）、独立管理页路径（可选）。

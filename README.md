@@ -11,7 +11,9 @@
 
 另含 **岚桥联机 LANQIAO PLAY**（Minecraft 好友联机：服务端中转 + Windows 客户端 + Web 管理端）——见 [docs/PLAY.md](docs/PLAY.md)。
 
-**一键部署联机服务端（新服务器，root）**：`curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install-play.sh | sudo bash`（按提示填域名/邮箱/管理密码，自动装 playd + Caddy + HTTPS + 客户端 server.txt）。客户端服务器地址可自定义（exe 同目录 `server.txt` / `--server` / `LQ_PLAY_SERVER`），换服务器/换域名部署见文档。
+**一键部署联机服务端（新服务器，root）**：`curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install-play.sh | sudo bash`（按提示填域名/邮箱/管理密码，自动装 playd + Caddy + HTTPS + 客户端 server.txt）。
+
+> 如果 raw.githubusercontent 访问不了，用镜像：`curl -fsSL https://ghproxy.net/https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install-play.sh | sudo bash`客户端服务器地址可自定义（exe 同目录 `server.txt` / `--server` / `LQ_PLAY_SERVER`），换服务器/换域名部署见文档。
 
 GitHub 仓库：<https://github.com/Q-zhiai/lanqiao-FRP>
 
