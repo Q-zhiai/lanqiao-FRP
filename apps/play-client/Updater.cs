@@ -22,7 +22,7 @@ namespace LanqiaoPlay
         {
             try
             {
-                var txt = await http.GetStringAsync(Program.BaseUrl + "/api/client/update/latest");
+                var txt = await http.GetStringAsync(ServerConfig.Base + "/api/client/update/latest");
                 var d = json.Deserialize<Dictionary<string, object>>(txt);
                 object upd = null;
                 if (d != null && d.ContainsKey("update")) upd = d["update"];

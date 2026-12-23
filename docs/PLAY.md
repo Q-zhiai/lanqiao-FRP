@@ -185,3 +185,62 @@ FROM users u LEFT JOIN usage us ON us.user_id=u.id ORDER BY u.id;"
 - 快速入口：下载客户端 / 管理后台（岚桥主面板） / 联机管理直达（`<主面板>/play-admin`） / 服务状态 JSON
 
 页面里没有 `/admin` 链接；后台管理统一在 **岚桥主面板** 完成。
+
+
+## 换服务器 / 换自己的域名部署
+
+联机服务端不写死域名：域名在 env / Caddy / DNS 里；客户端地址见第 4 步。
+
+### 1. 服务端（新 VPS）
+```bash
+# 构建（Go 1.24；本地/新机都一样）
+cd backend
+GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags '-s -w' -o playd ./cmd/playd
+# 放 /opt/lanqiao-play/bin/playd；数据目录 /opt/lanqiao-play/data（属主 lanqiao）
+```
+`/etc/lanqiao-play/play.env`（0600 root）：
+```
+PLAY_ADDR=127.0.0.1:18090
+PLAY_DATA_DIR=/opt/lanqiao-play/data
+PLAY_PUBLIC_URL=https://play.你的域名.com
+PLAY_ADMIN_PASSWORD=你的管理密码
+PLAY_ADMIN_PATH=/你的隐藏路径            # 可选；留空 = 不提供独立管理页
+PLAY_PANEL_URL=https://frp.你的域名.com   # 门户上的主面板链接（可选）
+PLAY_GITHUB_URL=https://github.com/你/仓库/releases
+PLAY_GITHUB_MIRROR_URL=https://gh.ddlc.top/https://github.com/你/仓库/releases/download/<tag>/LanqiaoPlay.exe
+# SMTP 可选（QQ/163 授权码）
+```
+systemd：`lanqiao-play.service`（User=lanqiao，`EnvironmentFile=/etc/lanqiao-play/play.env`，`ExecStart=/opt/lanqiao-play/bin/playd`，Restart=always）。启动后 `curl http://127.0.0.1:18090/api/health`。
+
+### 2. 域名 / Caddy
+- DNS：`play.你的域名.com` 的 **A 记录 → 新服务器 IP**（灰云/仅 DNS）
+- Caddy 加独立站点（`deploy/Caddyfile.tmpl` 已自带 `play.__TUNNEL_DOMAIN__` 块）：
+```
+play.你的域名.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:18090
+}
+```
+`caddy validate && systemctl reload caddy`（首次 reload 自动签证书；反代自动透传 WebSocket）。
+
+### 3. 主面板（联机管理，可选）
+新机跑 `install.sh --domain 你的域名.com --email 你@邮箱` 部署岚桥主面板后，在 `/etc/lanqiao/lanqiao.env` 加：
+`LQ_PLAY_ADMIN_URL=http://127.0.0.1:18090`、`LQ_PLAY_ADMIN_PASSWORD=<与 PLAY_ADMIN_PASSWORD 相同>` → `systemctl restart lanqiao`。
+主面板左侧就会出现「联机管理」。
+
+### 4. 客户端连到新服务器（不用重新编译）
+客户端默认连 `https://play.fmjj.top`；按下面任一方式覆盖（优先级从高到低）：
+1. **命令行**：`LanqiaoPlay.exe --server https://play.你的域名.com`
+2. **环境变量**：`LQ_PLAY_SERVER=https://play.你的域名.com`
+3. **exe 同目录 `server.txt`**：第一行写 `https://play.你的域名.com`（可加 `#` 注释）—— 双击 exe 也生效，最省事
+4. 内置默认 `https://play.fmjj.top`
+
+HTTP 接口、在线状态 `/ws`、中转 `/relay`、更新检查全部走这个地址（http→ws / https→wss 自动换算）。
+改内置默认：编辑 `apps/play-client/Program.cs` 的 `ServerConfig.DefaultBase`，`dotnet build -c Release` 重新打包。
+
+### 5. 迁移数据 / 发布客户端
+- 数据迁移：拷贝旧机 `/opt/lanqiao-play/data/`（`play.db` + `updates/`）到新机同路径；SMTP 等 env 照旧。
+- 发新版：主面板「联机管理 → 客户端更新 / 推送」上传 zip（`LanqiaoPlay-Windows-x64-v0.1.5.zip`，自动更新用）；
+  同时把新的 `LanqiaoPlay.exe` 放到 `/opt/lanqiao-play/data/updates/LanqiaoPlay.exe`（网站 `/download` 直接发它）。
+- 别人拿到客户端：不改配置时默认仍连 `https://play.fmjj.top`；要连自己的服务器就放 `server.txt` / 改 `DefaultBase` 重编 / 传 `--server`。
+  非商业自部署/修改可以；**商用需作者书面同意**（见 LICENSE）。

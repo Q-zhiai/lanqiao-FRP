@@ -1,5 +1,12 @@
 # 更新日志（CHANGELOG）
 
+## v2.9.3 — 2026-12-23
+
+- **客户端服务端地址可自定义**（v0.1.5）：新增 `ServerConfig` —— 优先级 `--server <url>` > 环境变量 `LQ_PLAY_SERVER` > exe 同目录 `server.txt` > 内置默认 `https://play.fmjj.top`；
+  HTTP / `/ws` / `/relay` / 更新检查统一走该地址。换服务器或换域名只需在 exe 旁放 `server.txt`，不用重新编译。
+- 文档：`docs/PLAY.md` 新增「换服务器 / 换自己的域名部署」完整步骤（服务端 env、DNS/Caddy、主面板接入、客户端指向、数据迁移与发布）。
+
+
 ## v2.9.2 — 2026-12-23
 
 - **网站一键下载单文件 exe**：`https://play.fmjj.top/` 的「下载 Windows 客户端」现在直接下载 **`LanqiaoPlay.exe`**（170 KB，`Content-Disposition: attachment`），不用再解压 zip。

@@ -90,7 +90,7 @@ namespace LanqiaoPlay
 
         private string RelayUrl(string token, string room, string role)
         {
-            return "wss://play.fmjj.top/relay?token=" + Uri.EscapeDataString(token) + "&room=" + Uri.EscapeDataString(room) + "&role=" + role;
+            return ServerConfig.WsBase + "/relay?token=" + Uri.EscapeDataString(token) + "&room=" + Uri.EscapeDataString(room) + "&role=" + role;
         }
 
         /// <summary>异步读取一条完整 WebSocket 消息；返回 null 表示连接关闭。</summary>

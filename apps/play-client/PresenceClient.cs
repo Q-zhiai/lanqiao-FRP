@@ -36,7 +36,7 @@ namespace LanqiaoPlay
                         var sock = new ClientWebSocket();
                         sock.Options.KeepAliveInterval = TimeSpan.FromSeconds(20);
                         ws = sock;
-                        await sock.ConnectAsync(new Uri("wss://play.fmjj.top/ws?token=" + Uri.EscapeDataString(token)), ct);
+                        await sock.ConnectAsync(new Uri(ServerConfig.WsBase + "/ws?token=" + Uri.EscapeDataString(token)), ct);
                         if (my != generation) break;
                         try { OnState?.Invoke("online"); } catch { }
                         var buf = new byte[32768];
