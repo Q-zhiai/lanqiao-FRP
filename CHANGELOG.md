@@ -1,5 +1,13 @@
 # 更新日志（CHANGELOG）
 
+## v2.9.9 — 2026-12-23
+
+- **修复 v2.9.7 Release 漏传 `playd-linux-amd64`**：`releases/latest/download/playd-linux-amd64` 之前 404 → 一键安装脚本下载服务端失败（“服务端不见了”）。
+  现已把 `playd-linux-amd64`（当前构建，10,424,504 B）补传到 v2.9.7 Release，`latest/download/playd-linux-amd64` 200 正常。
+- `install-play.sh` 增加兜底：latest 缺 playd 资产时自动从固定版本 `v2.9.4`（含 playd 资产）下载，再不行才源码构建；
+  以后发版记得把 `playd-linux-amd64` 一起上传。
+
+
 ## v2.9.8 — 2026-12-23
 
 - **修复没装主面板的部署（如 mht.fmjj.top）门户上管理入口点不开的问题**：门户快速入口在 `PLAY_PANEL_URL` 为空、但配置了 `PLAY_ADMIN_PATH`（独立管理页）时，

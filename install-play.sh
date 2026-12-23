@@ -344,12 +344,20 @@ say "下载联机服务端 playd（GitHub Release: 最新）"
 TMPD=$(mktemp -d)
 trap 'rm -rf "$TMPD"' EXIT
 if ! fetch_asset "playd-linux-amd64" "$TMPD/playd" "7f45"; then
-  if command -v go >/dev/null 2>&1 && command -v git >/dev/null 2>&1; then
-    say "Release 资产下载失败，尝试从源码构建（go build）…"
-    git clone --depth 1 "https://github.com/$GH_REPO" "$TMPD/src" >/dev/null 2>&1 || die "git clone 失败"
-    ( cd "$TMPD/src/backend" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags '-s -w' -o "$TMPD/playd" ./cmd/playd ) || die "go build 失败"
-  else
-    die "无法下载 playd（GitHub Release 无资产或网络不通），也没装 go/git 可自行构建。"
+  # 兜底：latest 里没有 playd 资产时（某次发版漏传），改从已知含 playd 的固定 release 下载
+  say "latest 里没拿到 playd，尝试固定版本 v2.9.4 …"
+  for prefix in "" "https://ghproxy.net/" "https://gh.ddlc.top/"; do
+    if curl -fsSL --max-time 120 -o "$TMPD/playd" "${prefix}https://github.com/$GH_REPO/releases/download/v2.9.4/playd-linux-amd64" 2>/dev/null && [ -s "$TMPD/playd" ] && [ "$(head -c 2 "$TMPD/playd" | od -An -tx1 | tr -d ' \n')" = "7f45" ]; then break; fi
+    rm -f "$TMPD/playd"
+  done
+  if [ ! -s "$TMPD/playd" ] || [ "$(head -c 2 "$TMPD/playd" | od -An -tx1 | tr -d ' \n')" != "7f45" ]; then
+    if command -v go >/dev/null 2>&1 && command -v git >/dev/null 2>&1; then
+      say "Release 资产下载失败，尝试从源码构建（go build）…"
+      git clone --depth 1 "https://github.com/$GH_REPO" "$TMPD/src" >/dev/null 2>&1 || die "git clone 失败"
+      ( cd "$TMPD/src/backend" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags '-s -w' -o "$TMPD/playd" ./cmd/playd ) || die "go build 失败"
+    else
+      die "无法下载 playd（GitHub Release 无资产或网络不通），也没装 go/git 可自行构建。"
+    fi
   fi
 fi
 
