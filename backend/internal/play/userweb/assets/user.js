@@ -146,6 +146,10 @@
     var html = av ? '<img src="' + esc(av) + '" alt="" />' : '<span class="letter">' + esc((u.nickname || '?').slice(0, 1)) + '</span>';
     html += '<span>' + esc(u.nickname || u.email || '') + '</span>';
     $('meChip').innerHTML = html;
+    var sn = $('sideName'), sa = $('sideAvatar'), sq = $('sideQuote');
+    if (sn) sn.textContent = (u.nickname || '岚桥居民');
+    if (sa && av) sa.src = av;
+    if (sq) { var qs = ['今天也要元气满满哦～', '在小小的屏幕里挖呀挖呀挖～', '别忘了喝水呀 💧', '你的服务器也在等你哦～', '摸摸头，辛苦啦 ✿']; sq.textContent = qs[(new Date().getDate() + (u.friend_code || '').length) % qs.length]; }
   }
 
   /* ============ 流量检测（侧栏） ============ */
