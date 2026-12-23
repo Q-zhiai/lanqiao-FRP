@@ -139,7 +139,7 @@ npm start                       # 直接运行开发版
 `https://frp.<域名>` 登录 → 左侧导航 **联机管理**（`/play-admin`）。数据来自联机服务端，由主面板服务端代理：
 `/api/play-admin/*` → `http://127.0.0.1:18090/api/admin/*`（主面板自己向 playd 登录取 token，浏览器拿不到联机管理密码）。
 需要主面板 env：`LQ_PLAY_ADMIN_URL=http://127.0.0.1:18090`、`LQ_PLAY_ADMIN_PASSWORD=<联机服务管理密码>`（`deploy/install.sh` 重装时会保留这两项）。
-独立管理页 `https://play.<域名>/admin` 仍保留，作为备用入口。
+独立管理页默认 **关闭**（`/admin` 现在 404）：可用环境变量 `PLAY_ADMIN_PATH` 设一个自定的隐蔽路径重新启用（如 `/lq-console-xxxx`，本仓库线上设为 `/lq-console-7f3a9c`）；`PLAY_PANEL_URL`（如 `https://frp.example.com`）用于服务端主页的导航链接。
 
 页面内容：
 - **概览**：注册用户、当前在线、开放房间、中转中房间、已封禁、**累计联机连接**、**累计中转流量**
@@ -170,3 +170,13 @@ FROM users u LEFT JOIN usage us ON us.user_id=u.id ORDER BY u.id;"
 `usage` 字段含义：`connections` 作为成员建立的联机连接次数、`connections_served` 作为房主被连接次数、`bytes_up` / `bytes_down` 作为成员的上传/下载字节、`bytes_served` 作为房主为成员转发的流量、`last_seen` 最近登录/连上 WS 的时间（UTC）。
 
 > 统计口径：连接数 = 成员客户端每开一条本地 TCP 连接（open 流）计 1 次；流量在流关闭时累计（成员上下行之和即“中转流量”；房主的 `bytes_served` 为所有成员之和，不重复计入其 bytes_total）。服务重启不会丢（写在 SQLite）。
+
+## 服务端主页（导航页）
+
+`https://play.<域名>/` 是一个给玩家看的门户（由 playd 直接渲染）：
+
+- 「下载 Windows 客户端」按钮（自动指向最新上传的更新包，显示版本号/大小）
+- 「怎么联机？」三步图文
+- 快速入口：下载客户端 / 管理后台（岚桥主面板） / 联机管理直达（`<主面板>/play-admin`） / 服务状态 JSON
+
+页面里没有 `/admin` 链接；后台管理统一在 **岚桥主面板** 完成。

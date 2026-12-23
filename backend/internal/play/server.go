@@ -18,6 +18,8 @@ type Config struct {
 	DataDir       string // 数据目录（play.db / updates/）
 	PublicURL     string // 对外地址，例如 https://play.example.com（用于拼更新下载 URL）
 	AdminPassword string // Web 管理端登录密码
+	AdminPath     string // 独立管理页路径（默认空 = 不提供，管理入口只在主面板）；可设为自定隐蔽路径，如 /lq-console-9x3k
+	PanelURL      string // 岚桥主面板地址，用于服务端主页导航（如 https://frp.example.com）
 	SMTP          SMTPConfig
 	Logger        *slog.Logger
 }
@@ -99,8 +101,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/admin/updates", s.adminAuth(s.handleAdminUpdates))
 	mux.HandleFunc("POST /api/admin/updates", s.adminAuth(s.handleAdminUpdateUpload))
 	mux.HandleFunc("POST /api/admin/updates/push", s.adminAuth(s.handleAdminUpdatePush))
-	mux.HandleFunc("GET /admin", s.handleAdminPage)
-	mux.HandleFunc("GET /admin/", s.handleAdminPage)
+	// 独立管理页默认关闭（联机管理已并入岚桥主面板 frp.<域名> 的「联机管理」）；
+	// 可用 PLAY_ADMIN_PATH 设一个自定的隐蔽路径（例如 /lq-console-9x3k）重新启用。
+	if ap := normalizeAdminPath(s.cfg.AdminPath); ap != "" {
+		mux.HandleFunc("GET "+ap, s.handleAdminPage)
+		mux.HandleFunc("GET "+ap+"/", s.handleAdminPage)
+	}
 	mux.HandleFunc("GET /", s.handleRoot)
 	return withCORS(mux)
 }
@@ -140,11 +146,32 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleRoot(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/" {
-		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-		_, _ = w.Write([]byte("岚桥联机 (lanqiao-play) 服务端运行中。\n管理端：/admin\n客户端 API 前缀：/api\n"))
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		_, _ = w.Write([]byte(s.renderPortal()))
+		return
+	}
+	if r.URL.Path == "/favicon.ico" {
+		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 	writeError(w, 404, "not found")
+}
+
+// normalizeAdminPath 把 PLAY_ADMIN_PATH 规范为以 / 开头的路径；空 = 关闭独立管理页。
+func normalizeAdminPath(raw string) string {
+	v := strings.TrimSpace(raw)
+	if v == "" {
+		return ""
+	}
+	if !strings.HasPrefix(v, "/") {
+		v = "/" + v
+	}
+	v = strings.TrimRight(v, "/")
+	if v == "" || strings.Contains(v, "..") || strings.ContainsAny(v, " ?#") {
+		return ""
+	}
+	return v
 }
 
 // ---- auth helpers ----

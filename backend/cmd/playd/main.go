@@ -38,6 +38,8 @@ func main() {
 		DataDir:       *dataDir,
 		PublicURL:     envOr("PLAY_PUBLIC_URL", "https://play.example.com"),
 		AdminPassword: envOr("PLAY_ADMIN_PASSWORD", ""),
+		AdminPath:     envOr("PLAY_ADMIN_PATH", ""),
+		PanelURL:      envOr("PLAY_PANEL_URL", ""),
 		SMTP: play.SMTPConfig{
 			Host: envOr("PLAY_SMTP_HOST", ""),
 			Port: port,
