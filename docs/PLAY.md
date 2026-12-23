@@ -97,7 +97,7 @@ WebSocket：
 
 ## Windows 客户端构建（原生 .NET Framework 4.8 WinForms，无 WebView2）
 
-v0.1.2 起客户端为**纯原生 WinForms**（无 Electron、无 WebView2）：`apps/play-client/` 是一个 C# WinForms 应用，界面/网络/中转/更新全部原生实现，**常驻内存约 40 MB**（对比 WebView2 版约 100–390 MB）。
+v0.1.3 起客户端为**纯原生 WinForms**（无 Electron、无 WebView2），界面自绘圆角控件（`UiControls.cs`：RoundPanel/RoundButton/RoundInput/Dot）+ 按 DPI 缩放（`GetDpiForWindow` → `Scale()`），高分屏字体清晰；**常驻内存约 60 MB**（对比 WebView2 版约 100–390 MB）。
 **整包约 1.3 MB（zip 约 0.5 MB）**，解压后双击 `LanqiaoPlay.exe` 即用，无需安装、无需管理员权限。
 
 - 运行要求：Windows 10/11（自带 .NET Framework 4.8）；WebView2 Runtime（Win11 / 新版 Win10 随 Edge 自带；缺失时启动会提示安装）。

@@ -5,7 +5,7 @@ namespace LanqiaoPlay
 {
     static class Program
     {
-        public const string Version = "0.1.2";
+        public const string Version = "0.1.3";
         public const string BaseUrl = "https://play.fmjj.top";
 
         [STAThread]
