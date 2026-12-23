@@ -227,19 +227,19 @@ textarea{min-height:84px;resize:vertical}
 
 @media (max-width:1024px){
   #landing::before{display:none}
-  .top{padding:13px 16px}
+  .top{padding:clamp(12px,2vw,18px) clamp(16px,4vw,36px)}
   .top .ghost-btn{padding:7px 11px;font-size:11.5px}
   .top-actions a.ghost-btn{display:none}
-  .hero{display:flex;flex-direction:column;gap:14px;padding:10px 16px 34px;grid-template-columns:1fr}
-  .hero-copy{order:1;width:100%}
+  .hero{display:flex;flex-direction:column;gap:clamp(12px,2vw,20px);padding:10px clamp(16px,4vw,40px) 34px;grid-template-columns:1fr;align-items:center}
+  .hero-copy{order:1;width:100%;max-width:760px}
   .hero .pill{font-size:10.5px;padding:5px 11px}
-  .hero h1{font-size:31px;line-height:1.32;margin:12px 0 10px}
-  .hero p{font-size:12.5px;line-height:1.85;margin:0}
+  .hero h1{font-size:clamp(28px, 3.2vw + 16px, 46px);line-height:1.28;margin:12px 0 10px}
+  .hero p{font-size:clamp(12.5px, .9vw + 9px, 15px);line-height:1.85;margin:0}
   .hero-feats{display:none}
-  .mobile-art{display:block;order:2;width:100%;height:186px;border-radius:22px;overflow:hidden;border:2.5px solid #fff;box-shadow:0 16px 34px rgba(255,118,168,.22);position:relative}
+  .mobile-art{display:block;order:2;width:100%;max-width:760px;height:clamp(158px,27vw,290px);border-radius:22px;overflow:hidden;border:2.5px solid #fff;box-shadow:0 16px 34px rgba(255,118,168,.22);position:relative}
   .mobile-art img{width:100%;height:100%;object-fit:cover;object-position:center 22%}
   .mobile-art span{position:absolute;left:12px;bottom:10px;background:rgba(255,255,255,.88);padding:4px 11px;border-radius:99px;font-size:11px;font-weight:700;color:var(--emerald-dd)}
-  .auth-card{order:3;width:100%;padding:20px 16px 20px;border-radius:22px;margin-top:16px}
+  .auth-card{order:3;width:100%;max-width:560px;padding:clamp(18px,2.4vw,26px) clamp(16px,2.6vw,26px) 20px;border-radius:22px;margin:16px auto 0}
   .auth-card .chibi{width:68px;height:68px;left:4px;top:-30px;border-width:3px}
   .auth-card .mascot{margin-top:10px}
   .auth-card input{font-size:16px;padding:13px 13px;border-radius:13px}
@@ -276,4 +276,23 @@ textarea{min-height:84px;resize:vertical}
   .hero h1{font-size:28px}
   .mobile-art{height:158px}
   .c-nav{grid-template-columns:1fr 1fr}
+}
+
+/* 平板 / 桌面模式手机（761–1024）：两栏自适应，字号流体缩放 */
+@media (min-width:761px) and (max-width:1024px){
+  #landing::before{display:block}
+  .top-actions a.ghost-btn{display:inline-flex}
+  .deco{display:block}
+  .aurora i{filter:blur(60px);opacity:.5}
+  .hero{display:grid;grid-template-columns:1.02fr .98fr;gap:26px;padding:16px 5vw 40px;align-items:center;max-width:1000px}
+  .hero-copy{max-width:none}
+  .hero h1{font-size:clamp(32px,4.2vw,42px);line-height:1.24;margin:14px 0 12px}
+  .hero p{font-size:13px}
+  .hero-feats{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:none}
+  .feat{padding:9px 10px}
+  .feat b{font-size:12px}
+  .feat span{font-size:10.5px}
+  .mobile-art{display:none}
+  .auth-card{order:2;max-width:none;width:100%;margin:0;padding:22px 22px 20px}
+  .auth-card .chibi{width:76px;height:76px;left:-12px;top:-34px}
 }
