@@ -1,5 +1,12 @@
 # 更新日志（CHANGELOG）
 
+## v2.13.3 — 2026-12-23
+
+- **修复 B 站封面/缩略图显示不出来**：B 站图片 CDN（i0/i1.hdslb.com）对 Referer 为 `https://play.fmjj.top/` 的请求返回 **403**，浏览器 `<img>` 默认带 Referer → 全部裂图。
+  在 `<head>` 加 `<meta name="referrer" content="no-referrer">`（全站图片不再带 Referer），实测 B 站热门 12 张封面全部加载成功（1920×1080 等）、内嵌播放器 iframe 正常。
+- 资源版本 `?v=2133`。
+
+
 ## v2.13.2 — 2026-12-23
 
 - **真正自适应（不用手动缩放到 75%）**：
