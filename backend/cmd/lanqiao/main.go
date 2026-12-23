@@ -58,6 +58,8 @@ func run() error {
 		DomainReady:       envBool("LQ_DOMAIN_READY"),
 		ClientDownloadURL: envFirst("LQ_CLIENT_DOWNLOAD_URL", "LQ_FRPC_DOWNLOAD_URL", ""),
 		ServerTimezone:    envOr("LQ_SERVER_TIMEZONE", "Asia/Shanghai"),
+		PlayAdminURL:      envOr("LQ_PLAY_ADMIN_URL", "http://127.0.0.1:18090"),
+		PlayAdminPassword: envOr("LQ_PLAY_ADMIN_PASSWORD", ""),
 		AdminPassword:     envOr("LQ_ADMIN_PASSWORD", ""),
 		FrpsAPIURL:        envOr("LQ_FRPS_API_URL", "http://127.0.0.1:17500"),
 		FrpsAPIUser:       envOr("LQ_FRPS_API_USER", ""),

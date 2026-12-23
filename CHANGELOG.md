@@ -1,5 +1,15 @@
 # 更新日志（CHANGELOG）
 
+## v2.7.0 — 2026-12-23
+
+- **联机管理并入主面板**：`frp.fmjj.top` 左侧导航新增「联机管理」（`/play-admin`）——用户与用量、房间、客户端更新上传/推送都在主面板里完成，
+  无需再单独登录 `play.<域名>/admin`（该页保留为备用）。
+  - 主面板后端新增代理 `/api/play-admin/*` → playd `/api/admin/*`（主面板服务端登录 playd 取 admin token 并缓存，浏览器无感；未登录主面板 401）。
+  - 新增 env：`LQ_PLAY_ADMIN_URL`、`LQ_PLAY_ADMIN_PASSWORD`（`deploy/install.sh` 重写 env 时会保留旧值）。
+  - 新前端页面 `frontend/src/pages/PlayAdminPage.tsx`（概览 7 项指标 + 用户/房间/更新三个页签，支持搜索、封禁、关房、上传 zip、推送）。
+- 文档：`docs/PLAY.md` 更新管理入口说明。
+
+
 ## v2.6.1 — 2026-12-23
 
 - 岚桥联机：**用量/连接统计**——新增 `usage` 表（`connections` 联机连接次数、`connections_served` 房主被连次数、`bytes_up/bytes_down/bytes_served` 流量、`last_seen`）；

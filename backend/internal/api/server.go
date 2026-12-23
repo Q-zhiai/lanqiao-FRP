@@ -31,6 +31,8 @@ type Config struct {
 	DomainReady       bool
 	ClientDownloadURL string // env default for settings.client_download_url
 	ServerTimezone    string
+	PlayAdminURL      string // 岚桥联机服务端地址（默认 http://127.0.0.1:18090）
+	PlayAdminPassword string // 联机服务端管理密码（用于主面板代理管理接口）
 	Logger            *slog.Logger
 }
 
@@ -44,6 +46,7 @@ type Server struct {
 	log      *slog.Logger
 	webDir   string // resolved static directory, "" if none
 	started  time.Time
+	play     *playAdminProxy
 }
 
 func NewServer(cfg Config, st *store.Store, p *frps.Poller) *Server {
@@ -60,6 +63,7 @@ func NewServer(cfg Config, st *store.Store, p *frps.Poller) *Server {
 		log:      log,
 		webDir:   resolveWebDir(cfg.WebDir),
 		started:  time.Now(),
+		play:     newPlayAdminProxy(),
 	}
 }
 
@@ -194,6 +198,8 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/settings", auth(s.handleGetSettings))
 	mux.HandleFunc("PATCH /api/settings", auth(s.handleUpdateSettings))
 	mux.HandleFunc("GET /api/migration/export", auth(s.handleMigrationExport))
+	// 岚桥联机（LANQIAO PLAY）管理端：带主面板登录态，服务端代理到 playd /api/admin/*
+	mux.HandleFunc("/api/play-admin/", auth(s.handlePlayAdminProxy))
 
 	mux.HandleFunc("/", s.staticHandler)
 

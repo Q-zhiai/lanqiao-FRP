@@ -397,6 +397,8 @@ CUR_PANEL_URL="${PANEL_URL:-$(env_get "$ENV_FILE" LQ_PANEL_URL || true)}"
 CUR_DOMAIN="$(env_get "$ENV_FILE" LQ_DOMAIN || true)"; [ -n "$CUR_DOMAIN" ] || CUR_DOMAIN="$SUBDOMAIN_HOST"
 CUR_READY="$(env_get "$ENV_FILE" LQ_DOMAIN_READY || true)"; [ -n "$CUR_READY" ] || CUR_READY=false
 CUR_DL="$(env_get "$ENV_FILE" LQ_CLIENT_DOWNLOAD_URL || true)"
+CUR_PLAY_URL="$(env_get "$ENV_FILE" LQ_PLAY_ADMIN_URL || true)"
+CUR_PLAY_PW="$(env_get "$ENV_FILE" LQ_PLAY_ADMIN_PASSWORD || true)"
 if [ -f "$ENV_FILE" ]; then cp -a "$ENV_FILE" "$BK/lanqiao.env.prev"; chmod 0600 "$BK/lanqiao.env.prev"; fi
 {
   echo "# 岚桥 LANQIAO · 控制面环境变量（systemd EnvironmentFile，root 0600）"
@@ -415,6 +417,8 @@ if [ -f "$ENV_FILE" ]; then cp -a "$ENV_FILE" "$BK/lanqiao.env.prev"; chmod 0600
   # 仅首次建库时生效（后端已有 admin 时忽略），之后可用于找回初始密码
   echo "LQ_ADMIN_PASSWORD=$ADMIN_PW"
   echo "LQ_CLIENT_DOWNLOAD_URL=$CUR_DL"
+  echo "LQ_PLAY_ADMIN_URL=${CUR_PLAY_URL:-http://127.0.0.1:18090}"
+  echo "LQ_PLAY_ADMIN_PASSWORD=$CUR_PLAY_PW"
 } > "$ENV_FILE.new"
 chown root:root "$ENV_FILE.new"; chmod 0600 "$ENV_FILE.new"
 mv -f "$ENV_FILE.new" "$ENV_FILE"

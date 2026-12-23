@@ -134,9 +134,14 @@ npm start                       # 直接运行开发版
 
 数据在 SQLite：`/opt/lanqiao-play/data/play.db`（表：`users` 账号、`usage` 用量、`rooms` 房间、`room_members` 成员、`friendships` / `friend_requests` 好友、`sessions`、`email_codes`、`updates`）。
 
-### 1）Web 管理端（推荐）
+### 1）主面板「联机管理」（推荐）
 
-`https://play.<域名>/admin` → 登录 →
+`https://frp.<域名>` 登录 → 左侧导航 **联机管理**（`/play-admin`）。数据来自联机服务端，由主面板服务端代理：
+`/api/play-admin/*` → `http://127.0.0.1:18090/api/admin/*`（主面板自己向 playd 登录取 token，浏览器拿不到联机管理密码）。
+需要主面板 env：`LQ_PLAY_ADMIN_URL=http://127.0.0.1:18090`、`LQ_PLAY_ADMIN_PASSWORD=<联机服务管理密码>`（`deploy/install.sh` 重装时会保留这两项）。
+独立管理页 `https://play.<域名>/admin` 仍保留，作为备用入口。
+
+页面内容：
 - **概览**：注册用户、当前在线、开放房间、中转中房间、已封禁、**累计联机连接**、**累计中转流量**
 - **用户** 表新增列：**连接**（作为成员连入次数 / 作为房主被连接次数）、**中转流量**（上行·下行，悬停看细分）、**建房**（创建过的房间数）、**最后活跃**、注册时间；可搜索邮箱/昵称/好友码，可封禁/解封
 
