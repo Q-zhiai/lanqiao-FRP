@@ -163,3 +163,39 @@ textarea{min-height:84px;resize:vertical}
 .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 #trail{position:fixed;inset:0;pointer-events:none;z-index:95}
 @media (max-width:900px){.c-layout{flex-direction:column}.c-side{width:100%;position:static;flex-direction:row;flex-wrap:wrap;align-items:flex-start}.c-nav{flex-direction:row;flex-wrap:wrap;flex:1}.traffic-card{width:100%}.add-rule{grid-template-columns:1fr 1fr}.hero-feats{grid-template-columns:1fr}}
+
+
+/* ================= v2.12.1 二次元背景 / 字体 / 贴纸 ================= */
+@font-face{font-family:"ZCOOL KuaiLe";src:url("/assets/ZCOOLKuaiLe-Regular.ttf") format("truetype");font-display:swap}
+.bname,.hero h1,.v-head h2,.auth-tabs button,.c-nav button,.ov-banner h2,.tc-title{font-family:"ZCOOL KuaiLe","YouYuan","Microsoft YaHei UI",sans-serif}
+.bname{letter-spacing:2px}
+.hero h1{font-size:52px;line-height:1.22}
+
+/* landing：手绘感插画右侧融入 + 网点纸纹理 */
+#landing::before{content:"";position:fixed;right:-6vw;bottom:-4vh;width:58vw;height:106vh;background:url("/assets/anime-hero.jpg") right bottom/cover no-repeat;opacity:.96;z-index:0;pointer-events:none;-webkit-mask-image:linear-gradient(to right,transparent 0%,rgba(0,0,0,.9) 36%,#000 100%);mask-image:linear-gradient(to right,transparent 0%,rgba(0,0,0,.9) 36%,#000 100%);filter:saturate(1.05)}
+#landing::after{content:"";position:fixed;inset:0;background-image:radial-gradient(rgba(18,168,116,.16) 1.3px,transparent 1.4px);background-size:20px 20px;z-index:0;pointer-events:none;-webkit-mask-image:linear-gradient(115deg,#000 0%,transparent 46%);mask-image:linear-gradient(115deg,#000 0%,transparent 46%)}
+.hero{grid-template-columns:1.06fr .94fr;gap:34px}
+.auth-card{background:rgba(255,255,255,.86);backdrop-filter:blur(10px);border:2px solid #fff;box-shadow:0 30px 70px rgba(255,118,168,.24),0 10px 26px rgba(11,122,86,.12)}
+.chibi{position:absolute;left:-34px;top:-40px;width:92px;height:92px;border-radius:50%;object-fit:cover;border:4px solid #fff;box-shadow:0 10px 24px rgba(255,118,168,.35);transform:rotate(-8deg);z-index:3}
+.auth-card:before{content:"✦";top:-18px;right:22px}
+.credit{font-size:10.5px;color:var(--faint);margin-top:8px;line-height:1.6}
+.credit a{color:var(--muted)}
+
+/* console：插画背景 + 顶部欢迎横幅 */
+#console{position:relative}
+#console::before{content:"";position:fixed;inset:0;background:url("/assets/anime-banner.jpg") center 18%/cover no-repeat;opacity:.24;z-index:0;pointer-events:none;filter:saturate(1.15)}
+#console::after{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(255,250,244,.18) 0%,rgba(255,250,244,.72) 40%,rgba(255,250,244,.92) 100%);z-index:0;pointer-events:none}
+.c-top{position:sticky;z-index:20}
+.c-layout{position:relative;z-index:2}
+.ov-banner{position:relative;height:156px;border-radius:24px;overflow:hidden;margin-bottom:14px;background:linear-gradient(100deg,#e6fff5,#ffe9f3 70%,#fff6dd);border:2px solid #fff;box-shadow:0 16px 36px rgba(255,118,168,.16)}
+.ov-banner img{position:absolute;right:0;top:-42%;height:190%;object-fit:cover;object-position:center 16%;-webkit-mask-image:linear-gradient(to right,transparent 0%,#000 38%);mask-image:linear-gradient(to right,transparent 0%,#000 38%)}
+.ov-banner-copy{position:relative;z-index:2;padding:22px 26px;max-width:60%}
+.ov-banner h2{font-size:27px;margin:0 0 6px;letter-spacing:.5px}
+.ov-banner p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.8}
+.c-side{position:sticky;z-index:3}
+.card,.tunnel,.stat,.traffic-card{backdrop-filter:blur(3px)}
+.c-nav{background:rgba(255,255,255,.82)}
+@media (max-width:960px){#landing::before{display:none}.hero h1{font-size:36px}.ov-banner-copy{max-width:100%}}
+
+.side-mascot img{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2.5px solid #fff;box-shadow:0 6px 14px rgba(255,118,168,.3);margin-right:6px;vertical-align:middle}
+.side-mascot{display:flex;align-items:center;justify-content:center;font-size:10.5px}

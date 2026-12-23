@@ -1,5 +1,13 @@
 # 更新日志（CHANGELOG）
 
+## v2.12.1 — 2026-12-23
+
+- **用户端背景重做**：登录页右侧整幅动漫插画（绿发少女，融入纸面网点纹理，左侧文案区保持可读）；控制台顶部欢迎横幅用插画、整页加淡彩动漫背景 + 侧栏 Q 版贴纸。
+- 引入手写感中文标题字体 **ZCOOL KuaiLe**（自托管 ttf，`/assets/ZCOOLKuaiLe-Regular.ttf`）用于品牌/大标题/导航。
+- 插画来源：nekos.best 公共 API（Pixiv 画师：音彗こめと、白滝SEAICE、Ryuka 等），页脚已加署名；仅做站点装饰。
+- 其它：`/assets/anime-hero.jpg`、`anime-banner.jpg`、`anime-chibi.jpg`、`anime-room.jpg` 静态资源内嵌进 playd。
+
+
 ## v2.12.0 — 2026-12-23
 
 **用户端（play.fmjj.top）二次元可爱风大改版**
