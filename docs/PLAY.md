@@ -95,9 +95,9 @@ WebSocket：
 管理端 API（`POST /api/admin/login {password}` 换 admin token，放 `Authorization: Bearer`）：
 `GET /api/admin/overview` · `GET /api/admin/users?q=` · `POST /api/admin/users/{id}/ban {banned}` · `GET /api/admin/rooms` · `POST /api/admin/rooms/{code}/close` · `GET /api/admin/updates` · `POST /api/admin/updates`（multipart：`version`、`notes`、`file`）· `POST /api/admin/updates/push`
 
-## Windows 客户端构建（原生 .NET Framework 4.8 + WebView2）
+## Windows 客户端构建（原生 .NET Framework 4.8 WinForms，无 WebView2）
 
-v0.1.1 起客户端改为**原生窗口**（不再是 Electron 的 ~300MB）：`apps/play-client/` 是一个 C# WinForms 宿主 + WebView2 承载原界面。
+v0.1.2 起客户端为**纯原生 WinForms**（无 Electron、无 WebView2）：`apps/play-client/` 是一个 C# WinForms 应用，界面/网络/中转/更新全部原生实现，**常驻内存约 40 MB**（对比 WebView2 版约 100–390 MB）。
 **整包约 1.3 MB（zip 约 0.5 MB）**，解压后双击 `LanqiaoPlay.exe` 即用，无需安装、无需管理员权限。
 
 - 运行要求：Windows 10/11（自带 .NET Framework 4.8）；WebView2 Runtime（Win11 / 新版 Win10 随 Edge 自带；缺失时启动会提示安装）。

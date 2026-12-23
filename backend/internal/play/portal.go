@@ -88,6 +88,7 @@ const portalHTML = `<!doctype html>
         <h2>快速入口</h2>
         <div class="links">
           <a class="linkrow" href="__DOWNLOAD_URL__"><span><b>下载 Windows 客户端</b><span>__VERSION_LINE__</span></span><i>→</i></a>
+          __GITHUB_ROW__
           <a class="linkrow" href="__PANEL_URL__"><span><b>管理后台（岚桥主面板）</b><span>隧道 / 联机管理 / 用户 / 房间 / 客户端更新推送</span></span><i>→</i></a>
           <a class="linkrow" href="__PANEL_URL__/play-admin"><span><b>联机管理</b><span>登录主面板后直达：用户 / 用量 / 房间 / 版本推送</span></span><i>→</i></a>
           <a class="linkrow" href="/api/health"><span><b>服务状态</b><span>带外健康检查 JSON</span></span><i>→</i></a>
@@ -122,6 +123,15 @@ func (s *Server) renderPortal() string {
 	out = strings.ReplaceAll(out, "__VERSION_LINE__", html.EscapeString(versionLine))
 	out = strings.ReplaceAll(out, "__VERSION_SHORT__", html.EscapeString(versionShort))
 	out = strings.ReplaceAll(out, "__PANEL_URL__", html.EscapeString(panel))
+	ghRow := ""
+	ghMirror := strings.TrimSpace(s.cfg.GitHubMirrorURL)
+	ghPage := strings.TrimSpace(s.cfg.GitHubURL)
+	if ghMirror != "" {
+		ghRow = `<a class="linkrow" href="` + html.EscapeString(ghMirror) + `" target="_blank" rel="noreferrer"><span><b>GitHub 加速下载（镜像）</b><span>备用下载通道：GitHub Releases 镜像</span></span><i>→</i></a>`
+	} else if ghPage != "" {
+		ghRow = `<a class="linkrow" href="` + html.EscapeString(ghPage) + `" target="_blank" rel="noreferrer"><span><b>GitHub Releases</b><span>查看发布页 / 备用下载</span></span><i>→</i></a>`
+	}
+	out = strings.ReplaceAll(out, "__GITHUB_ROW__", ghRow)
 	out = strings.ReplaceAll(out, "__NOW__", nowISO())
 	return out
 }

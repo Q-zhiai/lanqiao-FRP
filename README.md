@@ -7,7 +7,7 @@
 
 支持自定义域名与根域名快捷选择、游戏联机预设（Minecraft Java / 基岩版等）、Caddy 按需自动 HTTPS、实时在线状态与流量观测、审计日志。
 
-当前版本 **v2.5.1** · [MIT License](LICENSE)
+当前版本 **v2.5.1** · [岚桥 LANQIAO 非商业许可](LICENSE)（个人/非商业免费；**商业使用需经作者书面同意**）
 
 另含 **岚桥联机 LANQIAO PLAY**（Minecraft 好友联机：服务端中转 + Windows 客户端 + Web 管理端）——见 [docs/PLAY.md](docs/PLAY.md)。
 
@@ -304,3 +304,7 @@ Caddy 日志 `journalctl -u caddy -f` 可看到按需签发情况。
 - SQLite 驱动：[modernc.org/sqlite](https://gitlab.com/cznic/sqlite)（BSD-3-Clause）
 
 欢迎 Issue / PR。本项目为个人自用工具，不提供商业支持；请遵守所在地区法律法规，仅用于合法用途。
+
+## 许可证
+
+本项目自 2026-12-23 起采用 [岚桥 LANQIAO 非商业许可协议 1.0](LICENSE)：个人学习、自用、非商业使用与免费分发无需同意；**任何商业使用（出售、收费服务、公司经营等）须事先取得作者（GitHub @Q-zhiai）的书面同意**。此前已发布版本（v2.5.1 及更早）仍按其发布时的 MIT 协议授权。

@@ -1,5 +1,16 @@
 # 更新日志（CHANGELOG）
 
+## v2.9.0 — 2026-12-23
+
+- **许可证变更**：自 2026-12-23 起采用 [岚桥 LANQIAO 非商业许可协议 1.0](LICENSE)——个人/非商业使用、免费分发无需同意；**商业使用（出售、收费服务、公司经营等）必须事先取得作者书面同意**。此前已发布版本仍按其发布时的 MIT 授权。
+- **客户端 v0.1.2：纯原生 WinForms（去掉 WebView2）**：
+  - 界面/API/在线状态 WS/中转/更新全部 C# 原生实现，不再依赖 WebView2 运行时；整包约 250 KB（zip ~120 KB），常驻内存约 40 MB（之前 WebView2 版会拉起 6 个 msedgewebview2 进程，合计 100–390 MB）。
+  - 原生登录/注册、好友（申请/同意/删除/在线状态）、房间（建房/加房/成员/踢人/解散）、房主/成员中转、检查更新+下载替换。
+  - 窗口自适应小屏（DPI 虚拟化下贴左上角 1100×680）。
+- `https://play.<域名>/` 导航页新增 **GitHub / 加速镜像下载**入口（`PLAY_GITHUB_MIRROR_URL` 可配，默认 GitHub Releases）。
+- 仓库：`apps/play-client/` 移除 WebView2 与 renderer 文件，只保留 C# 源码 + 图标。
+
+
 ## v2.8.0 — 2026-12-23
 
 - **Windows 客户端重写为原生窗口**（`apps/play-client`：.NET Framework 4.8 WinForms + WebView2）：整包 **1.3 MB**（zip 约 0.5 MB），

@@ -20,6 +20,8 @@ type Config struct {
 	AdminPassword string // Web 管理端登录密码
 	AdminPath     string // 独立管理页路径（默认空 = 不提供，管理入口只在主面板）；可设为自定隐蔽路径，如 /lq-console-9x3k
 	PanelURL      string // 岚桥主面板地址，用于服务端主页导航（如 https://frp.example.com）
+	GitHubURL       string // 服务端主页上的 GitHub 发布页链接
+	GitHubMirrorURL string // 服务端主页上的 GitHub 加速下载链接（可选，如 ghfast 镜像）
 	SMTP          SMTPConfig
 	Logger        *slog.Logger
 }

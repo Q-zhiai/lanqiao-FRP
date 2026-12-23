@@ -40,6 +40,8 @@ func main() {
 		AdminPassword: envOr("PLAY_ADMIN_PASSWORD", ""),
 		AdminPath:     envOr("PLAY_ADMIN_PATH", ""),
 		PanelURL:      envOr("PLAY_PANEL_URL", ""),
+		GitHubURL:       envOr("PLAY_GITHUB_URL", ""),
+		GitHubMirrorURL: envOr("PLAY_GITHUB_MIRROR_URL", ""),
 		SMTP: play.SMTPConfig{
 			Host: envOr("PLAY_SMTP_HOST", ""),
 			Port: port,

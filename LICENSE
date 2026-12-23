@@ -1,21 +1,53 @@
-MIT License
+岚桥 LANQIAO 非商业许可协议 1.0
+LANQIAO Non-Commercial License 1.0
+Copyright (c) 2026 Q-zhiai. All rights reserved.
 
-Copyright (c) 2026 LANQIAO contributors
+本软件（岚桥 LANQIAO / LANQIAO PLAY，含源代码、二进制、文档及衍生作品，以下称“本软件”）的版权归 Q-zhiai（“版权持有人”）所有。
+自 2026-12-23 起，本软件按以下条款授权使用：
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+一、无需另行同意即可进行的非商业使用
+  1. 个人学习、研究、自用，以及个人之间的免费、非营利联机使用；
+  2. 免费复制、修改、合并、发布本软件及其衍生作品，但须：
+     a) 保留本许可文件与版权声明；
+     b) 在分发时注明是否修改及主要修改内容；
+     c) 不以任何形式向使用者收费（包括“付费下载”“付费代部署”“付费开通”等）。
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+二、未经版权持有人事先书面同意，不得进行的商业使用
+  以下行为必须事先取得版权持有人的书面同意（商业授权）：
+  1. 将本软件（含修改版、衍生作品）用于任何商业目的：出售、出租、许可、订阅、按次收费、付费服务、付费技术支持/代部署、嵌入收费产品等；
+  2. 公司、企业或其他组织将其用于经营、生产或对外提供服务（无论是否直接收费）；
+  3. 以本软件为基础提供收费的托管、SaaS、云服务；
+  4. 去除或修改本许可声明、版权标识，或声称本软件为其原创。
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+三、商业授权
+  需要商业使用的，请先联系版权持有人取得书面授权（GitHub：@Q-zhiai）。
+  未取得授权前的任何商业使用均视为违反本协议。
+
+四、免责声明
+  本软件按“原样”提供，不附带任何明示或默示的担保（包括但不限于适销性、特定用途适用性与不侵权）。
+  在任何情况下，版权持有人均不对因使用本软件而产生的任何直接、间接、附带或后果性损失承担责任。
+
+五、终止
+  违反本协议任一条款的，你依本协议获得的使用许可自动终止，应立即停止使用并删除全部副本。
+
+六、其他
+  - 本协议自 2026-12-23 起生效；此前已发布的版本（v2.5.1 及更早）仍按其发布时的 MIT 协议授权，不受本协议追溯影响。
+  - 本协议以中文为准。
+
+----------------------------------------------------------------
+English summary (for reference; the Chinese text prevails):
+
+LANQIAO Non-Commercial License 1.0 — Copyright (c) 2026 Q-zhiai.
+
+You may use, copy, modify and distribute this software for personal, educational
+and other non-commercial purposes free of charge, provided you keep this license
+and copyright notice and do not charge for it.
+
+Commercial use of any kind — including selling, licensing, paid services,
+paid deployment/support, or use by a company/organization for business or
+production purposes — requires the prior written permission of the copyright
+holder (GitHub: @Q-zhiai).
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+Versions released on or before 2026-12-23 (v2.5.1 and earlier) remain under the
+MIT License they were released with; this license applies from 2026-12-23 on.
