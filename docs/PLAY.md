@@ -4,15 +4,15 @@
 
 - 客户端：邮箱注册/登录、好友、6 位房间码建房/进房、**服务器中转**（两端都无需公网 IP）、Minecraft Java 版「直接连接」
 - 服务端（`cmd/playd`）：账号 / 好友 / 房间 / WebSocket 信令 / 房间流量中转 / 客户端更新分发与推送 / 内嵌 Web 管理端
-- 管理端：`https://play.<你的域名>/admin`（用户封禁、房间监控、客户端版本上传与推送）
+- 管理端：统一在岚桥主面板 `https://frp.<域名>` → 左侧「联机管理」（用户/用量/房间/封禁/客户端版本上传与推送）；服务端主页 `https://play.<域名>/` 是给玩家的导航门户（下载客户端 + 三步教程）
 
-当前线上：`https://play.fmjj.top`（服务端），Windows 客户端版本 `0.1.0`。
+当前线上：`https://play.fmjj.top`（服务端），Windows 客户端 `0.1.5`（单文件 `LanqiaoPlay.exe`，约 170 KB）。
 
 ## 它是怎么让 Minecraft 联机的
 
 1. **房主** 在游戏里「对局域网开放」→ 聊天栏显示本地端口（如 `51234`）；或直接开一个专用服（默认 `25565`）。
 2. 房主在客户端「联机房间」创建房间（拿到 6 位房间码）→ 填这个 Minecraft 端口 → **开启中转**。
-   客户端（Electron 主进程）用 WebSocket 连到 `wss://play.<域名>/relay?role=host`，作为房间的房主端。
+   客户端（原生 WinForms，`RelayBridge.cs`）用 WebSocket 连到 `wss://play.<域名>/relay?role=host`，作为房间的房主端。
 3. **好友** 输入房间码加入房间 → 点「连接房间」→ 客户端在本机监听 `127.0.0.1:<端口>`，并连 `wss://.../relay?role=member`。
 4. 好友在 Minecraft「多人游戏 → 直接连接」粘贴 `127.0.0.1:<端口>` → 流量经 服务端 ↔ 房主端 ↔ 房主本机 Minecraft 端口，完成双向转发。
 
@@ -26,10 +26,16 @@
 
 ```
 backend/cmd/playd/            联机服务端入口（单二进制）
-backend/internal/play/        store.go  server.go  relay.go  admin.go  admin_page.go
-apps/play-client/             Windows 客户端（Electron）
-  main.js  preload.js         WebSocket 在线/推送 + 房间中继 + 自更新
-  renderer/                   登录注册 / 好友 / 联机房间 界面（原生 JS）
+backend/internal/play/        store.go server.go relay.go admin.go admin_page.go portal.go portal_download.go usage.go
+apps/play-client/             Windows 客户端（C# WinForms，.NET Framework 4.8，无 WebView2）
+  Program.cs                  入口 + ServerConfig（服务端地址：server.txt / --server / LQ_PLAY_SERVER / 默认）
+  MainForm.cs                 界面（登录注册 / 好友 / 联机房间）与业务逻辑
+  UiControls.cs               圆角自绘控件（RoundPanel / RoundButton / RoundInput / Dot）
+  RelayBridge.cs              房主/成员 WebSocket ↔ 本机 TCP 中转
+  PresenceClient.cs           在线状态/通知 WebSocket（/ws）
+  Updater.cs                  自更新（zip 解压替换 / exe 覆盖重启）
+  Api.cs                      DTO 与 HTTP 客户端
+  assets/icon.ico             图标（编译时内嵌资源）
 ```
 
 ## 一键安装（推荐）
@@ -123,37 +129,40 @@ WebSocket：
 管理端 API（`POST /api/admin/login {password}` 换 admin token，放 `Authorization: Bearer`）：
 `GET /api/admin/overview` · `GET /api/admin/users?q=` · `POST /api/admin/users/{id}/ban {banned}` · `GET /api/admin/rooms` · `POST /api/admin/rooms/{code}/close` · `GET /api/admin/updates` · `POST /api/admin/updates`（multipart：`version`、`notes`、`file`）· `POST /api/admin/updates/push`
 
-## Windows 客户端构建（原生 .NET Framework 4.8 WinForms，无 WebView2）
+## Windows 客户端构建（原生 WinForms，.NET Framework 4.8，单文件 exe）
 
-v0.1.3 起客户端为**纯原生 WinForms**（无 Electron、无 WebView2），界面自绘圆角控件（`UiControls.cs`：RoundPanel/RoundButton/RoundInput/Dot）+ 按 DPI 缩放（`GetDpiForWindow` → `Scale()`），高分屏字体清晰；**常驻内存约 60 MB**（对比 WebView2 版约 100–390 MB）。
-**整包约 1.3 MB（zip 约 0.5 MB）**，解压后双击 `LanqiaoPlay.exe` 即用，无需安装、无需管理员权限。
+当前版本 **v0.1.5**：`apps/play-client/` 是纯 C# WinForms 客户端（无 Electron、无 WebView2、无附加 dll/config/assets 目录）：
+自绘圆角控件（`UiControls.cs`）+ 按窗口 DPI 缩放（`GetDpiForWindow` → `Scale()`），高分屏字体清晰；**常驻内存约 60 MB**；**单文件 `LanqiaoPlay.exe` 约 170 KB**，双击即用、无需安装/管理员权限。
 
-- 运行要求：Windows 10/11（自带 .NET Framework 4.8）；WebView2 Runtime（Win11 / 新版 Win10 随 Edge 自带；缺失时启动会提示安装）。
-- 代码：
-  - `Program.cs`：WinForms 主窗口 + WebView2 初始化；`window.chrome.webview` 消息桥（hostStart/memberStart/checkUpdate/applyUpdate/openUrl…）
-  - `RelayBridge.cs`：房主/成员的 ClientWebSocket + 本机 TCP 中转（中继协议与服务端一致）
-  - `Updater.cs`：检查更新 → 下载 → SHA256 校验 → 解压 → `apply-update.bat`（robocopy /MIR 替换并重启）
-  - `renderer/`：界面（`index.html` / `style.css` / `app.js` / `bridge.js`）；`bridge.js` 用 postMessage + 浏览器 WebSocket 实现原 `window.lq` 接口
-  - `assets/` 图标；`app.manifest` 高 DPI 声明
-- 构建（需要 .NET SDK）：
+- 运行要求：Windows 10/11（自带 .NET Framework 4.8）。
+- 服务端地址（`ServerConfig`，优先级从高到低）：
+  1. 命令行 `--server <url>`
+  2. 环境变量 `LQ_PLAY_SERVER`
+  3. exe 同目录 **`server.txt`**（第一行 URL）
+  4. 内置默认 `https://play.fmjj.top`
+  HTTP 接口 / `/ws` / `/relay` / 更新检查都跟随该地址；换服务器/换域名不用重编译。
+- 代码：`Program.cs`（入口 + ServerConfig）、`MainForm.cs`（界面/业务）、`UiControls.cs`（圆角自绘控件）、`RelayBridge.cs`（中转）、`PresenceClient.cs`（在线/通知）、`Updater.cs`（自更新）、`Api.cs`（DTO+HTTP）、`assets/icon.ico`（内嵌）。
+- 构建（需要 .NET SDK；`dotnet build` 需在仓库外或已设 `EnableSourceLink=false`，本 csproj 已设）：
   ```bash
   cd apps/play-client
-  dotnet build -c Release          # → bin/Release/net48/（LanqiaoPlay.exe + WebView2 dll + renderer/ + assets/）
+  dotnet build -c Release      # → bin/Release/net48/LanqiaoPlay.exe（唯一文件，约 170 KB）
   ```
-  v0.1.4 起 `bin/Release/net48/` 下只有一个 `LanqiaoPlay.exe`（约 170 KB，图标内嵌；无附加 dll/config）。网站下载走 `GET /download` 直接发这个 exe；自动更新则上传 zip（里面就一个 exe）：
+  站点下载走 `GET /download`（直接发 `updates/LanqiaoPlay.exe`）；自动更新需要 zip（里面放 exe，自定义域名部署可再放 `server.txt`）：
   ```powershell
-  tar.exe -a -c -f LanqiaoPlay-Windows-x64-v0.1.1.zip -C bin\Release\net48 .
+  tar.exe -a -c -f LanqiaoPlay-Windows-x64-v0.1.5.zip -C bin\Release\net48 LanqiaoPlay.exe
   ```
   然后在主面板「联机管理 → 客户端更新 / 推送」上传并推送（或 `POST /api/play-admin/updates`，multipart：version / notes / file）。
-- 旧版 Electron 客户端（v0.1.0，已从仓库移除，仅存档）可经「立即更新」自动替换为 v0.1.1 原生版；`https://play.<域名>/` 首页下载到的直接是 v0.1.1。
+- 默认域名部署的直接下载 exe（`/download`）；**非 `play.fmjj.top` 域名部署**时 `/download` 会回退到含 `server.txt` 的 zip（脚本自动生成在 `/opt/lanqiao-play/client/`），保证玩家解压后连到自己的服务器。
 
 ## 更新推送怎么用
 
-1. 管理端 → **客户端更新 / 推送** → 填版本号（如 `v0.1.1`，需**大于**当前客户端版本）、更新说明、选择 zip → 上传。
+1. 管理端 → **客户端更新 / 推送** → 填版本号（如 `v0.1.6`，需**大于**当前客户端版本）、更新说明、选择 zip → 上传。
 2. 点「推送给在线客户端」：服务端通过 `/ws` 把 `{"t":"update","update":{...}}` 推给所有在线客户端 → 客户端弹出更新框。
-3. 客户端「立即更新」：下载 zip → 校验 SHA256 → 解压到 `%APPDATA%\lanqiao-play-client\updates\extract-<ver>` → 生成 `apply-update.bat`（robocopy 覆盖程序目录、重启 exe）→ 退出旧进程让其自动替换重启。
+3. 客户端「立即更新」：下载 → 校验 SHA256 →
+   - zip：解压到 `%LOCALAPPDATA%\lanqiao-play-client\updates\extract-<ver>` → `apply-update.bat`（robocopy /MIR 覆盖程序目录、重启 exe）→ 退出旧进程
+   - exe（v0.1.4+ 支持）：`apply-update.bat` 用 `copy /Y` 覆盖 exe 并重启
 4. 没在线的客户端下次启动时会 `GET /api/client/update/latest` 自动发现新版本（顶部提示条）。
-5. 更新 zip 必须是「内容在根目录」的便携包（与上面打包一致）。
+5. 更新 zip 必须是「内容在根目录」的包（单文件版即 zip 里放 `LanqiaoPlay.exe`；自定义域名部署建议同时放 `server.txt`）。
 
 ## 设计边界 / 后续
 

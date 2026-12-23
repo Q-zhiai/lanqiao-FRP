@@ -7,7 +7,7 @@
 
 支持自定义域名与根域名快捷选择、游戏联机预设（Minecraft Java / 基岩版等）、Caddy 按需自动 HTTPS、实时在线状态与流量观测、审计日志。
 
-当前版本 **v2.5.1** · [Apache License 2.0](LICENSE)
+当前版本 **v2.9.5** · [Apache License 2.0](LICENSE)
 
 另含 **岚桥联机 LANQIAO PLAY**（Minecraft 好友联机：服务端中转 + Windows 客户端 + Web 管理端）——见 [docs/PLAY.md](docs/PLAY.md)。
 
@@ -192,8 +192,8 @@ Cloudflare API Token 权限：`Zone → Zone → Read` + `Zone → DNS → Edit`
 
 给朋友用的《我的世界》Java 版联机工具，与本仓库一体：
 
-- **联机服务端** `cmd/playd`（Go）：邮箱注册/登录、好友、6 位房间码、WebSocket 信令、房间流量中转、客户端更新分发/推送、内嵌 Web 管理端 `/admin`；线上地址 `https://play.<你的域名>`（本仓库线上实例：`https://play.fmjj.top`）。
-- **Windows 客户端** `apps/play-client`（.NET Framework 4.8 + WebView2 原生窗口，整包约 1.3 MB）：注册登录 → 加好友 → 创建/加入房间 → 房主填 Minecraft 端口开中转，成员拿 `127.0.0.1:<端口>` 直接连接；支持服务器推送更新。
+- **联机服务端** `cmd/playd`（Go）：邮箱注册/登录、好友、6 位房间码、WebSocket 信令、房间流量中转、客户端更新分发/推送；管理端在岚桥主面板的「联机管理」（`PLAY_ADMIN_PATH` 可设隐藏独立页，`/admin` 默认 404）；线上地址 `https://play.<你的域名>`（本仓库线上实例：`https://play.fmjj.top`）。
+- **Windows 客户端** `apps/play-client`（C# WinForms 原生，无 WebView2；单文件 `LanqiaoPlay.exe` 约 170 KB、内存约 60 MB、圆角 UI + DPI 清晰）：注册登录 → 加好友 → 创建/加入房间 → 房主填 Minecraft 端口开中转，成员拿 `127.0.0.1:<端口>` 直接连接；支持服务器推送更新；服务端地址可自定义（`server.txt` / `--server` / `LQ_PLAY_SERVER`）。
 - 详细架构、协议、部署与构建步骤：[docs/PLAY.md](docs/PLAY.md)。
 
 ---
