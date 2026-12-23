@@ -101,7 +101,7 @@ label{display:block;font-size:12px;color:var(--muted);margin:13px 0 6px}
 .tc-bar i{display:block;height:100%;width:2%;border-radius:99px;background:linear-gradient(90deg,#ffb6d1,#2fd39a);transition:width .5s}
 .tc-hint{margin-top:6px;font-size:10px;color:var(--faint);line-height:1.5}
 .side-mascot{font-size:10.5px;color:var(--faint);text-align:center;padding:4px 2px}
-#view{flex:1;min-width:0}
+#view{flex:1;min-width:0;max-width:880px}
 .v-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
 .v-head h2{font-size:22px;margin:0;font-weight:800;letter-spacing:.3px}
 .v-head p{margin:4px 0 0;color:var(--muted);font-size:12.5px}
@@ -183,8 +183,9 @@ textarea{min-height:84px;resize:vertical}
 
 /* console：插画背景 + 顶部欢迎横幅 */
 #console{position:relative}
-#console::before{content:"";position:fixed;inset:0;background:url("/assets/anime-banner.jpg") center 18%/cover no-repeat;opacity:.24;z-index:0;pointer-events:none;filter:saturate(1.15)}
-#console::after{content:"";position:fixed;inset:0;background:linear-gradient(180deg,rgba(255,250,244,.18) 0%,rgba(255,250,244,.72) 40%,rgba(255,250,244,.92) 100%);z-index:0;pointer-events:none}
+#console{--bg:url("/assets/anime-room.jpg")}
+#console::before{content:"";position:fixed;right:-5vw;bottom:-5vh;width:54vw;height:104vh;background:var(--bg) right bottom/cover no-repeat;z-index:0;pointer-events:none;opacity:.96;-webkit-mask-image:linear-gradient(to right,transparent 0%,rgba(0,0,0,.9) 30%,#000 100%);mask-image:linear-gradient(to right,transparent 0%,rgba(0,0,0,.9) 30%,#000 100%);filter:saturate(1.06)}
+#console::after{content:"";position:fixed;inset:0;background:url("/assets/anime-banner.jpg") center 20%/cover no-repeat, radial-gradient(rgba(18,168,116,.16) 1.3px,transparent 1.4px);background-size:auto, 20px 20px;z-index:0;pointer-events:none;opacity:.13}
 .c-top{position:sticky;z-index:20}
 .c-layout{position:relative;z-index:2}
 .ov-banner{position:relative;height:156px;border-radius:24px;overflow:hidden;margin-bottom:14px;background:linear-gradient(100deg,#e6fff5,#ffe9f3 70%,#fff6dd);border:2px solid #fff;box-shadow:0 16px 36px rgba(255,118,168,.16)}
@@ -199,3 +200,12 @@ textarea{min-height:84px;resize:vertical}
 
 .side-mascot img{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2.5px solid #fff;box-shadow:0 6px 14px rgba(255,118,168,.3);margin-right:6px;vertical-align:middle}
 .side-mascot{display:flex;align-items:center;justify-content:center;font-size:10.5px}
+
+/* v2.12.2 控制台：半透明卡片 + 飘落花瓣 + 换背景 */
+.card,.tunnel,.stat{background:rgba(255,255,255,.86);backdrop-filter:blur(6px)}
+.card{border-color:rgba(255,255,255,.85)}
+.c-nav{background:rgba(255,255,255,.8);backdrop-filter:blur(8px)}
+.traffic-card{backdrop-filter:blur(8px)}
+.petal{position:fixed;top:-5vh;z-index:1;pointer-events:none;opacity:.85;animation:petalFall linear infinite}
+@keyframes petalFall{0%{transform:translateY(-10vh) translateX(0) rotate(0);opacity:0}8%{opacity:.9}100%{transform:translateY(112vh) translateX(9vw) rotate(420deg);opacity:.1}}
+#bgBtn{cursor:pointer}

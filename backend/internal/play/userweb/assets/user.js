@@ -53,7 +53,29 @@
 
   /* ============ landing ============ */
   function showLanding() { $('landing').classList.remove('hidden'); $('console').classList.add('hidden'); hideModal(); stopTraffic(); }
-  function showConsole() { $('landing').classList.add('hidden'); $('console').classList.remove('hidden'); renderMe(); renderTab(state.tab); startTraffic(); }
+  /* 控制台背景：多张可选 + 飘落花瓣 */
+  var BGS = ['/assets/anime-room.jpg', '/assets/anime-hero.jpg', '/assets/anime-bg3.jpg', '/assets/anime-bg4.jpg', '/assets/anime-bg5.jpg'];
+  function applyBg() {
+    var i = parseInt(localStorage.getItem('lq_console_bg') || '0', 10); if (isNaN(i) || i < 0 || i >= BGS.length) i = 0;
+    state.bg = i; $('console').style.setProperty('--bg', 'url("' + BGS[i] + '")');
+  }
+  function seedPetals() {
+    if (document.querySelector('.petal')) return;
+    var em = ['🌸', '🍃', '✨', '💮', '🌺', '☆'];
+    for (var i = 0; i < 14; i++) {
+      var sp = document.createElement('span'); sp.className = 'petal'; sp.textContent = em[i % em.length];
+      sp.style.left = (Math.random() * 100) + 'vw'; sp.style.animationDelay = (Math.random() * 14) + 's';
+      sp.style.animationDuration = (11 + Math.random() * 12) + 's'; sp.style.fontSize = (13 + Math.random() * 14) + 'px';
+      document.getElementById('console').appendChild(sp);
+    }
+  }
+  $('bgBtn').onclick = function () {
+    var next = ((state.bg || 0) + 1) % BGS.length;
+    localStorage.setItem('lq_console_bg', String(next)); applyBg();
+    toast('已换背景 🎨 ' + (next + 1) + '/' + BGS.length);
+  };
+  applyBg();
+  function showConsole() { $('landing').classList.add('hidden'); $('console').classList.remove('hidden'); renderMe(); renderTab(state.tab); startTraffic(); seedPetals(); applyBg(); }
 
   function switchAuth(tab) {
     $('tabLogin').classList.toggle('on', tab === 'login'); $('tabRegister').classList.toggle('on', tab === 'register');
