@@ -246,6 +246,7 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tok := s.newSession(u.ID)
+	s.store.TouchUser(u.ID)
 	writeJSON(w, 201, map[string]any{"token": tok, "user": u})
 }
 
@@ -279,6 +280,7 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tok := s.newSession(id)
+	s.store.TouchUser(id)
 	writeJSON(w, 200, map[string]any{"token": tok, "user": u})
 }
 

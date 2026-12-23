@@ -129,3 +129,39 @@ npm start                       # 直接运行开发版
 - 仅服务端中转（无 P2P 打洞）；同一台 2C2G VPS 可承载小圈子朋友联机，人数多/流量大时需换更大带宽的服务器。
 - 邮箱验证码：配置 SMTP 后自动启用；不配则邮箱+密码直接注册（仍要求邮箱唯一）。
 - 安全：密码 bcrypt；会话 token 30 天；管理端密码在 `/etc/lanqiao-play/play.env`；管理端 token 12 小时；被封禁用户会立刻失去会话并无法连 WS。
+
+## 在哪看注册用户、用量、联机连接
+
+数据在 SQLite：`/opt/lanqiao-play/data/play.db`（表：`users` 账号、`usage` 用量、`rooms` 房间、`room_members` 成员、`friendships` / `friend_requests` 好友、`sessions`、`email_codes`、`updates`）。
+
+### 1）Web 管理端（推荐）
+
+`https://play.<域名>/admin` → 登录 →
+- **概览**：注册用户、当前在线、开放房间、中转中房间、已封禁、**累计联机连接**、**累计中转流量**
+- **用户** 表新增列：**连接**（作为成员连入次数 / 作为房主被连接次数）、**中转流量**（上行·下行，悬停看细分）、**建房**（创建过的房间数）、**最后活跃**、注册时间；可搜索邮箱/昵称/好友码，可封禁/解封
+
+### 2）服务端命令行速查
+
+```bash
+lq-play-stats             # 概览 + 全部用户与用量
+lq-play-stats users       # 用户列表
+lq-play-stats rooms       # 房间 / 成员 / 状态
+lq-play-stats usage       # 按中转流量排行
+```
+（脚本在 `/usr/local/bin/lq-play-stats`，源码 `scripts/play-stats.sh`；数据文件可用 `PLAY_DB=` 覆盖。）
+
+### 3）直接 SQL（sqlite3 已装在服务器上）
+
+```bash
+sqlite3 -header -column /opt/lanqiao-play/data/play.db "
+SELECT u.id, u.email, u.nickname, u.created_at,
+       COALESCE(us.connections,0) AS conn, COALESCE(us.connections_served,0) AS served,
+       (SELECT COUNT(*) FROM rooms r WHERE r.host_id=u.id) AS rooms_created,
+       COALESCE(us.bytes_up+us.bytes_down,0) AS bytes_total,
+       COALESCE(us.last_seen,'') AS last_seen, u.banned
+FROM users u LEFT JOIN usage us ON us.user_id=u.id ORDER BY u.id;"
+```
+
+`usage` 字段含义：`connections` 作为成员建立的联机连接次数、`connections_served` 作为房主被连接次数、`bytes_up` / `bytes_down` 作为成员的上传/下载字节、`bytes_served` 作为房主为成员转发的流量、`last_seen` 最近登录/连上 WS 的时间（UTC）。
+
+> 统计口径：连接数 = 成员客户端每开一条本地 TCP 连接（open 流）计 1 次；流量在流关闭时累计（成员上下行之和即“中转流量”；房主的 `bytes_served` 为所有成员之和，不重复计入其 bytes_total）。服务重启不会丢（写在 SQLite）。

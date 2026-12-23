@@ -99,6 +99,16 @@ CREATE TABLE IF NOT EXISTS updates (
   notes TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS usage (
+  user_id INTEGER PRIMARY KEY,
+  last_seen TEXT NOT NULL DEFAULT '',
+  connections INTEGER NOT NULL DEFAULT 0,
+  connections_served INTEGER NOT NULL DEFAULT 0,
+  bytes_up INTEGER NOT NULL DEFAULT 0,
+  bytes_down INTEGER NOT NULL DEFAULT 0,
+  bytes_served INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL DEFAULT ''
+);
 `)
 	return err
 }

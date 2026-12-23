@@ -52,6 +52,7 @@ func (s *Server) handlePresenceWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	wc := &wsConn{c: c}
+	s.store.TouchUser(u.ID)
 	s.mu.Lock()
 	if s.presence[u.ID] == nil {
 		s.presence[u.ID] = map[*wsConn]bool{}
@@ -130,9 +131,11 @@ func (s *Server) notifyRoom(code string, msg any) {
 // ---- relay（房间流量中转）----
 
 type memberState struct {
-	conn   *wsConn
-	userID int64
-	sids   map[uint32]uint32 // 客户端本地 sid → 全局 gid
+	conn      *wsConn
+	userID    int64
+	sids      map[uint32]uint32 // 客户端本地 sid → 全局 gid
+	bytesUp   int64
+	bytesDown int64
 }
 
 type gidRoute struct {
@@ -142,6 +145,7 @@ type gidRoute struct {
 
 type roomRelay struct {
 	mu      sync.Mutex
+	hostID  int64
 	host    *wsConn
 	members map[*wsConn]*memberState
 	routes  map[uint32]*gidRoute
@@ -203,9 +207,11 @@ func (s *Server) handleRelayWS(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) runHostRelay(code string, uid int64, wc *wsConn) {
 	rr := s.getRelay(code)
+	s.store.TouchUser(uid)
 	rr.mu.Lock()
 	old := rr.host
 	rr.host = wc
+	rr.hostID = uid
 	rr.mu.Unlock()
 	if old != nil && old != wc {
 		_ = old.writeJSON(map[string]any{"t": "replaced"})
@@ -246,6 +252,9 @@ func (s *Server) runHostRelay(code string, uid int64, wc *wsConn) {
 				binary.BigEndian.PutUint32(frame[:4], route.sid)
 				copy(frame[4:], data[4:])
 				_ = route.m.conn.writeBinary(frame)
+				rr.mu.Lock()
+				route.m.bytesDown += int64(len(data) - 4)
+				rr.mu.Unlock()
 			}
 			continue
 		}
@@ -277,6 +286,7 @@ func (s *Server) runHostRelay(code string, uid int64, wc *wsConn) {
 
 func (s *Server) runMemberRelay(code string, uid int64, wc *wsConn) {
 	rr := s.getRelay(code)
+	s.store.TouchUser(uid)
 	ms := &memberState{conn: wc, userID: uid, sids: map[uint32]uint32{}}
 	rr.mu.Lock()
 	rr.members[wc] = ms
@@ -297,6 +307,8 @@ func (s *Server) runMemberRelay(code string, uid int64, wc *wsConn) {
 			delete(ms.sids, sid)
 		}
 		host := rr.host
+		hostID := rr.hostID
+		up, down := ms.bytesUp, ms.bytesDown
 		rr.mu.Unlock()
 		if host != nil {
 			for _, gid := range gids {
@@ -304,6 +316,9 @@ func (s *Server) runMemberRelay(code string, uid int64, wc *wsConn) {
 			}
 		}
 		wc.close()
+		if up+down > 0 {
+			s.store.AddTraffic(uid, hostID, up, down)
+		}
 	}
 	defer cleanup()
 
@@ -323,6 +338,9 @@ func (s *Server) runMemberRelay(code string, uid int64, wc *wsConn) {
 				binary.BigEndian.PutUint32(frame[:4], gid)
 				copy(frame[4:], data[4:])
 				_ = host.writeBinary(frame)
+				rr.mu.Lock()
+				ms.bytesUp += int64(len(data) - 4)
+				rr.mu.Unlock()
 			}
 			continue
 		}
@@ -334,6 +352,7 @@ func (s *Server) runMemberRelay(code string, uid int64, wc *wsConn) {
 			if jsonUnmarshal(data, &m) == nil {
 				switch m.T {
 				case "open":
+					s.store.BumpUsage(uid, "connections", 1)
 					rr.mu.Lock()
 					rr.nextGID++
 					if rr.nextGID == 0 {
@@ -343,9 +362,11 @@ func (s *Server) runMemberRelay(code string, uid int64, wc *wsConn) {
 					rr.routes[gid] = &gidRoute{m: ms, sid: m.SID}
 					ms.sids[m.SID] = gid
 					host := rr.host
+					hostID := rr.hostID
 					rr.mu.Unlock()
 					if host != nil {
 						_ = host.writeJSON(map[string]any{"t": "open", "gid": gid})
+						s.store.BumpUsage(hostID, "connections_served", 1)
 					} else {
 						_ = wc.writeJSON(map[string]any{"t": "close", "sid": m.SID})
 					}

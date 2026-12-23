@@ -204,15 +204,24 @@ func (s *Server) handleAdminOverview(w http.ResponseWriter, r *http.Request) {
 	activeRelays := len(s.relays)
 	s.relayMu.Unlock()
 	upd, _ := s.latestUpdate()
+	var connsTotal, servedTotal, bytesTotal int64
+	_ = s.store.db.QueryRow(`SELECT COALESCE(SUM(connections),0), COALESCE(SUM(connections_served),0), COALESCE(SUM(bytes_up+bytes_down),0) FROM usage`).Scan(&connsTotal, &servedTotal, &bytesTotal)
 	writeJSON(w, 200, map[string]any{
 		"users": users, "banned": banned, "online": online, "open_rooms": openRooms, "total_rooms": totalRooms,
 		"active_relays": activeRelays, "latest_update": upd, "time": time.Now().UTC().Format(time.RFC3339),
+		"connections_total": connsTotal, "connections_served_total": servedTotal, "bytes_total": bytesTotal,
 	})
 }
 
 func (s *Server) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
-	rows, err := s.store.db.Query(`SELECT id,email,nickname,friend_code,created_at,banned FROM users WHERE (?='' OR email LIKE ? OR nickname LIKE ? OR friend_code LIKE ?) ORDER BY id DESC LIMIT 500`, q, "%"+q+"%", "%"+q+"%", "%"+q+"%")
+	rows, err := s.store.db.Query(`SELECT u.id,u.email,u.nickname,u.friend_code,u.created_at,u.banned,
+		COALESCE(us.last_seen,''), COALESCE(us.connections,0), COALESCE(us.connections_served,0),
+		COALESCE(us.bytes_up,0), COALESCE(us.bytes_down,0), COALESCE(us.bytes_served,0),
+		(SELECT COUNT(*) FROM rooms r WHERE r.host_id=u.id)
+		FROM users u LEFT JOIN usage us ON us.user_id=u.id
+		WHERE (?='' OR u.email LIKE ? OR u.nickname LIKE ? OR u.friend_code LIKE ?)
+		ORDER BY u.id DESC LIMIT 500`, q, "%"+q+"%", "%"+q+"%", "%"+q+"%")
 	if err != nil {
 		writeError(w, 500, "查询失败")
 		return
@@ -221,11 +230,18 @@ func (s *Server) handleAdminUsers(w http.ResponseWriter, r *http.Request) {
 	online := s.presenceIDs()
 	out := []map[string]any{}
 	for rows.Next() {
-		u, err := scanUser(rows)
-		if err != nil {
+		var id, conns, served, up, down, bserved int64
+		var email, nick, code, created, lastSeen string
+		var banned, roomsCreated int
+		if err := rows.Scan(&id, &email, &nick, &code, &created, &banned, &lastSeen, &conns, &served, &up, &down, &bserved, &roomsCreated); err != nil {
 			continue
 		}
-		out = append(out, map[string]any{"id": u.ID, "email": u.Email, "nickname": u.Nickname, "friend_code": u.FriendCode, "created_at": u.CreatedAt, "banned": u.Banned, "online": online[u.ID]})
+		out = append(out, map[string]any{
+			"id": id, "email": email, "nickname": nick, "friend_code": code, "created_at": created,
+			"banned": banned != 0, "online": online[id], "last_seen": lastSeen,
+			"connections": conns, "connections_served": served, "rooms_created": roomsCreated,
+			"bytes_up": up, "bytes_down": down, "bytes_served": bserved, "bytes_total": up + down,
+		})
 	}
 	writeJSON(w, 200, map[string]any{"users": out})
 }

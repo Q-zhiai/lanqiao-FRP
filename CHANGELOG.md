@@ -1,5 +1,14 @@
 # 更新日志（CHANGELOG）
 
+## v2.6.1 — 2026-12-23
+
+- 岚桥联机：**用量/连接统计**——新增 `usage` 表（`connections` 联机连接次数、`connections_served` 房主被连次数、`bytes_up/bytes_down/bytes_served` 流量、`last_seen`）；
+  relay 流在开启/关闭时记账（按流结束累计流量，重启不丢）。
+- Web 管理端：概览新增「累计联机连接」「累计中转流量」；用户表新增「连接 / 中转流量 / 建房 / 最后活跃」列。
+- 新增服务端速查脚本 `scripts/play-stats.sh`（服务器上安装为 `/usr/local/bin/lq-play-stats`，支持 `all|users|rooms|usage`）。
+- 文档：[docs/PLAY.md](docs/PLAY.md) 增加「在哪看注册用户、用量、联机连接」。
+
+
 ## v2.6.0 — 2026-12-22
 
 - **新增「岚桥联机 LANQIAO PLAY」**（独立服务 `cmd/playd` + Windows 客户端 `apps/play-client` + 内嵌 Web 管理端 `/admin`）：

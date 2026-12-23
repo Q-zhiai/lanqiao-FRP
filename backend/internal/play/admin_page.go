@@ -82,6 +82,8 @@ const adminPage = `<!doctype html>
         <div class="stat"><strong id="sRooms">–</strong><span>开放房间</span></div>
         <div class="stat"><strong id="sRelays">–</strong><span>中转中房间</span></div>
         <div class="stat"><strong id="sBanned">–</strong><span>已封禁</span></div>
+        <div class="stat"><strong id="sConns">–</strong><span>累计联机连接</span></div>
+        <div class="stat"><strong id="sTraffic">–</strong><span>累计中转流量</span></div>
       </div>
       <p class="muted" style="margin:12px 0 0" id="sUpdate">最新客户端版本：—</p>
     </div>
@@ -100,7 +102,7 @@ const adminPage = `<!doctype html>
         <button id="uSearch" type="button">搜索</button>
       </div>
       <div style="overflow-x:auto"><table>
-        <thead><tr><th>ID</th><th>邮箱</th><th>昵称</th><th>好友码</th><th>状态</th><th>注册时间</th><th></th></tr></thead>
+        <thead><tr><th>ID</th><th>邮箱</th><th>昵称</th><th>好友码</th><th>状态</th><th>连接</th><th>中转流量</th><th>建房</th><th>最后活跃</th><th>注册时间</th><th></th></tr></thead>
         <tbody id="userRows"></tbody>
       </table></div>
     </div>
@@ -179,6 +181,7 @@ const adminPage = `<!doctype html>
     var d = await api('/api/admin/overview');
     $('sUsers').textContent = d.users; $('sOnline').textContent = d.online; $('sRooms').textContent = d.open_rooms;
     $('sRelays').textContent = d.active_relays; $('sBanned').textContent = d.banned;
+    $('sConns').textContent = d.connections_total; $('sTraffic').textContent = fmtSize(d.bytes_total);
     $('sUpdate').textContent = d.latest_update ? ('最新客户端版本：' + d.latest_update.version + '（' + fmtTime(d.latest_update.created_at) + '）') : '最新客户端版本：还没有上传过';
   }
 
@@ -189,9 +192,12 @@ const adminPage = `<!doctype html>
     d.users.forEach(function (u) {
       html += '<tr><td class="mono">' + u.id + '</td><td class="mono">' + esc(u.email) + '</td><td>' + esc(u.nickname) + '</td><td class="mono">' + esc(u.friend_code) + '</td><td>' +
         (u.banned ? '<span class="pill danger">已封禁</span>' : (u.online ? '<span class="pill">在线</span>' : '<span class="pill off">离线</span>')) +
-        '</td><td class="muted">' + esc(fmtTime(u.created_at)) + '</td><td><button type="button" class="' + (u.banned ? '' : 'danger') + '" onclick="window.__lqBan(' + u.id + ',' + (!u.banned) + ')">' + (u.banned ? '解封' : '封禁') + '</button></td></tr>';
+        '</td><td title="联机连接 ' + u.connections + ' 次 / 作为房主被连 ' + u.connections_served + ' 次">' + u.connections + ' <span class="muted">/ ' + u.connections_served + '</span></td>' +
+        '<td title="上传 ' + fmtSize(u.bytes_up) + ' · 下载 ' + fmtSize(u.bytes_down) + (u.bytes_served ? ' · 作为房主转发 ' + fmtSize(u.bytes_served) : '') + '">' + fmtSize(u.bytes_total) + '</td>' +
+        '<td>' + u.rooms_created + '</td><td class="muted">' + (u.last_seen ? esc(fmtTime(u.last_seen)) : '—') + '</td>' +
+        '<td class="muted">' + esc(fmtTime(u.created_at)) + '</td><td><button type="button" class="' + (u.banned ? '' : 'danger') + '" onclick="window.__lqBan(' + u.id + ',' + (!u.banned) + ')">' + (u.banned ? '解封' : '封禁') + '</button></td></tr>';
     });
-    $('userRows').innerHTML = html || '<tr><td colspan="7" class="muted">暂无用户</td></tr>';
+    $('userRows').innerHTML = html || '<tr><td colspan="11" class="muted">暂无用户</td></tr>';
   }
 
   async function loadRooms() {
