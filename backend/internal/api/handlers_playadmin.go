@@ -26,9 +26,8 @@ func newPlayAdminProxy() *playAdminProxy {
 func (p *playAdminProxy) getToken(base, password string) (string, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	if p.token != "" && time.Now().Before(p.expiry) {
-		return p.token, nil
-	}
+	// 每次请求都重新登录：playd 的 admin token 存在内存里，playd 重启后旧 token 全部失效；
+	// 本机登录只是常数级比对，成本极低，换来的是一直有效的 token。
 	body, _ := json.Marshal(map[string]string{"password": password})
 	req, err := http.NewRequest(http.MethodPost, strings.TrimRight(base, "/")+"/api/admin/login", strings.NewReader(string(body)))
 	if err != nil {

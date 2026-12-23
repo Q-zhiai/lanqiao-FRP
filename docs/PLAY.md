@@ -95,24 +95,29 @@ WebSocket：
 管理端 API（`POST /api/admin/login {password}` 换 admin token，放 `Authorization: Bearer`）：
 `GET /api/admin/overview` · `GET /api/admin/users?q=` · `POST /api/admin/users/{id}/ban {banned}` · `GET /api/admin/rooms` · `POST /api/admin/rooms/{code}/close` · `GET /api/admin/updates` · `POST /api/admin/updates`（multipart：`version`、`notes`、`file`）· `POST /api/admin/updates/push`
 
-## Windows 客户端构建（Electron）
+## Windows 客户端构建（原生 .NET Framework 4.8 + WebView2）
 
-```bash
-cd apps/play-client
-npm install                     # 依赖：electron（dev）、ws（运行）
-npm start                       # 直接运行开发版
-```
+v0.1.1 起客户端改为**原生窗口**（不再是 Electron 的 ~300MB）：`apps/play-client/` 是一个 C# WinForms 宿主 + WebView2 承载原界面。
+**整包约 1.3 MB（zip 约 0.5 MB）**，解压后双击 `LanqiaoPlay.exe` 即用，无需安装、无需管理员权限。
 
-打包成便携目录（当前线上分发形式）：
-
-1. 取 `node_modules/electron/dist` 目录（Electron 38.8.6 win32-x64）→ 复制为 `build/LanqiaoPlay-win32-x64/`
-2. 把 `electron.exe` 重命名为 `LanqiaoPlay.exe`
-3. 删除 `resources/default_app.asar`；新建 `resources/app/`，放入 `main.js`、`preload.js`、`renderer/`、`assets/`、`node_modules/ws/` 以及一个干净的 `package.json`
-   （`{"name":"lanqiao-play-client","version":"0.1.0","main":"main.js","dependencies":{"ws":"^8.18.0"}}`）
-4. 把 `build/LanqiaoPlay-win32-x64` 里的**内容**打成 zip（解压后根目录即 `LanqiaoPlay.exe`），例如用 Windows 自带 `tar.exe -a -c -f x.zip -C <目录> .`
-
-> 也可以用 `electron-packager`（`@electron/packager`），但需可用的 Electron 下载源；本机环境里 packager 的 zip 获取不稳定，所以线上包用手工组装。
-> 开发时可用 `LQ_PLAY_BASE=http://127.0.0.1:18090` 覆盖服务端地址（客户端默认 `https://play.fmjj.top`）。
+- 运行要求：Windows 10/11（自带 .NET Framework 4.8）；WebView2 Runtime（Win11 / 新版 Win10 随 Edge 自带；缺失时启动会提示安装）。
+- 代码：
+  - `Program.cs`：WinForms 主窗口 + WebView2 初始化；`window.chrome.webview` 消息桥（hostStart/memberStart/checkUpdate/applyUpdate/openUrl…）
+  - `RelayBridge.cs`：房主/成员的 ClientWebSocket + 本机 TCP 中转（中继协议与服务端一致）
+  - `Updater.cs`：检查更新 → 下载 → SHA256 校验 → 解压 → `apply-update.bat`（robocopy /MIR 替换并重启）
+  - `renderer/`：界面（`index.html` / `style.css` / `app.js` / `bridge.js`）；`bridge.js` 用 postMessage + 浏览器 WebSocket 实现原 `window.lq` 接口
+  - `assets/` 图标；`app.manifest` 高 DPI 声明
+- 构建（需要 .NET SDK）：
+  ```bash
+  cd apps/play-client
+  dotnet build -c Release          # → bin/Release/net48/（LanqiaoPlay.exe + WebView2 dll + renderer/ + assets/）
+  ```
+  把 `bin/Release/net48/` 里的**内容**打成 zip（解压后根目录即 `LanqiaoPlay.exe`）：
+  ```powershell
+  tar.exe -a -c -f LanqiaoPlay-Windows-x64-v0.1.1.zip -C bin\Release\net48 .
+  ```
+  然后在主面板「联机管理 → 客户端更新 / 推送」上传并推送（或 `POST /api/play-admin/updates`，multipart：version / notes / file）。
+- 旧版 Electron 客户端（v0.1.0，已从仓库移除，仅存档）可经「立即更新」自动替换为 v0.1.1 原生版；`https://play.<域名>/` 首页下载到的直接是 v0.1.1。
 
 ## 更新推送怎么用
 

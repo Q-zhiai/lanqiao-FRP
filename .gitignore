@@ -1,5 +1,7 @@
 # ---- build outputs ----
 apps/play-client/build/
+apps/play-client/bin/
+apps/play-client/obj/
 apps/play-client/out/
 dist/
 frontend/dist/

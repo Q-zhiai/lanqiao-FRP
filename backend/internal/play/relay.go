@@ -218,6 +218,16 @@ func (s *Server) runHostRelay(code string, uid int64, wc *wsConn) {
 		old.close()
 	}
 	s.notifyRoom(code, map[string]any{"t": "room_updated"})
+	// 已在线的成员：房主中转上线时通知他们（否则成员先连会一直显示 host_gone）
+	rr.mu.Lock()
+	var readyConns []*wsConn
+	for _, ms := range rr.members {
+		readyConns = append(readyConns, ms.conn)
+	}
+	rr.mu.Unlock()
+	for _, mc := range readyConns {
+		_ = mc.writeJSON(map[string]any{"t": "host_ready"})
+	}
 	defer func() {
 		rr.mu.Lock()
 		if rr.host == wc {
