@@ -140,6 +140,19 @@
     stopTraffic(); showLanding(); authMsg('已退出登录', true);
   };
 
+  /* 侧栏模板（1 名片 / 2 大立绘 / 3 手账 / 4 暗夜星河） */
+  function applySideTpl() {
+    var n = parseInt(localStorage.getItem('lq_side_tpl') || '1', 10); if (isNaN(n) || n < 1 || n > 4) n = 1;
+    state.sideTpl = n; var el = $('cSide'); if (el) el.setAttribute('data-tpl', String(n));
+    var num = $('sideTplNum'); if (num) num.textContent = n + '/4';
+  }
+  $('sideTplBtn').onclick = function () {
+    var n = ((state.sideTpl || 1) % 4) + 1;
+    localStorage.setItem('lq_side_tpl', String(n)); applySideTpl();
+    toast('侧栏模板已切换 🎨 ' + n + '/4');
+  };
+  applySideTpl();
+
   function renderMe() {
     var u = state.user || {}; var p = state.profile || {};
     var av = p.avatar_url || '';
@@ -150,6 +163,8 @@
     if (sn) sn.textContent = (u.nickname || '岚桥居民');
     if (sa && av) sa.src = av;
     if (sq) { var qs = ['今天也要元气满满哦～', '在小小的屏幕里挖呀挖呀挖～', '别忘了喝水呀 💧', '你的服务器也在等你哦～', '摸摸头，辛苦啦 ✿']; sq.textContent = qs[(new Date().getDate() + (u.friend_code || '').length) % qs.length]; }
+    var sn2 = $('sideName2'); if (sn2) sn2.textContent = (u.nickname || '岚桥居民');
+    var sq2 = $('sideQuote2'); if (sq2) sq2.textContent = (u.nickname || '小樱') + ' 的日常 ♡';
   }
 
   /* ============ 流量检测（侧栏） ============ */

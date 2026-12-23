@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer" />
 <meta name="theme-color" content="#fffaf4" />
 <title>岚桥 LANQIAO · 内网穿透 &amp; 游戏联机</title>
-<link rel="stylesheet" href="/assets/style.css?v=2142" />
+<link rel="stylesheet" href="/assets/style.css?v=2151" />
 </head>
 <body>
 <div id="landing">
@@ -65,7 +65,7 @@
       <p class="auth-msg" id="authMsg"></p>
     </div>
   </section>
-  <footer class="landing-foot">岚桥 LANQIAO · FRP 内网穿透 × Minecraft 联机 · <a href="https://github.com/Q-zhiai/lanqiao-FRP" target="_blank" rel="noreferrer">GitHub</a><div class="credit">插画来自 nekos.best（Pixiv 画师：音彗こめと、白滝SEAICE、Ryuka 等）· 仅作站点装饰，版权归原作者</div></footer>
+  <footer class="landing-foot">岚桥 LANQIAO · FRP 内网穿透 × Minecraft 联机 · <a href="https://github.com/Q-zhiai/lanqiao-FRP" target="_blank" rel="noreferrer">GitHub</a><div class="credit">插画来自 nekos.best（Pixiv 画师：音彗こめと、白滝SEAICE、Ryuka 等）· 仅作站点装饰，版权归原作者 · <a href="/assets/gallery.jpg" target="_blank" rel="noreferrer">🖼 查看全部插图</a></div></footer>
 </div>
 
 <div id="console" class="hidden">
@@ -79,7 +79,7 @@
     </div>
   </header>
   <div class="c-layout">
-    <aside class="c-side">
+    <aside class="c-side" id="cSide" data-tpl="1">
       <span class="side-orn orn-1">🌸</span><span class="side-orn orn-2">✦</span><span class="side-orn orn-3">🍀</span>
       <div class="side-profile">
         <div class="sp-cover"><img src="/assets/anime-room.jpg" alt="" /></div>
@@ -88,6 +88,15 @@
         <div class="sp-name" id="sideName">岚桥居民</div>
         <div class="sp-badges"><span>🌸 岚桥居民</span><span>✦ LV.1</span></div>
         <div class="sp-quote" id="sideQuote">今天也要元气满满哦～</div>
+      </div>
+      <div class="side-portrait">
+        <img src="/assets/anime-bg12.jpg" alt="" />
+        <div class="sp2-meta"><b id="sideName2">岚桥居民</b><span>✦ 岚桥居民 · LV.1</span></div>
+      </div>
+      <div class="side-scrap">
+        <div class="polaroid"><img src="/assets/anime-chibi.jpg" alt="" /><span id="sideQuote2">小樱的日常 ♡</span></div>
+        <span class="scrap-sticker s1">🌸</span><span class="scrap-sticker s2">✿</span><span class="scrap-sticker s3">★</span>
+        <div class="scrap-note">今日份可爱已送达～</div>
       </div>
       <div class="side-divider"><span>✿</span></div>
       <nav class="c-nav">
@@ -110,6 +119,7 @@
       </div>
       <div class="side-mascot"><img src="/assets/anime-chibi.jpg" alt="" /><span>夜深了也要早点睡哦～</span></div>
       <div class="side-ribbon">♡ 岚桥 · 与你同行 ♡</div>
+      <button class="side-tpl-btn" id="sideTplBtn" type="button">🎨 换侧栏模板 <span id="sideTplNum">1/4</span></button>
     </aside>
     <main id="view"></main>
   </div>
@@ -126,6 +136,6 @@
 <div id="toast" class="toast"></div>
 <div id="modal" class="modal hidden"><div class="modal-card"><h3 id="modalTitle">frpc 配置</h3><pre id="modalBody"></pre><div class="modal-actions"><button class="ghost-btn" id="modalClose">关闭</button><button class="primary-btn" id="modalCopy">复制配置</button></div></div></div>
 <canvas id="trail"></canvas>
-<script src="/assets/user.js?v=2142"></script>
+<script src="/assets/user.js?v=2151"></script>
 </body>
 </html>
