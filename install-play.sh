@@ -354,7 +354,11 @@ echo "  playd 已启动（127.0.0.1:$PORT）"
 CLIENT_ZIP=""
 if [ "$have_client" = "1" ]; then
   say "准备客户端（server.txt 自动指向本服务器）"
-  install -m 0644 -o lanqiao -g lanqiao "$TMPD/LanqiaoPlay.exe" "$INSTALL_DIR/data/updates/LanqiaoPlay.exe"
+  # 默认域名 play.fmjj.top 的 exe 直接连默认服务器（可单文件直下）；
+  # 其他域名：不往 updates 放「无 server.txt 的 exe」，让 /download 回退到下面的 zip（exe + server.txt）。
+  if [ "$DOMAIN" = "play.fmjj.top" ]; then
+    install -m 0644 -o lanqiao -g lanqiao "$TMPD/LanqiaoPlay.exe" "$INSTALL_DIR/data/updates/LanqiaoPlay.exe"
+  fi
   install -m 0644 -o root -g root "$TMPD/LanqiaoPlay.exe" "$INSTALL_DIR/client/LanqiaoPlay.exe"
   printf '%s\n' "https://$DOMAIN" > "$INSTALL_DIR/client/server.txt"
   chmod 0644 "$INSTALL_DIR/client/server.txt"
@@ -425,6 +429,9 @@ echo "  数据              : $INSTALL_DIR/data（play.db + updates/）"
 if [ "$have_client" = "1" ]; then
   echo "  可分享的客户端    : $INSTALL_DIR/client/  (LanqiaoPlay.exe + server.txt)"
   echo "                      把整个文件夹压缩发给朋友即可（server.txt 已写好连到本服务器）"
+  if [ "$DOMAIN" != "play.fmjj.top" ]; then
+    echo "  注：非默认域名时，网站 /download 下载的是 zip（含 server.txt）——解压后运行，才会连到 $DOMAIN"
+  fi
 fi
 echo
 if [ "$https_ok" = "1" ]; then
