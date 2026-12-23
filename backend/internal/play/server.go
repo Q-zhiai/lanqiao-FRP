@@ -22,6 +22,13 @@ type Config struct {
 	PanelURL      string // 岚桥主面板地址，用于服务端主页导航（如 https://frp.example.com）
 	GitHubURL       string // 服务端主页上的 GitHub 发布页链接
 	GitHubMirrorURL string // 服务端主页上的 GitHub 加速下载链接（可选，如 ghfast 镜像）
+	InviteCode        string // 可选：非空则注册必须填写该邀请码
+	FrpToken          string // frps 认证 token（生成用户 frpc 配置用）
+	FrpServerAddr     string // frpc serverAddr（如 frp.fmjj.top）
+	FrpServerPort     int    // frpc serverPort（默认 7000）
+	FrpRootDomain     string // HTTP 映射的平台根域名（如 fmjj.top）
+	FrpNodeName       string // 节点名（当前单节点）
+	PanelInternalURL  string // 主面板内网地址（如 http://127.0.0.1:8088），用于校验域名占用
 	SMTP          SMTPConfig
 	Logger        *slog.Logger
 }
@@ -88,6 +95,19 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/rooms/close", s.auth(s.handleRoomClose))
 	mux.HandleFunc("POST /api/rooms/kick", s.auth(s.handleRoomKick))
 	// client updates
+	// 用户端工作台（play.<域名>）：FRP 隧道 / 个人资料 / 头像
+	mux.HandleFunc("GET /api/user/tunnels", s.auth(s.handleUserTunnels))
+	mux.HandleFunc("POST /api/user/tunnels", s.auth(s.handleUserTunnelCreate))
+	mux.HandleFunc("DELETE /api/user/tunnels/{id}", s.auth(s.handleUserTunnelDelete))
+	mux.HandleFunc("GET /api/user/tunnels/{id}/config", s.auth(s.handleUserTunnelConfig))
+	mux.HandleFunc("POST /api/user/tunnels/{id}/rules", s.auth(s.handleUserRuleCreate))
+	mux.HandleFunc("DELETE /api/user/rules/{id}", s.auth(s.handleUserRuleDelete))
+	mux.HandleFunc("GET /api/user/profile", s.auth(s.handleUserProfileGet))
+	mux.HandleFunc("POST /api/user/profile", s.auth(s.handleUserProfileSave))
+	mux.HandleFunc("POST /api/user/avatar", s.auth(s.handleUserAvatarUpload))
+	mux.HandleFunc("GET /avatars/{file}", s.handleAvatarGet)
+	mux.HandleFunc("GET /api/internal/tls-ask", s.handleTLSAskInternal)
+
 	mux.HandleFunc("GET /api/client/update/latest", s.handleUpdateLatest)
 	mux.HandleFunc("GET /updates/{file}", s.handleUpdateDownload)
 	mux.HandleFunc("GET /download", s.handleDownload)
@@ -148,22 +168,8 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleRoot(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path == "/" {
-		// 统一平台：联机门户已并入岚桥主面板 frp.<域名>/play，根路径直接跳过去
-		if p := strings.TrimRight(s.cfg.PanelURL, "/"); p != "" {
-			http.Redirect(w, r, p+"/play", http.StatusFound)
-			return
-		}
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-store")
-		_, _ = w.Write([]byte(s.renderPortal()))
-		return
-	}
-	if r.URL.Path == "/favicon.ico" {
-		w.WriteHeader(http.StatusNoContent)
-		return
-	}
-	writeError(w, 404, "not found")
+	// play.<域名> = 用户端网页（注册/登录 → 用户工作台：FRP 隧道 / 游戏房间 / 个人资料）
+	s.serveUserWeb(w, r)
 }
 
 // normalizeAdminPath 把 PLAY_ADMIN_PATH 规范为以 / 开头的路径；空 = 关闭独立管理页。
@@ -234,11 +240,16 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		Email    string `json:"email"`
 		Password string `json:"password"`
-		Nickname string `json:"nickname"`
-		Code     string `json:"code"`
+		Nickname   string `json:"nickname"`
+		Code       string `json:"code"`
+		InviteCode string `json:"invite_code"`
 	}
 	if err := decodeJSON(r, &req); err != nil {
 		writeError(w, 400, "请求格式不正确")
+		return
+	}
+	if s.cfg.InviteCode != "" && strings.TrimSpace(req.InviteCode) != s.cfg.InviteCode {
+		writeError(w, 400, "邀请码不正确（没有邀请码可向管理员要一个）")
 		return
 	}
 	email := normalizeEmail(req.Email)

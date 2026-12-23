@@ -109,6 +109,31 @@ CREATE TABLE IF NOT EXISTS usage (
   bytes_served INTEGER NOT NULL DEFAULT 0,
   updated_at TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS user_profiles (
+  user_id INTEGER PRIMARY KEY,
+  bio TEXT NOT NULL DEFAULT '',
+  avatar TEXT NOT NULL DEFAULT '',
+  updated_at TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS frp_tunnels (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  node TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS frp_rules (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  tunnel_id INTEGER NOT NULL,
+  user_id INTEGER NOT NULL,
+  type TEXT NOT NULL,
+  name TEXT NOT NULL,
+  local_ip TEXT NOT NULL DEFAULT '127.0.0.1',
+  local_port INTEGER NOT NULL,
+  remote_port INTEGER NOT NULL DEFAULT 0,
+  domain TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
 `)
 	return err
 }

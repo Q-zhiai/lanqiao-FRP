@@ -26,6 +26,15 @@ func envOr(key, def string) string {
 	return def
 }
 
+func envInt(key string, def int) int {
+	if v := envOr(key, ""); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			return n
+		}
+	}
+	return def
+}
+
 func main() {
 	addr := flag.String("addr", envOr("PLAY_ADDR", "127.0.0.1:18090"), "监听地址（覆盖 PLAY_ADDR）")
 	dataDir := flag.String("data-dir", envOr("PLAY_DATA_DIR", "./play-data"), "数据目录（覆盖 PLAY_DATA_DIR）")
@@ -40,6 +49,13 @@ func main() {
 		AdminPassword: envOr("PLAY_ADMIN_PASSWORD", ""),
 		AdminPath:     envOr("PLAY_ADMIN_PATH", ""),
 		PanelURL:      envOr("PLAY_PANEL_URL", ""),
+		InviteCode:     envOr("PLAY_INVITE_CODE", ""),
+		FrpToken:       envOr("PLAY_FRP_TOKEN", ""),
+		FrpServerAddr:  envOr("PLAY_FRP_SERVER_ADDR", "frp.fmjj.top"),
+		FrpServerPort:  envInt("PLAY_FRP_SERVER_PORT", 7000),
+		FrpRootDomain:  envOr("PLAY_FRP_ROOT_DOMAIN", ""),
+		FrpNodeName:    envOr("PLAY_FRP_NODE_NAME", "主节点"),
+		PanelInternalURL: envOr("PLAY_PANEL_INTERNAL_URL", ""),
 		GitHubURL:       envOr("PLAY_GITHUB_URL", ""),
 		GitHubMirrorURL: envOr("PLAY_GITHUB_MIRROR_URL", ""),
 		SMTP: play.SMTPConfig{

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>岚桥 LANQIAO · 内网穿透 &amp; 游戏联机</title>
+<link rel="stylesheet" href="/assets/style.css" />
+</head>
+<body>
+<div id="landing">
+  <header class="top">
+    <div class="brand"><span class="mark">岚</span><span class="bname">岚桥<small>LANQIAO · 内网穿透 &amp; 游戏联机</small></span></div>
+    <div class="top-actions">
+      <a class="ghost-btn" href="/download">下载游戏客户端</a>
+      <button class="ghost-btn" id="toLogin">登录</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="pill">翠绿 · 一个平台，两种连接</div>
+      <h1>把你的内网，<br/>和朋友的方块世界，<br/><em>连到一块儿。</em></h1>
+      <p>岚桥 = <b>FRP 内网穿透</b> + <b>《我的世界》联机</b>。<br/>在家也能放出 NAS / 网站 / SSH；开个房间，朋友输房间码就能进你的世界。</p>
+      <div class="hero-feats">
+        <div class="feat"><i>⌁</i><div><b>我的 FRP 隧道</b><span>HTTP 域名 / TCP / UDP 端口映射，frpc 配置一键生成</span></div></div>
+        <div class="feat"><i>▣</i><div><b>我的游戏房间</b><span>6 位房间码，服务端中转，不需要公网 IP</span></div></div>
+        <div class="feat"><i>◉</i><div><b>个人主页</b><span>头像、昵称、简介随时换</span></div></div>
+      </div>
+    </div>
+
+    <div class="auth-card" id="authCard">
+      <div class="auth-tabs"><button id="tabLogin" class="on" type="button">登录</button><button id="tabRegister" type="button">注册</button></div>
+      <form id="loginForm">
+        <label>邮箱</label>
+        <input id="loginEmail" type="email" placeholder="you@example.com" required autocomplete="username" />
+        <label>密码</label>
+        <input id="loginPassword" type="password" placeholder="请输入密码" required autocomplete="current-password" />
+        <button class="primary-btn" type="submit" id="loginBtn">登录</button>
+      </form>
+      <form id="registerForm" class="hidden">
+        <label>邮箱 <span class="req">*</span></label>
+        <input id="regEmail" type="email" placeholder="you@example.com" required autocomplete="username" />
+        <label>昵称 <span class="req">*</span></label>
+        <input id="regNickname" type="text" placeholder="别人看到的名字" maxlength="20" required />
+        <label>密码 <span class="req">*</span> <span class="hint">至少 8 位</span></label>
+        <input id="regPassword" type="password" placeholder="8–72 位" required autocomplete="new-password" />
+        <label>确认密码 <span class="req">*</span></label>
+        <input id="regPassword2" type="password" placeholder="再输一次" required autocomplete="new-password" />
+        <label>邮箱验证码 <span class="req">*</span></label>
+        <div class="code-row"><input id="regCode" type="text" inputmode="numeric" placeholder="6 位数字" /><button type="button" class="ghost-btn" id="sendCodeBtn">发送验证码</button></div>
+        <label>邀请码 <span class="hint">选填（若平台开启了邀请制则必填）</span></label>
+        <input id="regInvite" type="text" placeholder="没有可不填" />
+        <button class="primary-btn" type="submit" id="registerBtn">注册并进入</button>
+      </form>
+      <p class="auth-msg" id="authMsg"></p>
+    </div>
+  </section>
+  <footer class="landing-foot">岚桥 LANQIAO · FRP 内网穿透 × Minecraft 联机 · <a href="https://github.com/Q-zhiai/lanqiao-FRP" target="_blank" rel="noreferrer">GitHub</a></footer>
+</div>
+
+<div id="console" class="hidden">
+  <header class="c-top">
+    <div class="brand"><span class="mark">岚</span><span class="bname">岚桥<small>用户中心</small></span></div>
+    <div class="c-top-right">
+      <a class="ghost-btn" href="/download">下载游戏客户端</a>
+      <span class="me" id="meChip"></span>
+      <button class="ghost-btn" id="logoutBtn" type="button">退出</button>
+    </div>
+  </header>
+  <div class="c-layout">
+    <nav class="c-nav">
+      <button data-tab="overview" class="on" type="button">概览</button>
+      <button data-tab="frp" type="button">我的 FRP 隧道</button>
+      <button data-tab="game" type="button">游戏房间</button>
+      <button data-tab="profile" type="button">个人资料</button>
+      <div class="c-nav-foot">v1 · 岚桥用户端</div>
+    </nav>
+    <main id="view"></main>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<div id="modal" class="modal hidden"><div class="modal-card"><h3 id="modalTitle">frpc 配置</h3><pre id="modalBody"></pre><div class="modal-actions"><button class="ghost-btn" id="modalClose">关闭</button><button class="primary-btn" id="modalCopy">复制配置</button></div></div></div>
+<script src="/assets/user.js"></script>
+</body>
+</html>

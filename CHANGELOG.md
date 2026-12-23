@@ -1,5 +1,21 @@
 # 更新日志（CHANGELOG）
 
+## v2.11.0 — 2026-12-23
+
+**架构调整：`frp.fmjj.top` = 管理员后台；`play.fmjj.top` = 用户端（翠绿新界面）**
+
+- **用户端（play.fmjj.top）全新网页**：公开首页（登录/注册：邮箱+密码+邮箱验证码+**邀请码可选**，由 `PLAY_INVITE_CODE` 控制）→ 登录后进入用户工作台：
+  - **我的 FRP 隧道**：每用户最多 2 个主隧道、每隧道最多 10 条映射；支持 HTTP 子域名（`xxx.fmjj.top`）/ TCP / UDP（远程端口 20000–29999 自动分配或手填）→ 生成 **frpc.toml** 一键复制（token/服务端自动填好）；删除映射/隧道；配额校验与冲突检查。
+  - **游戏房间**：我的房间（房间码/成员/离开/关闭）、创建房间、房间码加入、好友列表、客户端下载入口。
+  - **个人资料**：头像上传（png/jpg/webp ≤512KB，`/avatars/<uid>.<ext>`）、昵称、简介（≤100 字）。
+  - **概览**：我的隧道数/映射数/好友/当前房间 + 快速入口。
+- **数据隔离**：`frp_tunnels`/`frp_rules` 按 `user_id` 归属，每人只看到自己的；管理端原有隧道（ubuntu）不动（管理员专属）。
+- 主面板 `frp.fmjj.top` 回到**纯管理员后台**：移除「玩家门户」导航；`play.fmjj.top/` 不再跳主面板。
+- 用户 HTTP 子域名接入 Caddy on-demand TLS：`lanqiao /api/tls/ask` 现会再问 playd `/api/internal/tls-ask`（仅本机）→ 用户建的 HTTP 域名可正常签发证书/反代到 frps 18080。
+- playd 新环境变量：`PLAY_FRP_TOKEN`、`PLAY_FRP_SERVER_ADDR`、`PLAY_FRP_SERVER_PORT`、`PLAY_FRP_ROOT_DOMAIN`、`PLAY_FRP_NODE_NAME`、`PLAY_PANEL_INTERNAL_URL`、`PLAY_INVITE_CODE`。
+- 尚未做（下一阶段）：后台全量用户/流量/隧道审计视图、多节点管理界面与节点切换/迁移（当前单节点「主节点」）。
+
+
 ## v2.10.0 — 2026-12-23
 
 - **把 frp.fmjj.top 和 play.fmjj.top 合成一个平台（功能分开）**：

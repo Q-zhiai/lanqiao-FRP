@@ -2,6 +2,7 @@ package api
 
 import (
 	"net/http"
+	"net/url"
 	"strings"
 
 	"lanqiao/internal/agentcfg"
@@ -109,6 +110,17 @@ func (s *Server) handleTLSAsk(w http.ResponseWriter, r *http.Request) {
 		if rl.Type == "http" && rl.Enabled && strings.EqualFold(rl.Domain, domain) {
 			writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 			return
+		}
+	}
+	// 用户端（play.<域名>）创建的用户 HTTP 映射：问一下联机服务端（playd 的 frp_rules）
+	if base := strings.TrimRight(s.cfg.PlayAdminURL, "/"); base != "" {
+		req, _ := http.NewRequest("GET", base+"/api/internal/tls-ask?domain="+url.QueryEscape(domain), nil)
+		if resp, err := http.DefaultClient.Do(req); err == nil {
+			resp.Body.Close()
+			if resp.StatusCode == http.StatusOK {
+				writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+				return
+			}
 		}
 	}
 	writeError(w, http.StatusNotFound, "not_found", "域名不存在")
