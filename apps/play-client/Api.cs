@@ -86,7 +86,7 @@ namespace LanqiaoPlay
     /// <summary>联机服务端 HTTP 客户端（Authorization: Bearer token）。</summary>
     public class ApiClient
     {
-        public string BaseUrl = ServerConfig.Base;
+        public string BaseUrl { get { return ServerConfig.Base; } }
         private readonly HttpClient http = new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
         private readonly JavaScriptSerializer js = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };
         public string Token;

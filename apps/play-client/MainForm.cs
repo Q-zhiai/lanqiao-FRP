@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
+using System.Net.Http;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows.Forms;
@@ -51,6 +52,9 @@ namespace LanqiaoPlay
         RoundButton tabLoginBtn, tabRegBtn, loginBtn, registerBtn, sendCodeBtn;
         Label authMsg;
         RoundButton brandMark;
+        Label serverLabel;
+        RoundButton serverBtn;
+        readonly HttpClient probeHttp = new HttpClient { Timeout = TimeSpan.FromSeconds(6) };
 
         // ---- 控件：主界面 ----
         Panel mainView, topBar, leftPanel, contentHost, updateBanner;
@@ -260,6 +264,12 @@ namespace LanqiaoPlay
             card = new RoundPanel { Size = new Size(400, 520), Radius = 18, Fill = Card, Border = UiTheme.Line, Outer = Paper, BackColor = Card };
             authRight.Controls.Add(card);
 
+            serverLabel = new Label { AutoSize = true, ForeColor = Muted, Font = new Font("Microsoft YaHei UI", 9F), BackColor = Color.Transparent, Text = ServerLabelText() };
+            serverBtn = Btn("切换服务器", false, 96, 28, true);
+            serverBtn.Click += (s, e) => ShowServerDialog();
+            authRight.Controls.Add(serverLabel);
+            authRight.Controls.Add(serverBtn);
+
             tabLoginBtn = Btn("登录", false, 120, 34);
             tabRegBtn = Btn("注册", false, 120, 34);
             tabLoginBtn.Location = new Point(22, 20); tabRegBtn.Location = new Point(148, 20);
@@ -310,9 +320,10 @@ namespace LanqiaoPlay
                 authRight.SetBounds(heroW, 0, w - heroW, h);
                 card.Left = Math.Max(0, (authRight.ClientSize.Width - card.Width) / 2);
                 card.Top = Math.Max(0, (authRight.ClientSize.Height - card.Height) / 2);
+                PositionServerBar();
             };
             authView.Resize += (s, e) => layoutAuth();
-            authRight.Resize += (s, e) => { card.Left = Math.Max(0, (authRight.ClientSize.Width - card.Width) / 2); card.Top = Math.Max(0, (authRight.ClientSize.Height - card.Height) / 2); };
+            authRight.Resize += (s, e) => { card.Left = Math.Max(0, (authRight.ClientSize.Width - card.Width) / 2); card.Top = Math.Max(0, (authRight.ClientSize.Height - card.Height) / 2); PositionServerBar(); };
 
             ShowAuthTab(true);
         }
@@ -1038,6 +1049,111 @@ namespace LanqiaoPlay
                 "如果房主开的是专用服务器（server.properties 的 server-port，默认 25565），第 1 步跳过，端口填 25565 即可。\n\n" +
                 "注意：好友只需要输入 6 位「房间码」（不是 IP）；加入房间后点“连接房间”，客户端会自动给出 127.0.0.1:端口 的地址。",
                 "岚桥联机 · 怎么联机？", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+
+        // ============================ 服务器选择 ============================
+
+        string ServerLabelText()
+        {
+            return "服务器：" + ServerConfig.Base.Replace("https://", "").Replace("http://", "");
+        }
+
+        void PositionServerBar()
+        {
+            if (serverLabel == null || serverBtn == null) return;
+            int total = serverLabel.Width + 12 + serverBtn.Width;
+            int left = Math.Max(4, (authRight.ClientSize.Width - total) / 2);
+            int top = Math.Min(Math.Max(0, authRight.ClientSize.Height - 32), card.Bottom + 12);
+            serverLabel.Left = left;
+            serverLabel.Top = top + 6;
+            serverBtn.Left = left + serverLabel.Width + 12;
+            serverBtn.Top = top;
+        }
+
+        /// <summary>「切换服务器」：输入地址 → 自动检测 /api/health（600ms 防抖）→ 保存并切换（需重新登录）。</summary>
+        void ShowServerDialog()
+        {
+            var dlg = new Form
+            {
+                Text = "选择服务器", Width = 580, Height = 300, StartPosition = FormStartPosition.CenterParent,
+                FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false,
+                ShowInTaskbar = false, BackColor = Paper, Font = new Font("Microsoft YaHei UI", 9.5F)
+            };
+            try { dlg.Icon = Icon; } catch { }
+            dlg.Controls.Add(Lbl("服务器地址（例如 https://play.example.com，可省略 https://）", 9.5F, Ink, false, 22, 16));
+            var input = Inp(22, 46, 530, 38, false, false, Paper);
+            input.Text = ServerConfig.Base;
+            dlg.Controls.Add(input);
+            var status = new Label { AutoSize = false, Location = new Point(22, 96), Size = new Size(530, 48), ForeColor = Muted, Font = new Font("Microsoft YaHei UI", 9F), BackColor = Color.Transparent, Text = "正在检测…" };
+            dlg.Controls.Add(status);
+            var detectBtn = Btn("检测", false, 80, 32); detectBtn.Location = new Point(22, 152);
+            var saveBtn = Btn("保存并使用", true, 112, 32); saveBtn.Location = new Point(110, 152); saveBtn.Enabled = false;
+            var cancelBtn = Btn("取消", false, 70, 32); cancelBtn.Location = new Point(230, 152);
+            var resetBtn = Btn("恢复默认", false, 92, 32); resetBtn.Location = new Point(460, 152);
+            dlg.Controls.Add(detectBtn); dlg.Controls.Add(saveBtn); dlg.Controls.Add(cancelBtn); dlg.Controls.Add(resetBtn);
+            dlg.Controls.Add(new Label { AutoSize = false, Location = new Point(22, 202), Size = new Size(530, 44), ForeColor = UiTheme.Faint, Font = new Font("Microsoft YaHei UI", 8.5F), BackColor = Color.Transparent, Text = "检测会访问 地址/api/health 确认是否为岚桥联机服务端；保存后当前登录会退出，需要用该服务器上的账号重新登录。默认服务器：" + ServerConfig.DefaultBase });
+
+            int seq = 0; string lastOk = null;
+            var debounce = new System.Windows.Forms.Timer { Interval = 650 };
+            Func<Task> doDetect = async () =>
+            {
+                int my = ++seq;
+                var n = ServerConfig.Normalize(input.Text);
+                if (n == null) { status.ForeColor = Danger; status.Text = "地址格式不正确，例如 https://play.example.com"; saveBtn.Enabled = false; lastOk = null; return; }
+                status.ForeColor = Muted; status.Text = "正在检测 " + n + " …"; saveBtn.Enabled = false; lastOk = null;
+                try
+                {
+                    var txt = await probeHttp.GetStringAsync(n + "/api/health");
+                    if (my != seq) return;
+                    if (txt.Contains("lanqiao-play"))
+                    {
+                        string extra = "";
+                        try
+                        {
+                            var t2 = await probeHttp.GetStringAsync(n + "/api/client/update/latest");
+                            var d = json.Deserialize<Dictionary<string, object>>(t2);
+                            if (d != null && d.ContainsKey("update") && d["update"] != null) { var u = json.ConvertToType<UpdateDto>(d["update"]); extra = " · 最新客户端 " + u.version; }
+                        }
+                        catch { }
+                        if (my != seq) return;
+                        lastOk = n;
+                        status.ForeColor = GreenDark;
+                        status.Text = "✔ 连接正常：岚桥联机服务端" + extra + "\n" + n;
+                        saveBtn.Enabled = true;
+                    }
+                    else
+                    {
+                        status.ForeColor = Danger; status.Text = "✘ 这个地址不是岚桥联机服务端（/api/health 响应异常）"; saveBtn.Enabled = false;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    if (my != seq) return;
+                    status.ForeColor = Danger; status.Text = "✘ 无法连接：" + ex.Message; saveBtn.Enabled = false;
+                }
+            };
+            input.Box.TextChanged += (s, e) => { debounce.Stop(); debounce.Start(); };
+            debounce.Tick += async (s, e) => { debounce.Stop(); await doDetect(); };
+            detectBtn.Click += async (s, e) => { debounce.Stop(); await doDetect(); };
+            input.Box.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; debounce.Stop(); detectBtn.PerformClick(); } };
+            saveBtn.Click += (s, e) =>
+            {
+                if (lastOk == null) return;
+                debounce.Stop();
+                ServerConfig.Save(lastOk);
+                serverLabel.Text = ServerLabelText();
+                PositionServerBar();
+                dlg.Close();
+                DoLogout();
+                ShowAuthTab(true);
+                SetAuthMsg("已切换到 " + ServerConfig.Base + "，请重新登录", true);
+            };
+            resetBtn.Click += (s, e) => { input.Text = ServerConfig.DefaultBase; };
+            cancelBtn.Click += (s, e) => { debounce.Stop(); dlg.Close(); };
+            dlg.FormClosing += (s, e) => { debounce.Stop(); seq++; };
+            dlg.Shown += async (s, e) => { await doDetect(); };
+            dlg.ShowDialog(this);
         }
 
         // ============================ 设置 / 剪贴板 ============================

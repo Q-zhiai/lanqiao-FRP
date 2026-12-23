@@ -193,7 +193,7 @@ Cloudflare API Token 权限：`Zone → Zone → Read` + `Zone → DNS → Edit`
 给朋友用的《我的世界》Java 版联机工具，与本仓库一体：
 
 - **联机服务端** `cmd/playd`（Go）：邮箱注册/登录、好友、6 位房间码、WebSocket 信令、房间流量中转、客户端更新分发/推送；管理端在岚桥主面板的「联机管理」（`PLAY_ADMIN_PATH` 可设隐藏独立页，`/admin` 默认 404）；线上地址 `https://play.<你的域名>`（本仓库线上实例：`https://play.fmjj.top`）。
-- **Windows 客户端** `apps/play-client`（C# WinForms 原生，无 WebView2；单文件 `LanqiaoPlay.exe` 约 170 KB、内存约 60 MB、圆角 UI + DPI 清晰）：注册登录 → 加好友 → 创建/加入房间 → 房主填 Minecraft 端口开中转，成员拿 `127.0.0.1:<端口>` 直接连接；支持服务器推送更新；服务端地址可自定义（`server.txt` / `--server` / `LQ_PLAY_SERVER`）。
+- **Windows 客户端** `apps/play-client`（C# WinForms 原生，无 WebView2；单文件 `LanqiaoPlay.exe` 约 170 KB、内存约 60 MB、圆角 UI + DPI 清晰）：注册登录 → 加好友 → 创建/加入房间 → 房主填 Minecraft 端口开中转，成员拿 `127.0.0.1:<端口>` 直接连接；支持服务器推送更新；服务端地址可自定义：登录页「切换服务器」自动检测并保存（`server.txt` / `--server` / `LQ_PLAY_SERVER`）。
 - 详细架构、协议、部署与构建步骤：[docs/PLAY.md](docs/PLAY.md)。
 
 ---

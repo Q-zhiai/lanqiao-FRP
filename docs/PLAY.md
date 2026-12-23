@@ -6,7 +6,7 @@
 - 服务端（`cmd/playd`）：账号 / 好友 / 房间 / WebSocket 信令 / 房间流量中转 / 客户端更新分发与推送 / 内嵌 Web 管理端
 - 管理端：统一在岚桥主面板 `https://frp.<域名>` → 左侧「联机管理」（用户/用量/房间/封禁/客户端版本上传与推送）；服务端主页 `https://play.<域名>/` 是给玩家的导航门户（下载客户端 + 三步教程）
 
-当前线上：`https://play.fmjj.top`（服务端），Windows 客户端 `0.1.5`（单文件 `LanqiaoPlay.exe`，约 170 KB）。
+当前线上：`https://play.fmjj.top`（服务端），Windows 客户端 `0.1.6`（单文件 `LanqiaoPlay.exe`，约 175 KB；登录页可「切换服务器」并自动检测）。
 
 ## 它是怎么让 Minecraft 联机的
 
@@ -133,16 +133,18 @@ WebSocket：
 
 ## Windows 客户端构建（原生 WinForms，.NET Framework 4.8，单文件 exe）
 
-当前版本 **v0.1.5**：`apps/play-client/` 是纯 C# WinForms 客户端（无 Electron、无 WebView2、无附加 dll/config/assets 目录）：
+当前版本 **v0.1.6**：`apps/play-client/` 是纯 C# WinForms 客户端（无 Electron、无 WebView2、无附加 dll/config/assets 目录）：
 自绘圆角控件（`UiControls.cs`）+ 按窗口 DPI 缩放（`GetDpiForWindow` → `Scale()`），高分屏字体清晰；**常驻内存约 60 MB**；**单文件 `LanqiaoPlay.exe` 约 170 KB**，双击即用、无需安装/管理员权限。
 
 - 运行要求：Windows 10/11（自带 .NET Framework 4.8）。
 - 服务端地址（`ServerConfig`，优先级从高到低）：
   1. 命令行 `--server <url>`
   2. 环境变量 `LQ_PLAY_SERVER`
-  3. exe 同目录 **`server.txt`**（第一行 URL）
-  4. 内置默认 `https://play.fmjj.top`
+  3. 客户端界面「切换服务器」保存的地址（`%LOCALAPPDATA%\lanqiao-play-client\server.txt`）
+  4. exe 同目录 **`server.txt`**（第一行 URL）
+  5. 内置默认 `https://play.fmjj.top`
   HTTP 接口 / `/ws` / `/relay` / 更新检查都跟随该地址；换服务器/换域名不用重编译。
+- **登录页「切换服务器」**（v0.1.6+）：卡片下方显示「服务器：xxx」+「切换服务器」按钮 → 输入地址（可省略 https://）→ 自动检测（防抖 600ms 请求 `地址/api/health`，校验是 `lanqiao-play` 服务端并显示最新客户端版本）→ 检测通过后「保存并使用」→ 当前登录退出，用新服务器账号重新登录；也可「恢复默认」。
 - 代码：`Program.cs`（入口 + ServerConfig）、`MainForm.cs`（界面/业务）、`UiControls.cs`（圆角自绘控件）、`RelayBridge.cs`（中转）、`PresenceClient.cs`（在线/通知）、`Updater.cs`（自更新）、`Api.cs`（DTO+HTTP）、`assets/icon.ico`（内嵌）。
 - 构建（需要 .NET SDK；`dotnet build` 需在仓库外或已设 `EnableSourceLink=false`，本 csproj 已设）：
   ```bash

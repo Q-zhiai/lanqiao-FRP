@@ -6,7 +6,7 @@ namespace LanqiaoPlay
 {
     static class Program
     {
-        public const string Version = "0.1.5";
+        public const string Version = "0.1.6";
 
         [STAThread]
         static void Main(string[] args)
@@ -20,16 +20,52 @@ namespace LanqiaoPlay
     }
 
     /// <summary>
-    /// 服务端地址配置。默认 https://play.fmjj.top。
-    /// 覆盖优先级：命令行 --server &lt;url&gt;  &gt;  环境变量 LQ_PLAY_SERVER  &gt;  exe 同目录 server.txt（第一行 URL）  &gt;  内置默认。
-    /// 换成自己的服务器 / 自己的域名时，把 server.txt 放在 exe 旁边写自己的地址即可，无需重新编译。
+    /// 服务端地址配置。默认 https://play.fmjj.top（或编译时 DefaultBase）。
+    /// 优先级：命令行 --server &lt;url&gt; &gt; 环境变量 LQ_PLAY_SERVER &gt; 客户端里「切换服务器」保存的地址(%LOCALAPPDATA%\lanqiao-play-client\server.txt)
+    ///        &gt; exe 同目录 server.txt &gt; 内置默认。
     /// </summary>
     public static class ServerConfig
     {
         public const string DefaultBase = "https://play.fmjj.top";
         public static string Base = DefaultBase;
         public static string Source = "内置默认";
+
         public static string WsBase { get { return Base.Replace("https://", "wss://").Replace("http://", "ws://"); } }
+
+        static string LocalFile()
+        {
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "lanqiao-play-client", "server.txt");
+        }
+
+        static string FirstLine(string file)
+        {
+            try
+            {
+                if (!File.Exists(file)) return null;
+                foreach (var line in File.ReadAllLines(file))
+                {
+                    var t = line.Trim();
+                    if (t != "" && !t.StartsWith("#")) return t;
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        /// <summary>把用户输入的地址规范成 https://host（可省略协议）；不合法返回 null。</summary>
+        public static string Normalize(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return null;
+            var v = raw.Trim().TrimEnd('/');
+            if (v == "") return null;
+            if (!v.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !v.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                v = "https://" + v;
+            Uri u;
+            if (!Uri.TryCreate(v, UriKind.Absolute, out u)) return null;
+            if (u.Scheme != "http" && u.Scheme != "https") return null;
+            if (string.IsNullOrEmpty(u.Host)) return null;
+            return v;
+        }
 
         public static void Init(string[] args)
         {
@@ -40,30 +76,38 @@ namespace LanqiaoPlay
                 {
                     for (int i = 0; i < args.Length; i++)
                     {
-                        if ((args[i] == "--server" || args[i] == "-s") && i + 1 < args.Length) { v = args[i + 1]; break; }
-                        if (args[i].StartsWith("--server=")) { v = args[i].Substring("--server=".Length); break; }
+                        if ((args[i] == "--server" || args[i] == "-s") && i + 1 < args.Length) { v = args[i + 1]; Source = "启动参数"; break; }
+                        if (args[i].StartsWith("--server=")) { v = args[i].Substring("--server=".Length); Source = "启动参数"; break; }
                     }
                 }
-                if (string.IsNullOrEmpty(v)) v = Environment.GetEnvironmentVariable("LQ_PLAY_SERVER");
-                if (string.IsNullOrEmpty(v))
-                {
-                    var f = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "server.txt");
-                    if (File.Exists(f))
-                    {
-                        foreach (var line in File.ReadAllLines(f))
-                        {
-                            var t = line.Trim();
-                            if (t != "" && !t.StartsWith("#")) { v = t; break; }
-                        }
-                    }
-                }
+                if (string.IsNullOrEmpty(v)) { v = Environment.GetEnvironmentVariable("LQ_PLAY_SERVER"); if (!string.IsNullOrEmpty(v)) Source = "环境变量"; }
+                if (string.IsNullOrEmpty(v)) { v = FirstLine(LocalFile()); if (!string.IsNullOrEmpty(v)) Source = "客户端设置"; }
+                if (string.IsNullOrEmpty(v)) { v = FirstLine(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "server.txt")); if (!string.IsNullOrEmpty(v)) Source = "server.txt"; }
             }
             catch { }
-            if (!string.IsNullOrEmpty(v))
+            var n = Normalize(v);
+            if (n != null) Base = n;
+        }
+
+        /// <summary>保存用户在客户端里选择的服务器；传 null/"" 恢复默认。</summary>
+        public static void Save(string url)
+        {
+            try
             {
-                v = v.Trim().TrimEnd('/');
-                if (v.StartsWith("http://") || v.StartsWith("https://")) { Base = v; Source = "自定义"; }
+                var f = LocalFile();
+                if (string.IsNullOrEmpty(url))
+                {
+                    if (File.Exists(f)) File.Delete(f);
+                    Base = DefaultBase; Source = "内置默认";
+                    return;
+                }
+                var n = Normalize(url);
+                if (n == null) return;
+                Directory.CreateDirectory(Path.GetDirectoryName(f));
+                File.WriteAllText(f, n + "\n");
+                Base = n; Source = "客户端设置";
             }
+            catch { }
         }
     }
 }

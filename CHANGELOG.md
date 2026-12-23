@@ -1,5 +1,14 @@
 # 更新日志（CHANGELOG）
 
+## v2.9.7 — 2026-12-23
+
+- **客户端 v0.1.6：登录页「切换服务器」+ 自动检测**
+  - 登录卡片下方显示当前服务器 + 「切换服务器」按钮；弹窗内填地址（可省略 https://）→ 输入 600ms 防抖自动检测：`GET {地址}/api/health` 校验 `lanqiao-play` 服务端并显示最新客户端版本；通过后「保存并使用」，支持「恢复默认」。
+  - 保存到 `%LOCALAPPDATA%\lanqiao-play-client\server.txt`（优先级：`--server` > `LQ_PLAY_SERVER` > 客户端设置 > exe 同目录 `server.txt` > 默认）；切换后退出当前登录、用新服务器账号登录；`ApiClient` 改为动态读取 `ServerConfig.Base`，无需重启。
+  - 换服务器/换域名不用再手动编辑 `server.txt` 或重新编译。
+- 文档：`docs/PLAY.md` 客户端章节补充切换服务器说明；README 同步。
+
+
 ## v2.9.6 — 2026-12-23
 
 - **一键安装脚本适配「80 端口被 nginx/宝塔占用」的服务器**：检测到 80 由 nginx 监听时不再使用 Caddy（会 `bind: address already in use` 起不来），
