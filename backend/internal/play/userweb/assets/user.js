@@ -70,7 +70,7 @@
   /* ============ landing ============ */
   function showLanding() { $('landing').classList.remove('hidden'); $('console').classList.add('hidden'); hideModal(); stopTraffic(); }
   /* 控制台背景：多张可选 + 飘落花瓣 */
-  var BGS = ['/assets/anime-room.jpg', '/assets/anime-hero.jpg', '/assets/anime-bg3.jpg', '/assets/anime-bg4.jpg', '/assets/anime-bg5.jpg'];
+  var BGS = ['/assets/anime-room.jpg', '/assets/anime-hero.jpg', '/assets/anime-bg3.jpg', '/assets/anime-bg4.jpg', '/assets/anime-bg5.jpg', '/assets/anime-bg6.jpg', '/assets/anime-bg7.jpg', '/assets/anime-bg8.jpg', '/assets/anime-bg9.jpg', '/assets/anime-bg10.jpg', '/assets/anime-bg11.jpg', '/assets/anime-bg12.jpg', '/assets/anime-bg13.jpg', '/assets/anime-bg14.jpg', '/assets/anime-bg15.jpg', '/assets/anime-bg16.jpg', '/assets/anime-bg17.jpg', '/assets/anime-bg18.jpg', '/assets/anime-bg19.jpg', '/assets/anime-bg20.jpg'];
   function applyBg() {
     var i = parseInt(localStorage.getItem('lq_console_bg') || '0', 10); if (isNaN(i) || i < 0 || i >= BGS.length) i = 0;
     state.bg = i; $('console').style.setProperty('--bg', 'url("' + BGS[i] + '")');
