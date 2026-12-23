@@ -1,5 +1,15 @@
 # 更新日志（CHANGELOG）
 
+## v2.13.1 — 2026-12-23
+
+- **修复部分手机浏览器仍显示旧版/桌面版布局**：
+  - 手机布局断点 760px → **1024px**（浏览器开「电脑版/桌面版网站」或视口变宽时也走手机单列布局）；
+  - 加 `color-scheme: light` + `<meta name="color-scheme" content="light">` + `theme-color`（避免手机深色模式/自动深色把页面变黑）；
+  - 静态资源 `Cache-Control` 从 `max-age=3600` 改为 `no-cache, must-revalidate`，HTML 里 CSS/JS 加 `?v=2131`（避免改版后手机拿旧 CSS 一小时）；
+  - 加 `-webkit-text-size-adjust:100%` 防字体缩放异常。
+- 实测 390×844、980 宽（桌面模式）、强制 dark 模拟：均为浅色单列手机布局（hero 竖排、h1 28/31px、顶栏右上为「登录」）。
+
+
 ## v2.13.0 — 2026-12-23
 
 - **动态效果**：鼠标移动时登录页/控制台动漫背景产生 **视差位移**（`--mx/--my` + translate3d，rAF 节流）；新增缓慢流动的 **极光色块**（3 个 blur 光斑，auroraMove 动画）；Q 版贴纸轻微上下浮动（chibi 动画）。

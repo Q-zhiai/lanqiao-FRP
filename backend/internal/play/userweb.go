@@ -61,7 +61,8 @@ func (s *Server) serveWebFile(w http.ResponseWriter, r *http.Request, name strin
 	if strings.HasSuffix(name, ".html") {
 		w.Header().Set("Cache-Control", "no-store")
 	} else {
-		w.Header().Set("Cache-Control", "public, max-age=3600")
+		// 静态资源每次回源校验（避免改版后手机浏览器拿旧 CSS/JS）
+		w.Header().Set("Cache-Control", "no-cache, must-revalidate")
 	}
 	_, _ = w.Write(data)
 }
