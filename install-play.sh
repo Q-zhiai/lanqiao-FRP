@@ -236,23 +236,94 @@ if [ -n "$need" ]; then
   apt-get install -y -qq ca-certificates gnupg $need >/dev/null
 fi
 
-# ---------- 3. Caddy ----------
+# ---------- 3. 反向代理 + HTTPS（Caddy；80 被 nginx/宝塔占用时自动改用 nginx + certbot） ----------
+NGINX_MODE=0
 if [ "$SKIP_CADDY" != "1" ]; then
-  if ! command -v caddy >/dev/null 2>&1; then
-    say "安装 Caddy（官方 apt 源）…"
-    apt-get install -y -qq debian-keyring debian-archive-keyring apt-transport-https gnupg curl >/dev/null 2>&1 || true
-    curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
-    curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' > /etc/apt/sources.list.d/caddy-stable.list
-    apt-get update -y -qq >/dev/null
-    apt-get install -y -qq caddy >/dev/null
-  fi
-  CADDYFILE="${CADDYFILE:-/etc/caddy/Caddyfile}"
-  if [ -f "$CADDYFILE" ] && grep -qE "^[[:space:]]*$DOMAIN([[:space:]]|,|\{)" "$CADDYFILE"; then
-    echo "  Caddyfile 已有 $DOMAIN 站点块，跳过"
+  owner80=$(ss -ltnp 2>/dev/null | awk '$4 ~ /:80$/ {print $NF}' | head -1 || true)
+  if command -v nginx >/dev/null 2>&1 && echo "$owner80" | grep -qi nginx; then NGINX_MODE=1; fi
+fi
+
+if [ "$NGINX_MODE" = "1" ]; then
+  say "检测到 80 端口被 nginx 占用（常见于宝塔面板）→ 使用 nginx 反代 + certbot 证书"
+  systemctl disable --now caddy >/dev/null 2>&1 || true
+  if [ -d /www/server/panel/vhost/nginx ]; then
+    VHOST=/www/server/panel/vhost/nginx/$DOMAIN.conf
+    NGINX_BIN=/www/server/nginx/sbin/nginx
   else
-    [ -f "$CADDYFILE" ] && cp -a "$CADDYFILE" "$CADDYFILE.bak.$(date +%s)"
-    mkdir -p "$(dirname "$CADDYFILE")"
-    cat >> "$CADDYFILE" <<EOF
+    mkdir -p /etc/nginx/conf.d
+    VHOST=/etc/nginx/conf.d/$DOMAIN.conf
+    NGINX_BIN=$(command -v nginx)
+  fi
+  WEBROOT=/var/www/lanqiao-acme
+  install -d -m 0755 "$WEBROOT/.well-known/acme-challenge"
+  write_nginx_vhost() {
+    local ssl="$1" ssl_lines=""
+    if [ "$ssl" = "1" ]; then
+      ssl_lines="    listen 443 ssl http2;
+    ssl_certificate /etc/letsencrypt/live/$DOMAIN/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/$DOMAIN/privkey.pem;"
+    fi
+    cat > "$VHOST" <<EOF
+# 岚桥联机（lanqiao-play）— 由 install-play.sh 生成
+server {
+    listen 80;
+$ssl_lines
+    server_name $DOMAIN;
+    client_max_body_size 420m;
+    location /.well-known/acme-challenge/ { root $WEBROOT; }
+    location / {
+        proxy_pass http://127.0.0.1:$PORT;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+        proxy_buffering off;
+    }
+}
+EOF
+  }
+  write_nginx_vhost 0
+  if ! "$NGINX_BIN" -t >/dev/null 2>&1; then "$NGINX_BIN" -t; die "nginx 配置校验失败（$VHOST）"; fi
+  (systemctl reload nginx 2>/dev/null || systemctl restart nginx 2>/dev/null || "$NGINX_BIN" -s reload) || true
+  echo "  已写入 nginx 站点：$VHOST（→ 127.0.0.1:$PORT）"
+  if ! command -v certbot >/dev/null 2>&1; then
+    apt-get update -y -qq >/dev/null 2>&1 || true
+    apt-get install -y -qq certbot >/dev/null 2>&1 || true
+  fi
+  if command -v certbot >/dev/null 2>&1; then
+    if certbot certonly --webroot -w "$WEBROOT" -d "$DOMAIN" --non-interactive --agree-tos -m "$EMAIL" --keep-until-expiring >/tmp/lanqiao-certbot.log 2>&1; then
+      write_nginx_vhost 1
+      "$NGINX_BIN" -t >/dev/null 2>&1 && (systemctl reload nginx 2>/dev/null || systemctl restart nginx 2>/dev/null || "$NGINX_BIN" -s reload) || true
+      echo "  TLS 证书已签发（/etc/letsencrypt/live/$DOMAIN；续期由 certbot 自带 timer 处理）"
+    else
+      warn "certbot 签发失败，详见 /tmp/lanqiao-certbot.log（HTTP 反代已可用）"
+    fi
+  else
+    warn "certbot 不可用，当前只有 HTTP 反代（无 HTTPS）"
+  fi
+else
+  if [ "$SKIP_CADDY" != "1" ]; then
+
+    if ! command -v caddy >/dev/null 2>&1; then
+      say "安装 Caddy（官方 apt 源）…"
+      apt-get install -y -qq debian-keyring debian-archive-keyring apt-transport-https gnupg curl >/dev/null 2>&1 || true
+      curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor --yes -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+      curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' > /etc/apt/sources.list.d/caddy-stable.list
+      apt-get update -y -qq >/dev/null
+      apt-get install -y -qq caddy >/dev/null
+    fi
+    CADDYFILE="${CADDYFILE:-/etc/caddy/Caddyfile}"
+    if [ -f "$CADDYFILE" ] && grep -qE "^[[:space:]]*$DOMAIN([[:space:]]|,|\{)" "$CADDYFILE"; then
+      echo "  Caddyfile 已有 $DOMAIN 站点块，跳过"
+    else
+      [ -f "$CADDYFILE" ] && cp -a "$CADDYFILE" "$CADDYFILE.bak.$(date +%s)"
+      mkdir -p "$(dirname "$CADDYFILE")"
+      cat >> "$CADDYFILE" <<EOF
 
 # 岚桥联机（lanqiao-play）: $DOMAIN → 127.0.0.1:$PORT
 $DOMAIN {
@@ -260,11 +331,12 @@ $DOMAIN {
 	reverse_proxy 127.0.0.1:$PORT
 }
 EOF
-    echo "  已把 $DOMAIN 站点块追加到 $CADDYFILE"
+      echo "  已把 $DOMAIN 站点块追加到 $CADDYFILE"
+    fi
+    caddy validate --config "$CADDYFILE" --adapter caddyfile >/dev/null
+    systemctl enable caddy >/dev/null 2>&1 || true
+    systemctl reload caddy 2>/dev/null || systemctl restart caddy
   fi
-  caddy validate --config "$CADDYFILE" --adapter caddyfile >/dev/null
-  systemctl enable caddy >/dev/null 2>&1 || true
-  systemctl reload caddy 2>/dev/null || systemctl restart caddy
 fi
 
 # ---------- 4. 下载 playd / 客户端 ----------

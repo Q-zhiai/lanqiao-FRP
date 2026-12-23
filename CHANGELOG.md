@@ -1,5 +1,13 @@
 # 更新日志（CHANGELOG）
 
+## v2.9.6 — 2026-12-23
+
+- **一键安装脚本适配「80 端口被 nginx/宝塔占用」的服务器**：检测到 80 由 nginx 监听时不再使用 Caddy（会 `bind: address already in use` 起不来），
+  自动切换为 **nginx 反代 + certbot（webroot）**：写 vhost 到宝塔目录 `/www/server/panel/vhost/nginx/<域名>.conf`（或 `/etc/nginx/conf.d/`），
+  certbot 申请 Let's Encrypt 证书并加 443 SSL，reload nginx；同时停用/禁用之前失败的 caddy。不再需要用户手动停 nginx/宝塔。
+- 文档：`docs/PLAY.md` 一键安装说明补充该分支。
+
+
 ## v2.9.5 — 2026-12-23
 
 - **开源协议改为 Apache License 2.0**：可自由使用、修改、分发（**含商业用途**），需保留版权与许可声明、修改文件注明改动（详见 [LICENSE](LICENSE) 第 4 条）。

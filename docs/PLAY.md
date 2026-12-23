@@ -54,6 +54,8 @@ curl -fsSL -o install-play.sh https://raw.githubusercontent.com/Q-zhiai/lanqiao-
 
 脚本会自动完成：装依赖 → 下载 playd（GitHub Release 资产，ghproxy 镜像/源码构建兜底）→ 建 `lanqiao` 用户与目录 → 写 `/etc/lanqiao-play/play.env` → systemd → Caddy 站点块 + 自动 HTTPS → 下载客户端 `LanqiaoPlay.exe` 并写好 **`server.txt`**（指向新域名）+ 打包 → 上传更新库 → 若已装岚桥主面板则自动接入「联机管理」→ 健康检查。
 
+> 如果服务器已装 **宝塔面板 / nginx 占用 80 端口**：脚本会自动检测并改用 **nginx 反代 + certbot**（写入宝塔 vhost 目录 `/www/server/panel/vhost/nginx/<域名>.conf`，用 webroot 模式向 Let's Encrypt 申请证书并配置 443），不会去停你的 nginx/宝塔。
+
 非交互（自动化）：
 
 ```bash
