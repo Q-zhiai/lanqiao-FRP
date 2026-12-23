@@ -1,5 +1,13 @@
 # 更新日志（CHANGELOG）
 
+## v2.9.10 — 2026-12-23
+
+- **修复重跑 install-play.sh 把更新库/门户版本“退级”的问题**：脚本里的 `CLIENT_VERSION` 之前写死 `v0.1.5`，重跑时会用旧版本号再上传一个 v0.1.5 zip，导致 `latest` 变成 v0.1.5、门户显示旧版本。
+  现在 `CLIENT_VERSION` 默认取服务端更新库里已有的最新版本（没有则 v0.1.6），不会再上传旧版本；已清理 mht 上多出来的 v0.1.5 记录与文件。
+- 重跑脚本时：非默认域名且 `client/LanqiaoPlay.exe` 已有定制 exe 时不再覆盖它；只在 `updates/LanqiaoPlay.exe` 不存在时才提示“/download 给 zip”。
+- 注意：重跑脚本时如果重新输入了管理密码，会按新输入的设置（mht 现为运行脚本时输入的密码）。
+
+
 ## v2.9.9 — 2026-12-23
 
 - **修复 v2.9.7 Release 漏传 `playd-linux-amd64`**：`releases/latest/download/playd-linux-amd64` 之前 404 → 一键安装脚本下载服务端失败（“服务端不见了”）。

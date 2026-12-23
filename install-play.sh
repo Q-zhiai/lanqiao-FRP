@@ -31,7 +31,7 @@ INSTALL_DIR="/opt/lanqiao-play"
 ENV_DIR="/etc/lanqiao-play"
 ENV_FILE="$ENV_DIR/play.env"
 SERVICE="lanqiao-play"
-CLIENT_VERSION="v0.1.5"
+CLIENT_VERSION="${PLAY_CLIENT_VERSION:-}"
 
 DOMAIN="${DOMAIN:-}"
 EMAIL="${EMAIL:-}"
@@ -430,6 +430,17 @@ systemctl is-active --quiet "$SERVICE" || { journalctl -u "$SERVICE" -n 40 --no-
 curl -fsS --max-time 5 "http://127.0.0.1:$PORT/api/health" >/dev/null || die "健康检查失败（127.0.0.1:$PORT/api/health）"
 echo "  playd 已启动（127.0.0.1:$PORT）"
 
+# 若没显式指定客户端版本：取服务端更新库里已有的最新版本（避免重跑脚本时用旧版本号覆盖更新库），否则兜底 v0.1.6
+if [ -z "$CLIENT_VERSION" ]; then
+  CLIENT_VERSION=$(python3 -c 'import sqlite3,sys
+try:
+    c=sqlite3.connect(sys.argv[1]); vs=[r[0] for r in c.execute("select version from updates") if r[0]]
+    key=lambda v: tuple(int(x) for x in v.lstrip("v").split("."))
+    print(max(vs,key=key) if vs else "")
+except Exception: print("")' "$INSTALL_DIR/data/play.db" 2>/dev/null || true)
+fi
+[ -z "$CLIENT_VERSION" ] && CLIENT_VERSION="v0.1.6"
+
 # ---------- 8. 客户端：exe + server.txt + zip ----------
 CLIENT_ZIP=""
 if [ "$have_client" = "1" ]; then
@@ -439,7 +450,10 @@ if [ "$have_client" = "1" ]; then
   if [ "$DOMAIN" = "play.fmjj.top" ]; then
     install -m 0644 -o lanqiao -g lanqiao "$TMPD/LanqiaoPlay.exe" "$INSTALL_DIR/data/updates/LanqiaoPlay.exe"
   fi
-  install -m 0644 -o root -g root "$TMPD/LanqiaoPlay.exe" "$INSTALL_DIR/client/LanqiaoPlay.exe"
+  # 非默认域名且 client 里已有定制 exe（例如默认连本域名的专属版）时不覆盖它
+  if [ "$DOMAIN" = "play.fmjj.top" ] || [ ! -f "$INSTALL_DIR/client/LanqiaoPlay.exe" ]; then
+    install -m 0644 -o root -g root "$TMPD/LanqiaoPlay.exe" "$INSTALL_DIR/client/LanqiaoPlay.exe"
+  fi
   printf '%s\n' "https://$DOMAIN" > "$INSTALL_DIR/client/server.txt"
   chmod 0644 "$INSTALL_DIR/client/server.txt"
   CLIENT_ZIP="$TMPD/LanqiaoPlay-Windows-x64-$CLIENT_VERSION.zip"
@@ -509,7 +523,7 @@ echo "  数据              : $INSTALL_DIR/data（play.db + updates/）"
 if [ "$have_client" = "1" ]; then
   echo "  可分享的客户端    : $INSTALL_DIR/client/  (LanqiaoPlay.exe + server.txt)"
   echo "                      把整个文件夹压缩发给朋友即可（server.txt 已写好连到本服务器）"
-  if [ "$DOMAIN" != "play.fmjj.top" ]; then
+  if [ "$DOMAIN" != "play.fmjj.top" ] && [ ! -f "$INSTALL_DIR/data/updates/LanqiaoPlay.exe" ]; then
     echo "  注：非默认域名时，网站 /download 下载的是 zip（含 server.txt）——解压后运行，才会连到 $DOMAIN"
   fi
 fi
