@@ -1,5 +1,16 @@
 # 更新日志（CHANGELOG）
 
+## v2.9.4 — 2026-12-23
+
+- **新增一键安装脚本 `install-play.sh`**：新服务器上 `curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install-play.sh | sudo bash`
+  - 逐项提示：联机域名、ACME 邮箱、公网 IP（自动探测，可改）、管理密码（可自动生成/沿用）、SMTP（可选，QQ/163 授权码）、独立管理页隐藏路径；
+  - 自动完成：依赖安装 → 下载 playd（GitHub Release 资产，支持 ghproxy 镜像/源码构建兜底）→ 创建 lanqiao 用户与目录 → 写 `/etc/lanqiao-play/play.env` → systemd 服务 → Caddy 站点块追加 + 自动 HTTPS → 下载客户端 exe 并写好 `server.txt`（指向本机域名）+ 打包 zip → 上传更新库 → 若装了岚桥主面板则自动加 `LQ_PLAY_ADMIN_*` 接入「联机管理」→ 健康检查 + 汇总输出；
+  - 幂等：重复运行会沿用已有密码/SMTP/路径等配置，不会重复追加 Caddy 站点块或重复上传更新；
+  - 支持 `--domain --email --ip --admin-password --admin-path --port --yes --skip-caddy --skip-panel` 与同名环境变量（非交互/自动化）。
+- Release 资产新增 `playd-linux-amd64`（供脚本一键下载）。
+- 文档：`docs/PLAY.md` 顶部新增「一键安装（推荐）」；README 增加一行安装命令。
+
+
 ## v2.9.3 — 2026-12-23
 
 - **客户端服务端地址可自定义**（v0.1.5）：新增 `ServerConfig` —— 优先级 `--server <url>` > 环境变量 `LQ_PLAY_SERVER` > exe 同目录 `server.txt` > 内置默认 `https://play.fmjj.top`；

@@ -32,6 +32,30 @@ apps/play-client/             Windows 客户端（Electron）
   renderer/                   登录注册 / 好友 / 联机房间 界面（原生 JS）
 ```
 
+## 一键安装（推荐）
+
+新服务器（Ubuntu 22.04+/Debian 12+，root）一条命令：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install-play.sh | sudo bash
+```
+
+按提示输入即可：**联机域名**（如 `play.example.com`，先把 DNS A 记录指向本机）、ACME 邮箱、公网 IP（自动探测，可确认/修改）、管理密码（可自动生成）、是否配 SMTP（可选）、独立管理页路径（可选）。
+
+脚本会自动完成：装依赖 → 下载 playd（GitHub Release 资产，ghproxy 镜像/源码构建兜底）→ 建 `lanqiao` 用户与目录 → 写 `/etc/lanqiao-play/play.env` → systemd → Caddy 站点块 + 自动 HTTPS → 下载客户端 `LanqiaoPlay.exe` 并写好 **`server.txt`**（指向新域名）+ 打包 → 上传更新库 → 若已装岚桥主面板则自动接入「联机管理」→ 健康检查。
+
+非交互（自动化）：
+
+```bash
+sudo bash install-play.sh --domain play.example.com --email you@example.com --yes   [--ip 1.2.3.4] [--admin-password 'xxx'] [--admin-path /lq-console-xxxx] [--skip-caddy] [--skip-panel]
+```
+
+完成后：
+- 门户/下载：`https://<域名>/`、`https://<域名>/download`（单文件 exe）
+- 可分享客户端：`/opt/lanqiao-play/client/`（`LanqiaoPlay.exe` + `server.txt` + zip）
+- 更新库：已自动上传 `v0.1.5` 更新包
+- 重复运行幂等：沿用已有密码/SMTP/路径，不会重复加 Caddy 块/重复上传
+
 ## 服务端部署（与岚桥面板同一台 2C2G VPS）
 
 数据：`/opt/lanqiao-play/data/play.db`（SQLite）、`.../updates/`（客户端更新包）。

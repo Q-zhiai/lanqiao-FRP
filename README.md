@@ -9,7 +9,9 @@
 
 当前版本 **v2.5.1** · [岚桥 LANQIAO 非商业许可](LICENSE)（个人/非商业免费；**商业使用需经作者书面同意**）
 
-另含 **岚桥联机 LANQIAO PLAY**（Minecraft 好友联机：服务端中转 + Windows 客户端 + Web 管理端）——见 [docs/PLAY.md](docs/PLAY.md)。客户端服务器地址可自定义（exe 同目录 `server.txt` / `--server` / `LQ_PLAY_SERVER`），换服务器/换域名部署见文档。
+另含 **岚桥联机 LANQIAO PLAY**（Minecraft 好友联机：服务端中转 + Windows 客户端 + Web 管理端）——见 [docs/PLAY.md](docs/PLAY.md)。
+
+**一键部署联机服务端（新服务器，root）**：`curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install-play.sh | sudo bash`（按提示填域名/邮箱/管理密码，自动装 playd + Caddy + HTTPS + 客户端 server.txt）。客户端服务器地址可自定义（exe 同目录 `server.txt` / `--server` / `LQ_PLAY_SERVER`），换服务器/换域名部署见文档。
 
 GitHub 仓库：<https://github.com/Q-zhiai/lanqiao-FRP>
 
