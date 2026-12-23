@@ -1,0 +1,14 @@
+岚桥 LANQIAO / LANQIAO PLAY
+Copyright 2026 Q-zhiai
+
+This repository is licensed under the Apache License, Version 2.0.
+See the LICENSE file for the full license text.
+
+Third-party components referenced or used at deployment time
+(not all are bundled in this repository):
+
+  - frp (fatedier/frp) — Apache License 2.0
+  - Caddy (caddyserver/caddy) — Apache License 2.0
+  - gorilla/websocket — BSD 3-Clause
+  - Go standard library — BSD 3-Clause
+  - React / Vite / Lucide and other frontend dependencies — see frontend/package-lock.json

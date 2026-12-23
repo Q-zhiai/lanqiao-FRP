@@ -271,4 +271,4 @@ HTTP 接口、在线状态 `/ws`、中转 `/relay`、更新检查全部走这个
 - 发新版：主面板「联机管理 → 客户端更新 / 推送」上传 zip（`LanqiaoPlay-Windows-x64-v0.1.5.zip`，自动更新用）；
   同时把新的 `LanqiaoPlay.exe` 放到 `/opt/lanqiao-play/data/updates/LanqiaoPlay.exe`（网站 `/download` 直接发它）。
 - 别人拿到客户端：不改配置时默认仍连 `https://play.fmjj.top`；要连自己的服务器就放 `server.txt` / 改 `DefaultBase` 重编 / 传 `--server`。
-  非商业自部署/修改可以；**商用需作者书面同意**（见 LICENSE）。
+  自部署、修改、商用均可（Apache-2.0，见 LICENSE / NOTICE）。

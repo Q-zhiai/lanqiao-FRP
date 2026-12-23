@@ -1,5 +1,12 @@
 # 更新日志（CHANGELOG）
 
+## v2.9.5 — 2026-12-23
+
+- **开源协议改为 Apache License 2.0**：可自由使用、修改、分发（**含商业用途**），需保留版权与许可声明、修改文件注明改动（详见 [LICENSE](LICENSE) 第 4 条）。
+  - `LICENSE` 替换为 Apache-2.0 全文（附版权行 `Copyright 2026 Q-zhiai`）；新增 [NOTICE](NOTICE)（第三方组件声明）。
+  - README / docs 中关于许可证的说明同步更新；此前提交中的许可证文本仅作为历史记录。
+
+
 ## v2.9.4 — 2026-12-23
 
 - **新增一键安装脚本 `install-play.sh`**：新服务器上 `curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install-play.sh | sudo bash`
