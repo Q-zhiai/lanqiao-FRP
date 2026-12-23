@@ -26,6 +26,22 @@
     });
   }
 
+  /* ============ 鼠标视差（背景插画随鼠标轻轻移动） ============ */
+  (function parallax() {
+    var raf = 0;
+    addEventListener('mousemove', function (e) {
+      if (raf) return;
+      raf = requestAnimationFrame(function () {
+        raf = 0;
+        var x = (e.clientX / innerWidth - .5), y = (e.clientY / innerHeight - .5);
+        var dx = (-x * 20).toFixed(1) + 'px', dy = (-y * 13).toFixed(1) + 'px';
+        var l = $('landing'), c = $('console');
+        if (l) { l.style.setProperty('--mx', dx); l.style.setProperty('--my', dy); }
+        if (c) { c.style.setProperty('--mx', dx); c.style.setProperty('--my', dy); }
+      });
+    }, { passive: true });
+  })();
+
   /* ============ 鼠标拖尾（爱心/星星粒子） ============ */
   (function trail() {
     var cv = $('trail'), ctx = cv.getContext('2d'), parts = [], last = 0;
