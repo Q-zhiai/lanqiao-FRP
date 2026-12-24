@@ -17,7 +17,7 @@ namespace LanqiaoPlay
     public class TunConfig { public string name { get; set; } public string config { get; set; } }
 
     /// <summary>手账贴纸风 Windows 客户端主窗体（A8 定稿：过桥小云 Logo、贴纸导航、便签统计卡、车票隧道卡、幽幽 ONPU）。</summary>
-    public class HandbookForm : Form
+    public partial class HandbookForm : Form
     {
         readonly ApiClient api = new ApiClient();
         readonly FrpEngine frp = new FrpEngine();
@@ -27,7 +27,7 @@ namespace LanqiaoPlay
         TrafficDto traffic; bool busy; string engineMsg = "";
         readonly Dictionary<string, RectangleF> hits = new Dictionary<string, RectangleF>();
         readonly Timer timer = new Timer { Interval = 500 };
-        Panel authPanel; TextBox emailBox, passBox; Label authMsg; Button loginBtn;
+        Panel authPanel; TextBox emailBox, passBox, codeBox; Label authMsg; Button loginBtn;
         Image igHero, igRoom, igChibi1, igChibi2;
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ReleaseCapture();
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int msg, int wp, int lp);
@@ -84,7 +84,7 @@ namespace LanqiaoPlay
 
         void BuildAuth()
         {
-            authPanel = new Panel { Size = new Size(520, 420), Location = new Point(380, 190), BackColor = Color.White };
+            authPanel = new Panel { Size = new Size(520, 490), Location = new Point(380, 150), BackColor = Color.White };
             authPanel.Paint += (s, e) =>
             {
                 var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -94,15 +94,18 @@ namespace LanqiaoPlay
                 Hb.Text(g, "手账工作台 · 登录（与网页版同一账号）", Hb.Body(12f), Hb.Muted, new RectangleF(0, 164, 520, 22), StringAlignment.Center);
             };
             Func<string, int, TextBox> mk = (ph, y) => new TextBox { Location = new Point(110, y), Width = 300, Height = 34, Font = Hb.Body(14f), BorderStyle = BorderStyle.FixedSingle };
-            emailBox = mk("邮箱", 206); passBox = mk("密码", 256); passBox.UseSystemPasswordChar = true;
+            emailBox = mk("邮箱", 206); passBox = mk("密码", 252); passBox.UseSystemPasswordChar = true;
+            codeBox = new TextBox { Location = new Point(110, 298), Width = 186, Height = 34, Font = Hb.Body(14f), BorderStyle = BorderStyle.FixedSingle };
             var l1 = new Label { Text = "邮箱", Location = new Point(48, 212), AutoSize = true, Font = Hb.Body(12f), ForeColor = Hb.Muted };
             var l2 = new Label { Text = "密码", Location = new Point(48, 262), AutoSize = true, Font = Hb.Body(12f), ForeColor = Hb.Muted };
-            loginBtn = Btn("登 录", new Point(110, 312), new Size(300, 44), Hb.Pink, Color.White, async () => await DoLogin());
-            var regBtn = Btn("去网页版注册 / 忘记密码", new Point(110, 366), new Size(300, 30), Color.Transparent, Hb.MintDeep, () => OpenWeb("/"));
+            loginBtn = Btn("登 录", new Point(110, 342), new Size(300, 42), Hb.Pink, Color.White, async () => await DoLogin());
+            var sendBtn = Btn("发验证码", new Point(306, 298), new Size(104, 34), Hb.Mint, Color.White, async () => await SendLoginCode());
+            var codeBtn = Btn("邮箱验证码登录", new Point(110, 392), new Size(300, 40), Hb.MintDeep, Color.White, async () => await DoCodeLogin());
+            var regBtn = Btn("去网页版注册 / 忘记密码", new Point(110, 442), new Size(300, 30), Color.Transparent, Hb.MintDeep, () => OpenWeb("/"));
             regBtn.FlatAppearance.BorderSize = 0;
             authMsg = new Label { Location = new Point(40, 322), Size = new Size(66, 24), TextAlign = ContentAlignment.MiddleRight, ForeColor = Color.FromArgb(200, 60, 60), Font = Hb.Body(11f) };
             authMsg.Visible = false;
-            authPanel.Controls.AddRange(new Control[] { l1, l2, emailBox, passBox, loginBtn, regBtn });
+            authPanel.Controls.AddRange(new Control[] { l1, l2, emailBox, passBox, codeBox, sendBtn, codeBtn, loginBtn, regBtn });
             Controls.Add(authPanel);
             // 回车登录
             passBox.KeyDown += async (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; await DoLogin(); } };
@@ -130,6 +133,22 @@ namespace LanqiaoPlay
             finally { busy = false; loginBtn.Enabled = true; loginBtn.Text = "登 录"; }
         }
         void Flash(string m) { toast = m; toastAt = DateTime.Now; if (authPanel != null && authPanel.Visible) { authPanel.Refresh(); } Invalidate(); }
+        async Task SendLoginCode()
+        {
+            var em = emailBox.Text.Trim(); if (em == "") { Flash("先在邮箱栏填好邮箱再发验证码"); return; }
+            try { await api.PostAsync<OkResp>("/api/auth/send-login-code", new { email = em }); Flash("验证码已发送，请查收邮箱（10 分钟内有效）"); }
+            catch (Exception ex) { Flash("发送失败：" + ex.Message); }
+        }
+        async Task DoCodeLogin()
+        {
+            var em = emailBox.Text.Trim(); var cd = codeBox.Text.Trim();
+            if (em == "" || cd == "") { Flash("请填写邮箱和邮箱验证码"); return; }
+            if (busy) return; busy = true; loginBtn.Enabled = false;
+            try { var r = await api.PostAsync<AuthResp>("/api/auth/login-code", new { email = em, code = cd }); api.Token = r.token; AutoLogin.SaveToken(r.token); user = r.user; ShowMain(); await LoadData(); }
+            catch (Exception ex) { Flash("登录失败：" + ex.Message); }
+            finally { busy = false; loginBtn.Enabled = true; }
+        }
+
 
         async Task LoadData()
         {
@@ -148,7 +167,7 @@ namespace LanqiaoPlay
             DrawBackground(g);
             DrawTitlebar(g);
             DrawSidebar(g);
-            if (page == "overview") DrawOverview(g); else if (page == "frp") DrawTunnels(g); else DrawPlaceholder(g);
+            if (page=="overview") DrawOverview(g); else if (page=="frp") DrawTunnels(g); else if (page=="rooms") DrawRooms(g); else if (page=="music") DrawMusic(g); else if (page=="bili") DrawBili(g); else if (page=="profile") DrawProfile(g);
             if (toast != "") { var r = new RectangleF(400, 740, 480, 36); Hb.FillStrokeRound(g, Color.FromArgb(240, 74, 63, 69), Color.White, r, 18, 1.5f); Hb.Text(g, toast, Hb.Body(12.5f), Color.White, r, StringAlignment.Center, StringAlignment.Center); }
         }
 
@@ -216,7 +235,7 @@ namespace LanqiaoPlay
                 else { using (var b = new SolidBrush(Hb.SoftPink)) g.FillEllipse(b, 38, y + 10, 22, 22); }
                 Hb.Text(g, it[1], Hb.Body(11f, FontStyle.Bold), on ? Color.White : Hb.PinkDeep, new RectangleF(38, y + 10, 22, 22), StringAlignment.Center, StringAlignment.Center);
                 Hb.Text(g, it[2], Hb.Body(13f, FontStyle.Bold), on ? Color.White : Hb.MintDeep, new RectangleF(68, y, 130, 42), StringAlignment.Near, StringAlignment.Center);
-                AddHit("nav:" + key, r, () => { page = key; Invalidate(); });
+                AddHit("nav:" + key, r, () => { page = key; Invalidate(); if (key == "rooms") _ = LoadRooms(); else if (key == "music") _ = LoadMusic(); else if (key == "bili") _ = LoadBili(); });
                 y += 50;
             }
             // 流量检测卡
