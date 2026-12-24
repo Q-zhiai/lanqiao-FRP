@@ -871,3 +871,9 @@ body.tpl-7 #console::before{opacity:.70}
 
 .trail-canvas{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:96}
 @media (prefers-reduced-motion:reduce){.trail-canvas{display:none}}
+
+.bili-status{font-size:12px;color:#67857A;margin:10px 2px 2px}
+.bili-more{display:flex;flex-direction:column;align-items:center;gap:8px;margin:16px 0 4px}
+.bili-more .bm-info{font-size:12px;color:#67857A}
+.bili-more .ghost-btn{min-width:160px}
+@media (max-width:640px){.search-bar{flex-wrap:wrap}}

@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var TOKEN_KEY = 'lq_user_token';
-  var state = { token: localStorage.getItem(TOKEN_KEY) || '', user: null, profile: null, tunnels: null, friends: null, room: null, tab: 'overview', configModal: '', trafficTimer: null, bg: 0, sideTpl: 3, music: { playing: false, list: [], cur: null }, bili: { list: [], mode: 'popular', bvid: '' } };
+  var state = { token: localStorage.getItem(TOKEN_KEY) || '', user: null, profile: null, tunnels: null, friends: null, room: null, tab: 'overview', configModal: '', trafficTimer: null, bg: 0, sideTpl: 3, music: { playing: false, list: [], cur: null }, bili: { list: [], mode: 'popular', bvid: '', q: '', page: 1, pages: 1, total: 0, hasMore: false, loading: false } };
   var reduced = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
   function $(id) { return document.getElementById(id); }
@@ -507,12 +507,19 @@
   window.__lq.closeRoom = function () { api('/api/rooms/close', { method: 'POST', body: {} }).then(function () { toast('已关闭'); loadGame(); }).catch(function (e) { toast(e.message); }); };
 
   /* ============ 音乐电台 ============ */
+  var MUSIC_RANDS = ['晴天','稻香','夜曲','七里香','起风了','孤勇者','小幸运','告白气球','夜空中最亮的星','平凡之路','演员','成都','光年之外','水星记','可不可以','绿色','海阔天空','光辉岁月','后来','遇见','十年','恋爱循环','unravel','only my railgun','鸟之诗','卡农','兰亭序','青花瓷','花海','珊瑚海','蒲公英的约定','说好的幸福呢','给我一首歌的时间'];
+  function musicRandom() {
+    var kw = MUSIC_RANDS[Math.floor(Math.random() * MUSIC_RANDS.length)];
+    var mi = $('musicQ'); if (mi) mi.value = kw;
+    window.__lq.musicSearch();
+  }
   function renderMusic() {
-    var html = '<div class="v-head"><div><h2>摸鱼电台</h2><p>全网搜歌（网易云曲库 · 公共接口）→ 点歌直接在线听～ 版权归原作者所有，仅供个人试听。</p></div></div>'
-      + '<div class="card"><div class="search-bar"><input id="musicQ" placeholder="搜索歌名 / 歌手，例如：晴天 周杰伦" onkeydown="if(event.key===\'Enter\')__lq.musicSearch()" /><button class="primary-btn" type="button" onclick="__lq.musicSearch()"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>搜歌</button></div>'
-      + '<div id="musicResult" class="media-grid">' + (state.music.list.length ? '' : '<div class="empty">还没搜过歌～ 输入歌名点搜歌试试看</div>') + '</div></div>';
+    var html = '<div class="v-head"><div><h2>摸鱼电台</h2><p>打开就有随机歌单～ 也可以搜歌名 / 歌手（网易云曲库 · 公共接口）→ 点歌直接在线听。版权归原作者所有，仅供个人试听。</p></div></div>'
+      + '<div class="card"><div class="search-bar"><input id="musicQ" placeholder="搜索歌名 / 歌手，例如：晴天 周杰伦" onkeydown="if(event.key===\'Enter\')__lq.musicSearch()" /><button class="primary-btn" type="button" onclick="__lq.musicSearch()"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>搜歌</button><button class="ghost-btn" type="button" onclick="__lq.musicRandom()"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>随机听歌</button></div>'
+      + '<div id="musicResult" class="media-grid">' + (state.music.list.length ? '' : '<div class="empty">正在为你挑几首歌～</div>') + '</div></div>';
     setView(html);
     if (state.music.list.length) paintMusic();
+    else musicRandom();
   }
   function paintMusic() {
     var box = $('musicResult'); if (!box) return;
@@ -527,6 +534,7 @@
     var box = $('musicResult'); if (box) box.innerHTML = '<div class="empty">搜歌中…</div>';
     api('/api/user/music/search?q=' + encodeURIComponent(q)).then(function (d) { state.music.list = d.items || []; paintMusic(); if (!state.music.list.length) { var b = $('musicResult'); if (b) b.innerHTML = '<div class="empty">没搜到结果，换个关键词试试～</div>'; } }).catch(function (e) { var b = $('musicResult'); if (b) b.innerHTML = '<div class="empty">搜索失败：' + esc(e.message) + '</div>'; });
   };
+  window.__lq.musicRandom = musicRandom;
   window.__lq.playMusic = function (i) {
     var m = state.music.list[i]; if (!m) return;
     api('/api/user/music/url?id=' + encodeURIComponent(m.id)).then(function (d) {
@@ -550,9 +558,9 @@
 
   /* ============ 追番 / B 站 ============ */
   function renderBili() {
-    var html = '<div class="v-head"><div><h2>追番 / B 站</h2><p>站内搜 B 站视频直接看，或输入 BV 号 / 链接开播～ 也可以看看热门。</p></div></div>'
-      + '<div class="card"><div class="search-bar"><input id="biliQ" placeholder="搜索 B 站视频，或粘贴 BV 号 / 链接" onkeydown="if(event.key===\'Enter\')__lq.biliGo()" /><button class="primary-btn" type="button" onclick="__lq.biliGo()"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>搜索 / 播放</button><button class="ghost-btn" type="button" onclick="__lq.biliPopular()"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>热门</button></div>'
-      + '<div id="biliPlayer"></div><div id="biliResult" class="media-grid"></div></div>';
+    var html = '<div class="v-head"><div><h2>追番 / B 站</h2><p>站内搜 B 站视频直接看，或输入 BV 号 / 链接开播～ 支持名字 / 关键词模糊搜索，一页 30 条，可加载更多。</p></div></div>'
+      + '<div class="card"><div class="search-bar"><input id="biliQ" placeholder="搜索 B 站视频（名字 / 关键词），或粘贴 BV 号 / 链接" onkeydown="if(event.key===\'Enter\')__lq.biliGo()" /><button class="primary-btn" type="button" onclick="__lq.biliGo()"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>搜索 / 播放</button><button class="ghost-btn" type="button" onclick="__lq.biliPopular()"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>热门</button></div>'
+      + '<div id="biliPlayer"></div><div id="biliStatus" class="bili-status"></div><div id="biliResult" class="media-grid"></div><div id="biliMore" class="bili-more"></div></div>';
     setView(html);
     if (state.bili.bvid) paintBiliPlayer();
     if (state.bili.list.length) paintBili();
@@ -562,23 +570,54 @@
     var box = $('biliPlayer'); if (!box) return;
     box.innerHTML = '<iframe class="bili-frame" src="https://player.bilibili.com/player.html?bvid=' + encodeURIComponent(state.bili.bvid) + '&autoplay=0&danmaku=1&high_quality=1" allowfullscreen="true" scrolling="no" frameborder="0" referrerpolicy="no-referrer" title="B 站视频播放器"></iframe>';
   }
+  function paintBiliMore() {
+    var m = $('biliMore'); if (!m) return;
+    if (state.bili.mode !== 'search' || !state.bili.list.length) { m.innerHTML = ''; return; }
+    var st = '第 ' + state.bili.page + ' / ' + state.bili.pages + ' 页' + (state.bili.total ? ' · 共约 ' + state.bili.total + ' 条' : '');
+    if (state.bili.hasMore) m.innerHTML = '<span class="bm-info">' + st + '</span><button class="ghost-btn" type="button" onclick="__lq.biliMore()" ' + (state.bili.loading ? 'disabled' : '') + '>' + (state.bili.loading ? '加载中…' : '加载更多 ↓') + '</button>';
+    else m.innerHTML = '<span class="bm-info">已到最后一页 · ' + st + '</span>';
+  }
   function paintBili() {
     var box = $('biliResult'); if (!box) return;
-    if (!state.bili.list.length) { box.innerHTML = '<div class="empty">没有结果～</div>'; return; }
+    var st = $('biliStatus'); if (st) st.textContent = state.bili.mode === 'search' ? (state.bili.q ? '「' + state.bili.q + '」的搜索结果' : '') : '热门视频';
+    if (!state.bili.list.length) { box.innerHTML = '<div class="empty">没有结果～</div>'; paintBiliMore(); return; }
     box.innerHTML = state.bili.list.map(function (v) {
       return '<div class="media-card" role="button" tabindex="0" onclick="__lq.biliPlay(\'' + esc(v.bvid) + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}">' + (v.pic ? '<img src="' + esc(fixUrl(v.pic)) + '" loading="lazy" alt="" />' : '') + '<div class="mc-body"><b>' + esc(v.title || '') + '</b><span>UP：' + esc(v.author || '') + ' · ' + esc(v.duration || '') + '</span><span class="mc-play">▶ 播放</span></div></div>';
     }).join('');
+    paintBiliMore();
   }
   window.__lq.biliPlay = function (bvid) { state.bili.bvid = bvid; paintBiliPlayer(); var p = $('biliPlayer'); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  function biliSearch(q, page) {
+    state.bili.mode = 'search'; state.bili.q = q; state.bili.loading = true;
+    if (page <= 1) { state.bili.list = []; var box = $('biliResult'); if (box) box.innerHTML = '<div class="empty">搜索中…</div>'; var mm = $('biliMore'); if (mm) mm.innerHTML = ''; var stt = $('biliStatus'); if (stt) stt.textContent = ''; }
+    api('/api/user/bili/search?q=' + encodeURIComponent(q) + '&page=' + page + '&page_size=30').then(function (d) {
+      var items = d.items || [];
+      state.bili.list = page <= 1 ? items : state.bili.list.concat(items);
+      state.bili.page = d.page || page;
+      state.bili.pages = Math.max(1, d.num_pages || 1);
+      state.bili.total = d.num_results || state.bili.list.length;
+      state.bili.hasMore = !!d.has_more && items.length > 0;
+      state.bili.loading = false;
+      paintBili();
+      if (page <= 1 && !state.bili.list.length) { var b2 = $('biliResult'); if (b2) b2.innerHTML = '<div class="empty">没有搜到相关视频～ 换个更短的名字 / 关键词试试</div>'; var mm2 = $('biliMore'); if (mm2) mm2.innerHTML = ''; }
+    }).catch(function (e) {
+      state.bili.loading = false;
+      if (page <= 1) { var b = $('biliResult'); if (b) b.innerHTML = '<div class="empty">搜索失败：' + esc(e.message) + '</div>'; }
+      else { toast('加载更多失败：' + e.message); }
+      paintBiliMore();
+    });
+  }
   window.__lq.biliGo = function () {
     var q = ($('biliQ') && $('biliQ').value.trim()); if (!q) { toast('输入关键词或 BV 号'); return; }
     var m = q.match(/BV[0-9A-Za-z]{10}/); if (m) { window.__lq.biliPlay(m[0]); return; }
     if (/^bv/i.test(q) && q.length >= 12) { window.__lq.biliPlay(q.slice(0, 12)); return; }
-    var box = $('biliResult'); if (box) box.innerHTML = '<div class="empty">搜索中…</div>';
-    api('/api/user/bili/search?q=' + encodeURIComponent(q)).then(function (d) { state.bili.list = d.items || []; paintBili(); }).catch(function (e) { var b = $('biliResult'); if (b) b.innerHTML = '<div class="empty">搜索失败：' + esc(e.message) + '</div>'; });
+    biliSearch(q, 1);
   };
+  window.__lq.biliMore = function () { if (state.bili.loading || !state.bili.hasMore || !state.bili.q) return; biliSearch(state.bili.q, state.bili.page + 1); };
   window.__lq.biliPopular = function () {
+    state.bili.mode = 'popular'; state.bili.q = ''; state.bili.page = 1; state.bili.pages = 1; state.bili.total = 0; state.bili.hasMore = false; state.bili.loading = false;
     var box = $('biliResult'); if (box) box.innerHTML = '<div class="empty">加载热门中…</div>';
+    var mm = $('biliMore'); if (mm) mm.innerHTML = '';
     api('/api/user/bili/popular').then(function (d) { state.bili.list = d.items || []; paintBili(); }).catch(function (e) { var b = $('biliResult'); if (b) b.innerHTML = '<div class="empty">加载失败：' + esc(e.message) + '</div>'; });
   };
 

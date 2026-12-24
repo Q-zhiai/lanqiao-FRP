@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -169,34 +170,61 @@ func durationText(sec int) string {
 	return fmt.Sprintf("%d:%02d", m, ss)
 }
 
-// handleUserBiliSearch / handleUserBiliPopular：B 站视频搜索 & 热门（服务端代理，避免跨域）。
+// handleUserBiliSearch / handleUserBiliPopular：B 站视频搜索（支持 page/page_size 分页）& 热门（服务端代理，避免跨域）。
+type biliSearchResp struct {
+	Code int `json:"code"`
+	Data struct {
+		Page       int `json:"page"`
+		PageSize   int `json:"pagesize"`
+		NumResults int `json:"numResults"`
+		NumPages   int `json:"numPages"`
+		Result     []struct {
+			BVID     string `json:"bvid"`
+			Title    string `json:"title"`
+			Author   string `json:"author"`
+			Pic      string `json:"pic"`
+			Duration string `json:"duration"`
+			Play     any    `json:"play"`
+			Typename string `json:"typename"`
+		} `json:"result"`
+	} `json:"data"`
+}
+
 func (s *Server) handleUserBiliSearch(w http.ResponseWriter, r *http.Request, u *User, tok string) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	if q == "" {
 		writeError(w, 400, "请输入搜索词")
 		return
 	}
-	b, err := httpGetUA("https://api.bilibili.com/x/web-interface/search/type?search_type=video&keyword="+url.QueryEscape(q), 9*time.Second)
-	if err != nil {
-		writeError(w, 502, "B 站搜索暂时不可用")
-		return
+	page := 1
+	if v := strings.TrimSpace(r.URL.Query().Get("page")); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 && n <= 50 {
+			page = n
+		}
 	}
-	var res struct {
-		Code int `json:"code"`
-		Data struct {
-			Result []struct {
-				BVID     string `json:"bvid"`
-				Title    string `json:"title"`
-				Author   string `json:"author"`
-				Pic      string `json:"pic"`
-				Duration string `json:"duration"`
-				Play     any    `json:"play"`
-				Typename string `json:"typename"`
-			} `json:"result"`
-		} `json:"data"`
+	size := 30
+	if v := strings.TrimSpace(r.URL.Query().Get("page_size")); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n >= 10 && n <= 50 {
+			size = n
+		}
 	}
-	if err := json.Unmarshal(b, &res); err != nil || res.Code != 0 {
-		writeError(w, 502, fmt.Sprintf("B 站搜索返回异常（稍后再试，或直接填 BV 号）[code=%d err=%v len=%d head=%s]", res.Code, err, len(b), string(b[:minInt(len(b), 120)])))
+	var res biliSearchResp
+	ok := false
+	for attempt := 0; attempt < 3 && !ok; attempt++ {
+		api := "https://api.bilibili.com/x/web-interface/search/type?search_type=video&keyword=" + url.QueryEscape(q) + "&page=" + strconv.Itoa(page) + "&page_size=" + strconv.Itoa(size)
+		b, err := httpGetUA(api, 10*time.Second)
+		if err == nil {
+			var tmp biliSearchResp
+			if json.Unmarshal(b, &tmp) == nil && tmp.Code == 0 {
+				res = tmp
+				ok = true
+				break
+			}
+		}
+		time.Sleep(time.Duration(300+attempt*300) * time.Millisecond)
+	}
+	if !ok {
+		writeError(w, 502, "B 站搜索暂时不可用（可能触发风控），请稍后再试或直接贴 BV 号")
 		return
 	}
 	items := make([]map[string]any, 0, len(res.Data.Result))
@@ -207,7 +235,11 @@ func (s *Server) handleUserBiliSearch(w http.ResponseWriter, r *http.Request, u 
 		}
 		items = append(items, map[string]any{"bvid": it.BVID, "title": stripTags(it.Title), "author": it.Author, "pic": pic, "duration": it.Duration, "play": it.Play, "typename": it.Typename})
 	}
-	writeJSON(w, 200, map[string]any{"items": items})
+	numPages := res.Data.NumPages
+	if numPages < 1 {
+		numPages = 1
+	}
+	writeJSON(w, 200, map[string]any{"items": items, "page": page, "page_size": size, "num_pages": numPages, "num_results": res.Data.NumResults, "has_more": page < numPages})
 }
 
 func (s *Server) handleUserBiliPopular(w http.ResponseWriter, r *http.Request, u *User, tok string) {
