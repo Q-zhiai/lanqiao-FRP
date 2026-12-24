@@ -938,3 +938,29 @@ body.tpl-7 #console::before{opacity:.70}
 /* 移动端：小一点，避开底部 */
 @media (max-width:640px){.music-ball{left:12px;bottom:14px;width:50px;height:50px}.mb-eye{top:19px;width:6px;height:7px}.mb-eye:nth-child(1){left:13px}.mb-eye:nth-child(2){right:13px}.mb-mouth{top:30px}.mb-blush{top:28px}.music-panel{left:12px;bottom:76px;width:300px}}
 @media (prefers-reduced-motion:reduce){.music-ball{animation:none}.music-ball.is-playing .mb-note{animation:none}.mb-eye{animation:none}}
+
+/* ================= 摸鱼电台 · 纯列表（无图）+ 手写感字体 + 多页加载 ================= */
+.music-list{display:flex;flex-direction:column;gap:5px;margin-top:10px}
+.ml-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(255,255,255,.72);border:1.5px solid rgba(255,158,196,.32);border-radius:14px;padding:10px 12px;cursor:pointer;color:#153A2E;font-family:var(--font-title,"ZCOOL KuaiLe",sans-serif);transition:transform .18s cubic-bezier(.34,1.56,.64,1),background .18s ease,box-shadow .18s ease,border-color .18s ease}
+.ml-row:hover{background:#fff;transform:translateX(4px);border-color:#FF9EC4;box-shadow:0 6px 14px rgba(255,158,196,.22)}
+.ml-row.on{background:linear-gradient(135deg,#EAFBF3,#FFF3DD);border-color:#2FD39A;box-shadow:inset 3px 0 0 #2FD39A}
+.ml-num{flex:0 0 28px;font-size:13px;color:#FF76A8;text-align:center;font-weight:700}
+.ml-row.on .ml-num{color:#0B7A56}
+.ml-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.ml-song{font-size:16.5px;font-weight:700;letter-spacing:.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--font-title,"ZCOOL KuaiLe",sans-serif);line-height:1.35}
+.ml-sub{font-size:12.5px;color:#67857A;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:"YouYuan","STKaiti","KaiTi","Microsoft YaHei UI",sans-serif;letter-spacing:.3px}
+.ml-time{flex:0 0 auto;font-size:11.5px;color:#9FB2AA;font-family:"YouYuan","Microsoft YaHei UI",sans-serif}
+.ml-play{flex:0 0 auto;font-size:12px;color:#FF76A8;font-weight:700;padding:3px 10px;border-radius:99px;background:#FFE9F2;min-width:44px;text-align:center;font-family:var(--font-title,"ZCOOL KuaiLe",sans-serif)}
+.ml-row.on .ml-play{background:#2FD39A;color:#fff}
+.music-more{display:flex;flex-direction:column;align-items:center;gap:8px;margin:16px 0 4px}
+.music-more .mm-info{font-size:12px;color:#67857A;font-family:"YouYuan","Microsoft YaHei UI",sans-serif}
+.music-more .ml-more-btn{min-width:160px}
+.mp-more{width:100%;margin-top:8px;padding:8px;border-radius:10px;border:1.5px dashed #FF9EC4;background:#FFF3F8;color:#B84A7A;font-family:var(--font-title,"ZCOOL KuaiLe",sans-serif);font-size:12.5px;cursor:pointer}
+.mp-more:hover{background:#FFE9F2}
+.miniplayer #mpCover{display:none}
+.music-panel .mp-info b{font-family:var(--font-title,"ZCOOL KuaiLe",sans-serif);font-size:15px}
+.music-panel .mp-info span{font-family:"YouYuan","STKaiti","KaiTi","Microsoft YaHei UI",sans-serif;font-size:12px}
+.music-panel .mp-cover{font-size:20px;background:#FFE3EF}
+.mp-row b{font-family:var(--font-title,"ZCOOL KuaiLe",sans-serif);font-size:14px;letter-spacing:.4px}
+.mp-row i{font-family:"YouYuan","STKaiti","KaiTi","Microsoft YaHei UI",sans-serif;font-size:12px}
+.mp-ctrl .mp-wide{font-family:var(--font-title,"ZCOOL KuaiLe",sans-serif)}

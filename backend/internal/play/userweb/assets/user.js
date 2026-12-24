@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var TOKEN_KEY = 'lq_user_token';
-  var state = { token: localStorage.getItem(TOKEN_KEY) || '', user: null, profile: null, tunnels: null, friends: null, room: null, tab: 'overview', configModal: '', trafficTimer: null, bg: 0, sideTpl: 3, music: { playing: false, list: [], cur: null, idx: -1, now: null }, bili: { list: [], mode: 'popular', bvid: '', q: '', page: 1, pages: 1, total: 0, hasMore: false, loading: false } };
+  var state = { token: localStorage.getItem(TOKEN_KEY) || '', user: null, profile: null, tunnels: null, friends: null, room: null, tab: 'overview', configModal: '', trafficTimer: null, bg: 0, sideTpl: 3, music: { playing: false, list: [], cur: null, idx: -1, now: null, q: '', page: 1, hasMore: false, loading: false }, bili: { list: [], mode: 'popular', bvid: '', q: '', page: 1, pages: 1, total: 0, hasMore: false, loading: false } };
   var reduced = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 
   function $(id) { return document.getElementById(id); }
@@ -548,7 +548,7 @@
   window.__lq.leaveRoom = function () { api('/api/rooms/leave', { method: 'POST', body: {} }).then(function () { toast('已离开'); loadGame(); }).catch(function (e) { toast(e.message); }); };
   window.__lq.closeRoom = function () { api('/api/rooms/close', { method: 'POST', body: {} }).then(function () { toast('已关闭'); loadGame(); }).catch(function (e) { toast(e.message); }); };
 
-  /* ============ 音乐电台 ============ */
+  /* ============ 音乐电台（列表式 · 无图片 · 多页加载） ============ */
   var MUSIC_RANDS = ['晴天','稻香','夜曲','七里香','起风了','孤勇者','小幸运','告白气球','夜空中最亮的星','平凡之路','演员','成都','光年之外','水星记','可不可以','绿色','海阔天空','光辉岁月','后来','遇见','十年','恋爱循环','unravel','only my railgun','鸟之诗','卡农','兰亭序','青花瓷','花海','珊瑚海','蒲公英的约定','说好的幸福呢','给我一首歌的时间'];
   function musicRandom() {
     var kw = MUSIC_RANDS[Math.floor(Math.random() * MUSIC_RANDS.length)];
@@ -556,27 +556,68 @@
     window.__lq.musicSearch();
   }
   function renderMusic() {
-    var html = '<div class="v-head"><div><h2>摸鱼电台</h2><p>打开就有随机歌单～ 也可以搜歌名 / 歌手（网易云曲库 · 公共接口）→ 点歌直接在线听。版权归原作者所有，仅供个人试听。</p></div></div>'
+    var html = '<div class="v-head"><div><h2>摸鱼电台</h2><p>打开就有随机歌单～ 搜歌名 / 歌手，一页 30 首，可加载更多，点歌单直接听。版权归原作者所有，仅供个人试听。</p></div></div>'
       + '<div class="card"><div class="search-bar"><input id="musicQ" placeholder="搜索歌名 / 歌手，例如：晴天 周杰伦" onkeydown="if(event.key===\'Enter\')__lq.musicSearch()" /><button class="primary-btn" type="button" onclick="__lq.musicSearch()"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>搜歌</button><button class="ghost-btn" type="button" onclick="__lq.musicRandom()"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>随机听歌</button></div>'
-      + '<div id="musicResult" class="media-grid">' + (state.music.list.length ? '' : '<div class="empty">正在为你挑几首歌～</div>') + '</div></div>';
+      + '<div id="musicResult" class="music-list">' + (state.music.list.length ? '' : '<div class="empty">正在为你挑几首歌～</div>') + '</div><div id="musicMore" class="music-more"></div></div>';
     setView(html);
     if (state.music.list.length) paintMusic();
     else musicRandom();
   }
-  function paintMusic() {
-    var box = $('musicResult'); if (!box) return;
-    if (!state.music.list.length) { box.innerHTML = '<div class="empty">没搜到结果，换个关键词试试～</div>'; return; }
-    box.innerHTML = state.music.list.map(function (m, i) {
-      var cv = fixUrl(m.cover || '');
-      return '<div class="media-card" role="button" tabindex="0" onclick="__lq.playMusic(' + i + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}">' + (cv ? '<img src="' + esc(cv) + '" loading="lazy" alt="" />' : '<div class="mc-cover-ph"><svg class="ic" aria-hidden="true"><use href="#i-music"/></svg></div>') + '<div class="mc-body"><b>' + esc(m.song || '') + '</b><span>' + esc(m.singer || '') + '</span><span class="mc-play">▶ 播放</span></div></div>';
+  function musicRowsHTML() {
+    var list = state.music.list || [];
+    return list.map(function (m, i) {
+      var on = i === state.music.idx;
+      return '<button type="button" class="ml-row' + (on ? ' on' : '') + '" onclick="__lq.playMusic(' + i + ')"><span class="ml-num">' + (on ? '♪' : String(i + 1).padStart(2, '0')) + '</span><span class="ml-main"><b class="ml-song">' + esc(m.song || '') + '</b><span class="ml-sub">' + esc(m.singer || '') + (m.album ? ' · ' + esc(m.album) : '') + '</span></span><span class="ml-time">' + esc(m.duration || '') + '</span><span class="ml-play">' + (on ? (state.music.playing ? '在放' : '暂停') : '▶') + '</span></button>';
     }).join('');
+  }
+  function paintMusic() {
+    var box = $('musicResult');
+    if (box) {
+      if (!state.music.list.length) box.innerHTML = '<div class="empty">没搜到结果，换个关键词试试～</div>';
+      else box.innerHTML = musicRowsHTML();
+    }
+    paintMusicMore();
     renderBallList();
+  }
+  function paintMusicMore() {
+    var m = $('musicMore'); if (!m) return;
+    if (!state.music.list.length) { m.innerHTML = ''; return; }
+    var info = '第 ' + state.music.page + ' 页 · 已显示 ' + state.music.list.length + ' 首' + (state.music.hasMore ? '' : ' · 到底啦');
+    m.innerHTML = '<span class="mm-info">' + info + '</span>' + (state.music.hasMore ? '<button type="button" class="ghost-btn ml-more-btn" onclick="__lq.musicLoadMore()" ' + (state.music.loading ? 'disabled' : '') + '>' + (state.music.loading ? '加载中…' : '加载更多 ↓') + '</button>' : '');
+  }
+  function musicFetch(q, page) {
+    state.music.loading = true; state.music.q = q;
+    var box = $('musicResult');
+    if (page <= 1) {
+      state.music.list = []; state.music.idx = -1; state.music.page = 1; state.music.hasMore = false;
+      if (box) box.innerHTML = '<div class="empty">搜歌中…</div>';
+    }
+    paintMusicMore();
+    api('/api/user/music/search?q=' + encodeURIComponent(q) + '&page=' + page + '&num=30').then(function (d) {
+      var items = d.items || [];
+      state.music.loading = false;
+      state.music.list = page <= 1 ? items : state.music.list.concat(items);
+      state.music.page = d.page || page;
+      state.music.hasMore = !!d.has_more;
+      if (page <= 1 && !state.music.list.length) {
+        if (box) box.innerHTML = '<div class="empty">没搜到结果，换个关键词试试～</div>';
+        paintMusicMore(); renderBallList(); updateBallUI();
+        toast('没搜到结果，换个关键词试试～'); return;
+      }
+      paintMusic(); paintMusicMore(); renderBallList(); updateBallUI();
+      if (page > 1) toast('又加了 ' + items.length + ' 首，共 ' + state.music.list.length + ' 首');
+    }).catch(function (e) {
+      state.music.loading = false;
+      if (page <= 1) { if (box) box.innerHTML = '<div class="empty">搜索失败：' + esc(e.message) + '</div>'; renderBallList(); }
+      toast('搜歌失败：' + (e.message || '网络错误'));
+      paintMusicMore();
+    });
   }
   window.__lq.musicSearch = function () {
     var q = ($('musicQ') && $('musicQ').value.trim()); if (!q) { toast('先输入歌名或歌手'); return; }
-    var box = $('musicResult'); if (box) box.innerHTML = '<div class="empty">搜歌中…</div>';
-    api('/api/user/music/search?q=' + encodeURIComponent(q)).then(function (d) { state.music.list = d.items || []; state.music.idx = -1; paintMusic(); renderBallList(); if (!state.music.list.length) { var b = $('musicResult'); if (b) b.innerHTML = '<div class="empty">没搜到结果，换个关键词试试～</div>'; toast('没搜到结果，换个关键词试试～'); } }).catch(function (e) { var b = $('musicResult'); if (b) b.innerHTML = '<div class="empty">搜索失败：' + esc(e.message) + '</div>'; toast('搜歌失败：' + (e.message || '网络错误')); });
+    musicFetch(q, 1);
   };
+  window.__lq.musicLoadMore = function () { if (state.music.loading || !state.music.hasMore || !state.music.q) return; musicFetch(state.music.q, state.music.page + 1); };
   window.__lq.musicRandom = musicRandom;
   window.__lq.playMusic = function (i) {
     var m = state.music.list[i]; if (!m) return;
@@ -592,9 +633,8 @@
     au.src = url;
     var pr = au.play();
     if (pr && pr.then) { pr.then(function () { state.music.playing = true; $('mpPlay').textContent = '⏸'; updateBallUI(); }).catch(function () { toast('这首歌暂时放不了（可能版权受限），换一首试试～'); updateBallUI(); }); }
-    state.music.now = { title: title || '正在播放', singer: singer || '', cover: cover || '' };
+    state.music.now = { title: title || '正在播放', singer: singer || '', cover: '' };
     $('mpTitle').textContent = title || '正在播放'; $('mpSinger').textContent = singer || '';
-    if (cover) $('mpCover').src = cover; else $('mpCover').removeAttribute('src');
     $('miniplayer').classList.remove('hidden'); updateBallUI();
   }
   $('mpPlay').onclick = function () { var au = $('audioEl'); if (au.paused) { var p = au.play(); if (p && p.then) p.then(function () { $('mpPlay').textContent = '⏸'; state.music.playing = true; updateBallUI(); }).catch(function () {}); } else { au.pause(); $('mpPlay').textContent = '▶'; state.music.playing = false; updateBallUI(); } };
@@ -611,7 +651,7 @@
     var t = $('mballTitle'), sg = $('mballSinger'), cv = $('mballCover');
     if (t) t.textContent = now.title || (state.music.list.length ? '点下面的歌单点歌吧～' : '还没在放歌～');
     if (sg) sg.textContent = now.title ? (now.singer || '') : (state.music.list.length ? '共 ' + state.music.list.length + ' 首 · 点一首播放' : '先去搜首歌或随机换一批');
-    if (cv) { if (now.cover) { cv.style.backgroundImage = 'url("' + now.cover.replace(/"/g, '') + '")'; cv.textContent = ''; } else { cv.style.backgroundImage = ''; cv.textContent = '♪'; } }
+    if (cv) { cv.style.backgroundImage = ''; cv.textContent = '♪'; }
     var pb = $('mballPlay'); if (pb) pb.textContent = (state.music.playing && $('audioEl') && !$('audioEl').paused) ? '⏸' : '▶';
     renderBallList();
   }
@@ -622,20 +662,14 @@
     box.innerHTML = list.map(function (m, i) {
       var on = i === state.music.idx;
       return '<button type="button" class="mp-row' + (on ? ' on' : '') + '" onclick="__lq.playMusic(' + i + ')"><span class="mp-num">' + (on ? '♪' : String(i + 1).padStart(2, '0')) + '</span><b>' + esc(m.song || '') + '</b><i>' + esc(m.singer || '') + '</i>' + (on ? '<span class="mp-eq">' + (state.music.playing ? '在放' : '已暂停') + '</span>' : '') + '</button>';
-    }).join('');
+    }).join('') + (state.music.hasMore ? '<button type="button" class="mp-more" onclick="__lq.musicLoadMore()">' + (state.music.loading ? '加载中…' : '加载更多 ↓（第 ' + state.music.page + ' 页）') + '</button>' : '');
   }
   window.__lq.musicNext = function () { if (!state.music.list.length) { toast('还没有歌单，先随机换一批～'); return; } var ni = (state.music.idx + 1) % state.music.list.length; window.__lq.playMusic(ni); };
   window.__lq.musicPrev = function () { if (!state.music.list.length) { toast('还没有歌单，先随机换一批～'); return; } var ni = state.music.idx <= 0 ? state.music.list.length - 1 : state.music.idx - 1; window.__lq.playMusic(ni); };
   window.__lq.musicBallSearch = function () {
     var q = ($('mballQ') && $('mballQ').value.trim()); if (!q) { toast('先输入歌名或歌手'); return; }
     var mq = $('musicQ'); if (mq) mq.value = q;
-    if (state.tab === 'music') { window.__lq.musicSearch(); return; }
-    // 不在电台页：直接搜，结果进歌单
-    api('/api/user/music/search?q=' + encodeURIComponent(q)).then(function (d) {
-      state.music.list = d.items || []; state.music.idx = -1; renderBallList(); updateBallUI();
-      if (state.music.list.length) { toast('搜到 ' + state.music.list.length + ' 首，已加入音乐球歌单'); }
-      else toast('没搜到结果，换个关键词试试～');
-    }).catch(function (e) { toast('搜歌失败：' + (e.message || '网络错误')); });
+    musicFetch(q, 1);
   };
   if ($('musicBall')) {
     $('musicBall').onclick = function () { var p = $('musicPanel'); if (!p) return; p.classList.toggle('hidden'); if (!p.classList.contains('hidden')) updateBallUI(); };
@@ -652,8 +686,9 @@
     $('mballShuffle').onclick = function () {
       var kw = MUSIC_RANDS[Math.floor(Math.random() * MUSIC_RANDS.length)];
       var mq = $('musicQ'); if (mq) mq.value = kw;
-      if (state.tab === 'music') { window.__lq.musicSearch(); return; }
-      api('/api/user/music/search?q=' + encodeURIComponent(kw)).then(function (d) { state.music.list = d.items || []; state.music.idx = -1; renderBallList(); updateBallUI(); toast('随机到「' + kw + '」· ' + state.music.list.length + ' 首'); }).catch(function (e) { toast('换歌单失败：' + (e.message || '网络错误')); });
+      var bq = $('mballQ'); if (bq) bq.value = kw;
+      musicFetch(kw, 1);
+      toast('随机到「' + kw + '」');
     };
     $('mballSearchBtn').onclick = function () { window.__lq.musicBallSearch(); };
   }

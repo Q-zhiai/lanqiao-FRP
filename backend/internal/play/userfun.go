@@ -169,9 +169,9 @@ func qqPostJSON(apiURL, cookie, uin, body string, timeout time.Duration) ([]byte
 	return io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 }
 
-func (s *Server) qqSearch(q, ck, uin string) ([]map[string]any, error) {
+func (s *Server) qqSearch(q, ck, uin string, page, num int) ([]map[string]any, error) {
 	qj, _ := json.Marshal(q)
-	body := fmt.Sprintf(`{"comm":{"ct":24,"cv":0,"format":"json","uin":"%s"},"req_0":{"module":"music.search.SearchCgiService","method":"DoSearchForQQMusicDesktop","param":{"num_per_page":12,"page_num":1,"query":%s,"search_type":0}}}`, uin, string(qj))
+	body := fmt.Sprintf(`{"comm":{"ct":24,"cv":0,"format":"json","uin":"%s"},"req_0":{"module":"music.search.SearchCgiService","method":"DoSearchForQQMusicDesktop","param":{"num_per_page":%d,"page_num":%d,"query":%s,"search_type":0}}}`, uin, num, page, string(qj))
 	b, err := qqPostJSON("https://u.y.qq.com/cgi-bin/musicu.fcg", ck, uin, body, 9*time.Second)
 	if err != nil {
 		return nil, err
@@ -280,12 +280,32 @@ func (s *Server) handleUserMusicSearch(w http.ResponseWriter, r *http.Request, u
 		writeError(w, 400, "请输入歌名 / 歌手")
 		return
 	}
+	page := 1
+	if v := strings.TrimSpace(r.URL.Query().Get("page")); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 && n <= 50 {
+			page = n
+		}
+	}
+	num := 30
+	if v := strings.TrimSpace(r.URL.Query().Get("num")); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n >= 10 && n <= 50 {
+			num = n
+		}
+	} else if v := strings.TrimSpace(r.URL.Query().Get("page_size")); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n >= 10 && n <= 50 {
+			num = n
+		}
+	}
 	ck, uin := s.qqCookie()
 	qqErr := ""
 	if ck != "" {
-		items, err := s.qqSearch(q, ck, uin)
+		items, err := s.qqSearch(q, ck, uin, page, num)
 		if err == nil && len(items) > 0 {
-			writeJSON(w, 200, map[string]any{"items": items, "source": "qq"})
+			writeJSON(w, 200, map[string]any{"items": items, "source": "qq", "page": page, "page_size": num, "has_more": len(items) >= num})
+			return
+		}
+		if err == nil && page > 1 {
+			writeJSON(w, 200, map[string]any{"items": []map[string]any{}, "source": "qq", "page": page, "page_size": num, "has_more": false})
 			return
 		}
 		if err != nil {
@@ -309,7 +329,8 @@ func (s *Server) handleUserMusicSearch(w http.ResponseWriter, r *http.Request, u
 		writeError(w, 502, "音乐搜索返回异常")
 		return
 	}
-	writeJSON(w, 200, map[string]any{"items": toMusicItems(res.Data), "source": "netease"})
+	items := toMusicItems(res.Data)
+	writeJSON(w, 200, map[string]any{"items": items, "source": "netease", "page": 1, "page_size": len(items), "has_more": false})
 }
 
 // handleUserMusicURL：取某首歌的播放地址。QQ 音乐歌曲（id=14 位 songmid）走 QQ vkey（需要 Cookie / 会员）。
