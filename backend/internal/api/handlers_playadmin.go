@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// playAdminProxy 让主面板（frp.fmjj.top）带着现有登录态代理调用联机服务端（lanqiao-play）的 /api/admin/*。
+// playAdminProxy 让主面板带着现有登录态代理调用联机服务端（lanqiao-play）的 /api/admin/*。
 // 浏览器永远拿不到联机管理密码/token：主面板服务端自己向 playd 登录换取 admin token 并缓存。
 type playAdminProxy struct {
 	mu     sync.Mutex

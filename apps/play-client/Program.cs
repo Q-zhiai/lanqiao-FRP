@@ -20,13 +20,13 @@ namespace LanqiaoPlay
     }
 
     /// <summary>
-    /// 服务端地址配置。默认 https://play.fmjj.top（或编译时 DefaultBase）。
+    /// 服务端地址配置。默认 https://play.example.com（或编译时 DefaultBase）。
     /// 优先级：命令行 --server &lt;url&gt; &gt; 环境变量 LQ_PLAY_SERVER &gt; 客户端里「切换服务器」保存的地址(%LOCALAPPDATA%\lanqiao-play-client\server.txt)
     ///        &gt; exe 同目录 server.txt &gt; 内置默认。
     /// </summary>
     public static class ServerConfig
     {
-        public const string DefaultBase = "https://play.fmjj.top";
+        public const string DefaultBase = "https://play.example.com";
         public static string Base = DefaultBase;
         public static string Source = "内置默认";
 

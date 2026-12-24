@@ -19,6 +19,9 @@ var mailChibiJPG []byte
 
 const mailChibiCID = "lq-chibi@lanqiao"
 
+// mailPublicURL 用户中心对外地址（运行时由 playd 的 PLAY_PUBLIC_URL 填充；仓库内只保留占位）。
+var mailPublicURL = "https://play.example.com"
+
 type verifyMail struct {
 	Subject  string
 	Preheader string
@@ -131,7 +134,7 @@ func verifyMailHTML(purpose, code string) string {
       </div>
     </td></tr>
     <tr><td align="center" style="padding:14px 30px 10px 30px;">
-      <a href="https://play.fmjj.top" style="color:#0B7A56;font-weight:700;text-decoration:none;font-size:12px;">🏠 岚桥用户中心</a>
+      <a href="{{PUBLIC_URL}}" style="color:#0B7A56;font-weight:700;text-decoration:none;font-size:12px;">🏠 岚桥用户中心</a>
       <span style="color:#C6D4CE;">&nbsp;·&nbsp;</span>
       <a href="https://github.com/Q-zhiai/lanqiao-FRP" style="color:#0B7A56;font-weight:700;text-decoration:none;font-size:12px;">🐙 GitHub</a>
     </td></tr>
@@ -143,7 +146,7 @@ func verifyMailHTML(purpose, code string) string {
 </td></tr>
 </table>
 </body></html>`
-	return htmlDoc
+	return strings.ReplaceAll(htmlDoc, "{{PUBLIC_URL}}", mailPublicURL)
 }
 
 // wrap76 把 base64 字符串按 76 字符一行折行（RFC 2045 要求，CRLF 结尾）。
@@ -178,7 +181,7 @@ func buildVerifyMIME(c SMTPConfig, to, purpose, code string) []byte {
 	b.WriteString("To: <" + to + ">\r\n")
 	b.WriteString("Subject: " + mime.QEncoding.Encode("utf-8", m.Subject) + "\r\n")
 	b.WriteString("Date: " + time.Now().Format(time.RFC1123Z) + "\r\n")
-	b.WriteString("Message-ID: <" + randHex(14) + "@fmjj.top>\r\n")
+	b.WriteString("Message-ID: <" + randHex(14) + "@lanqiao.local>\r\n")
 	b.WriteString("MIME-Version: 1.0\r\n")
 	b.WriteString("Content-Type: multipart/related; type=\"multipart/alternative\"; boundary=\"" + rel + "\"\r\n")
 	b.WriteString("\r\n--" + rel + "\r\n")

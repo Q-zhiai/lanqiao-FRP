@@ -408,7 +408,7 @@ func (s *Server) handleUserRuleCreate(w http.ResponseWriter, r *http.Request, u 
 		d := strings.ToLower(strings.TrimSpace(req.Domain))
 		root := strings.TrimPrefix(strings.ToLower(s.cfg.FrpRootDomain), ".")
 		if d == "" {
-			writeError(w, 400, "请填写子域名（如 mygame，或完整 mygame.fmjj.top）")
+			writeError(w, 400, "请填写子域名（如 mygame，或完整 mygame.example.com）")
 			return
 		}
 		if !strings.Contains(d, ".") {

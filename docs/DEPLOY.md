@@ -1,217 +1,205 @@
 # 部署指南（DEPLOY）
 
-适用于 Ubuntu 22.04+ / Debian 12+，x86_64，systemd，root 权限。核心组件：
+> 所有示例域名用 `example.com`：`panel.example.com` = 后台管理端，`play.example.com` = 用户端网页 / 联机服务端。
+> 把它们换成你的真实域名，并在 DNS 把 A 记录指向服务器公网 IP（HTTPS 走 TLS-ALPN-01，不依赖 80 端口）。
 
-| 组件 | 位置 | 说明 |
-| --- | --- | --- |
-| `lanqiao.service` | `/opt/lanqiao/bin/lanqiao` | Go 控制面，监听 `0.0.0.0:8088`，托管前端静态文件 |
-| `lanqiao-frps.service` | `/opt/lanqiao/bin/frps` | 官方 frps v0.72.1：`7000`（frpc 接入，强制 TLS）、`0.0.0.0:18080`（vhost HTTP，仅 Caddy 反代）、`127.0.0.1:17500`（Admin API） |
-| `caddy.service` | `/usr/local/bin/caddy` | 可选（域名 HTTPS 模式）：`443` 统一 on-demand TLS；80 空闲时同时接管 301 跳转 |
-| 数据 | `/opt/lanqiao/data/lanqiao.db` | SQLite（WAL），目录 0700，文件 0600，属主 `lanqiao` |
-| 配置 | `/etc/lanqiao/` | `frps.toml`（0640 root:lanqiao）、`lanqiao.env`（0600）、`secrets.env`（0600） |
+先选拓扑：
 
----
-
-## 1. 端口与安全组
-
-云服务器必须在控制台安全组放行入方向（UFW 由 install.sh 在启用时自动放行）：
-
-| 端口 | 协议 | 必需 | 用途 |
-| --- | --- | --- | --- |
-| 8088 | TCP | IP 模式下必需 | 面板直连；启用 HTTPS 后可关 |
-| 7000 | TCP | 是 | frpc 接入（强制 TLS） |
-| 20000-29999 | TCP | 是 | TCP 映射 |
-| 20000-29999 | UDP | 游戏/UDP 映射需要 | UDP 映射 |
-| 80 | TCP | 域名模式建议 | HTTP→HTTPS 跳转（被 nginx 占用时省略） |
-| 443 | TCP | 域名模式必需 | Caddy HTTPS 与 ACME（TLS-ALPN-01） |
-
-**不要**对公网放行 `18080`、`17500`（仅本机使用）；`8088` 走 HTTPS 后建议收紧或关闭。
+| 拓扑 | 适用 | 谁来装 |
+|---|---|---|
+| **A 单机全装** | 一台有公网 IP 的 Ubuntu：管理端 + 主 FRP 节点 + 联机服务端 | `install.sh` → `install-play.sh` |
+| **B 拆分** | 云服务器只做入口（管理端 + frps + Caddy）；`playd` 放在家里/内网服务器（无公网 IP） | `install.sh` → `deploy/play/install-play-behind-frp.sh` + 云上 2 步 |
+| **C 加节点** | 再买一台 1c1g / 2c2g 云服务器当 FRP 节点 | 后台「节点管理」生成命令，新机执行 |
 
 ---
 
-## 2. 安装
+## 0. 服务器与端口
 
-### 2.1 一键安装（GitHub Release）
+| 角色 | 系统 | 最低 | 说明 |
+|---|---|---|---|
+| 云服务器（管理端） | Ubuntu 22.04+ / Debian 12+ amd64 | 1C1G 起 | 需 root；域名 A 记录指向它 |
+| 家里 Ubuntu（playd，可选） | 同上 | 2C4G 更稳 | **不需要公网 IP**，能出网连到 frps 7000 即可 |
+| 节点（可选） | 同上 | 1C1G | 只需公网 IP |
 
-仓库已发布：<https://github.com/Q-zhiai/lanqiao-FRP>，`install.sh` 默认从该仓库 Releases 下载 `lanqiao-linux-amd64.tar.gz`（也可用 `--repo` / `--release-url` / `--release-file` 覆盖）。
+**云服务器安全组 / 防火墙需放行：**
+
+| 端口 | 协议 | 用途 |
+|---|---|---|
+| 22（或你的 SSH 端口） | TCP | 管理 |
+| 80、443 | TCP | Caddy HTTPS（80 仅证书/跳转，国内未备案可只放 443） |
+| 7000 | TCP | frps 控制端口（frpc 连它） |
+| 18080 | TCP | frps HTTP 隧道 vhost 端口（由 Caddy 在本机反代，**不需要对外放行**） |
+| 17500 | TCP | frps 管理 API（**只监听 127.0.0.1**，不对外） |
+| 20000–29999 | TCP + UDP | 用户 TCP/UDP 隧道远程端口 |
+| 8088 | TCP | lanqiao 控制面（**只监听 127.0.0.1**，由 Caddy 反代） |
+
+> 安全组只放行上表「需对外」的：22、443（+80）、7000、20000–29999（TCP+UDP）。18080/17500/8088 不要对公网开。
+
+---
+
+## 1. 后台管理端（云服务器）
 
 ```bash
-# IP 模式
-curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install.sh | sudo bash
-
-# 域名 + HTTPS 模式（先把域名 A 记录指向服务器）
-curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install.sh \
-  | sudo bash -s -- --domain frp.example.com --email you@example.com
+curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install.sh | sudo bash -s -- \
+  --domain panel.example.com --email you@example.com --yes
 ```
 
-`install.sh` 参数：
+- 安装内容：`/opt/lanqiao/bin/lanqiao`（控制面）+ `/opt/lanqiao/bin/frps` + Caddy + systemd `lanqiao` / `lanqiao-frps`；`/opt/lanqiao/web`（后台前端）
+- 配置：`/etc/lanqiao/lanqiao.env`（600）、`/etc/lanqiao/frps.toml`、`/etc/caddy/Caddyfile`
+- 初始管理员账号 `admin`，密码在安装输出里（`/etc/lanqiao/` 下也有记录）；**登录后立刻改密码**
+- 验证：`curl -sS https://panel.example.com/api/health` 返回 `{"ok":true}`
 
-| 参数 | 说明 |
-| --- | --- |
-| `--domain <域名>` | 面板域名；给了就自动安装/配置 Caddy HTTPS |
-| `--tunnel-domain <域名>` | 平台子域后缀，默认等于 `--domain`；映射子域为 `*.<tunnel-domain>` |
-| `--email <邮箱>` | Let's Encrypt 邮箱，默认 `admin@<domain>` |
-| `--public-host <IP/主机名>` | 公网地址；默认自动探测：已有配置 → 阿里云元数据 `eipv4`（弹性公网 IP）→ 外网回显 → 网卡地址。只探到私网 IP（EIP/NAT 典型情况）时会提示输入或报错，不会误用内网 IP |
-| `--version <vX.Y.Z>` / `--release-url <URL>` / `--release-file <本地包或目录>` | 指定发布包来源 |
-| `--no-https` | 强制 IP 模式（不配域名/HTTPS） |
-| `--no-ufw` | 不改 UFW |
-| `--take-over-7000` | 允许停用并禁用占用 7000 的旧 systemd frps 单元（旧 FRP-Panel 场景） |
-| `--dry-run` / `--yes` | 只看计划 / 不交互 |
+常用参数（完整见 `install.sh --help`）：`--domain` 面板域名、`--tunnel-domain` 隧道根域名（默认同 `--domain` 的根域）、`--email` ACME 邮箱、`--public-host` 公网 IP、`--release-file` 离线发布包、`--no-https` 纯 IP 模式、`--dry-run`。
 
-脚本做的事：下载并解压发布包 → 调 `deploy/install.sh` →（有域名时）调 `deploy/setup-https.sh` → 打印访问地址与下一步。
-
-### 2.2 手动安装（发布包目录）
+### 不想一键？本地发布包 / 手动
 
 ```bash
-tar -xzf lanqiao-linux-amd64.tar.gz
-cd lanqiao-<ver>-linux-amd64
-sudo bash deploy/install.sh --dir "$PWD" --public-host <公网IP> --yes
-# 可选：域名 HTTPS
-sudo bash /opt/lanqiao/deploy/setup-https.sh --email you@example.com \
-     --panel-domain frp.example.com --tunnel-domain example.com --force
+# 先在开发机：bash scripts/build.sh --version vX.Y.Z  → dist/lanqiao-linux-amd64.tar.gz
+sudo bash install.sh --domain panel.example.com --email you@example.com --release-file /path/lanqiao-linux-amd64.tar.gz
 ```
-
-`deploy/install.sh` 流程：preflight（系统/端口/旧 frp 快照）→ 备份已有 `/opt/lanqiao`、`/etc/lanqiao` 到
-`/opt/lanqiao-backups/<ts>/`（含 `rollback.env`）→ 创建 `lanqiao` 系统用户 → 安装二进制/前端/部署脚本 →
-生成密钥（`secrets.env`，已存在则保留）→ 渲染 `frps.toml` + `lanqiao.env` → 安装 systemd 单元并启动 →
-健康检查。可重复执行（幂等，不重置密码与密钥）。
-
-### 2.3 域名与自动 HTTPS 的前置
-
-1. DNS（Cloudflare 请用「灰云 / 仅 DNS」）：
-
-   | 记录 | 类型 | 值 |
-   | --- | --- | --- |
-   | `frp.example.com` | A | 服务器公网 IP |
-   | `*.frp.example.com` | A | 服务器公网 IP |
-   | 其它自定义根域名 `*.example.org` | A | 服务器公网 IP（如需该根域名下映射） |
-
-2. 安全组/防火墙放行 443（及 80）。
-3. 执行 `setup-https.sh`（或一键安装带 `--domain`）。
-
-`setup-https.sh` 会：检查 DNS/80/443 → 安装 Caddy（apt 官方源 → 发行版源 → GitHub 二进制兜底）→ 渲染
-`/etc/caddy/Caddyfile`（单一 `:443` 站点 + on-demand TLS + `/api/tls/ask` 白名单；80 空闲时追加 `:80` 301）→
-写回 `LQ_PANEL_URL` / `LQ_DOMAIN` / `LQ_DOMAIN_READY` 到 env 与 SQLite settings → 更新 frps 的 `subDomainHost` →
-重启控制面 → 自检 `https://<面板域名>/api/health`。
-
-> 证书为按需签发（TLS-ALPN-01）：面板域名和已启用的 HTTP 映射域名首次访问时由 Caddy 申请 Let's Encrypt 证书，
-> 其它域名被 `/api/tls/ask` 拒绝。续期由 Caddy 自动完成。
+底层：解包 → `deploy/install.sh`（写配置、systemd、ufw、健康检查）；升级 `deploy/upgrade.sh`、回退 `deploy/rollback.sh`、卸载 `deploy/uninstall.sh`。
 
 ---
 
-## 3. 安装后的目录与文件
-
-```
-/opt/lanqiao/
-├─ bin/        lanqiao, frps, frpc-lanqiao
-├─ web/        前端构建产物
-├─ deploy/     部署/回退/升级脚本与模板（install/rollback/upgrade/uninstall/setup-https…）
-└─ data/       lanqiao.db（0700，属主 lanqiao）
-/etc/lanqiao/
-├─ lanqiao.env    控制面环境变量（0600 root）
-├─ secrets.env    FRPS_TOKEN / FRPS_ADMIN_USER / FRPS_ADMIN_PASSWORD（0600）
-└─ frps.toml      frps 配置（0640 root:lanqiao）
-/opt/lanqiao-backups/<ts>/   每次安装/升级前的备份与 rollback.env
-```
-
-常用环境变量（见 `backend/README.md` 完整表）：`LQ_ADDR`、`LQ_DATA_DIR`、`LQ_WEB_DIR`、`LQ_PUBLIC_HOST`、
-`LQ_PANEL_URL`、`LQ_DOMAIN`、`LQ_DOMAIN_READY`、`LQ_FRPS_API_URL/USER/PASSWORD`、`LQ_FRPS_TOKEN`、`LQ_ADMIN_PASSWORD`（仅首次建库生效）。
-
----
-
-## 4. 接入客户端（frpc）
-
-面板 → 隧道 → 选主隧道 → **接入命令**：
+## 2. 联机服务端 playd —— 方式 A：同机或有公网 IP 的独立服务器
 
 ```bash
-curl -fsSL "https://frp.example.com/api/agent/install.sh?id=<tunnelID>&key=<agent_key>" | sudo bash -s --
+curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install-play.sh | sudo bash -s -- \
+  --domain play.example.com --email you@example.com --yes
 ```
 
-客户端脚本：检测 root/curl/tar/systemd → 下载官方 frpc（默认从 GitHub；可用 `--frpc-url` 指定镜像）→ 安装到
-`/usr/local/bin/frpc-lanqiao` → 写 `/etc/lanqiao-client/frpc.toml` → 注册 `lanqiao-frpc.service` → 另装同步脚本/timer，
-每 20 秒拉 `/api/agent/config`，哈希变化则原子替换配置并 `systemctl restart lanqiao-frpc`。
-
-- 旧版 frpc 或手动 `frpc -c` 启动的进程不会自动同步，需要重启或重新用接入命令安装。
-- 接入 key 可随时在面板轮换（旧 key 立即失效）。
-- 客户端必须使用与 frps 兼容的 frp 版本（仓库打包 v0.72.1），并且传输层 TLS 已强制开启。
+- 装 `playd` 到 `/opt/lanqiao-play/`（数据 `/opt/lanqiao-play/data/play.db` + `updates/`），systemd `lanqiao-play`
+- Caddy 增加 `play.example.com → 127.0.0.1:18090` 站点并自动签证书
+- 与面板同机时自动把 `LQ_PLAY_ADMIN_URL` 指到本机 18090（面板「联机管理」可用）
+- 初始联机管理密码在安装输出 / `/etc/lanqiao-play/play.env` 的 `PLAY_ADMIN_PASSWORD`
 
 ---
 
-## 5. 升级 / 回退 / 卸载
+## 3. 联机服务端 playd —— 方式 B：家里服务器（无公网 IP）反穿
+
+思路：家里 `playd` 只监听 `127.0.0.1:18090`；家里 `frpc` 主动连云上的 frps（7000），把 `play.example.com` 收到 18080 的请求转给家里 18090；云上 Caddy 把 `play.example.com` 反代到 `127.0.0.1:18080`。
+
+### ① 家里 Ubuntu 上运行
 
 ```bash
-# 升级（安装新发布包；保留配置与数据；失败可回滚）
-sudo bash deploy/upgrade.sh --dir <新版本发布目录>       # 或重新执行 install.sh
-
-# 回退：停用岚桥并恢复被接管的旧 frp 服务（数据保留）
-sudo bash /opt/lanqiao/deploy/rollback.sh --dry-run
-sudo bash /opt/lanqiao/deploy/rollback.sh
-# 回到上一次安装前的岚桥版本
-sudo bash /opt/lanqiao/deploy/rollback.sh --backup /opt/lanqiao-backups/<ts> --restore-previous
-
-# 卸载（默认 dry-run；--purge 才删除，先确认）
-sudo bash /opt/lanqiao/deploy/uninstall.sh
-sudo bash /opt/lanqiao/deploy/uninstall.sh --purge
+curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/deploy/play/install-play-behind-frp.sh | sudo bash -s -- \
+  --domain play.example.com \
+  --panel https://panel.example.com \
+  --token '<云上 /etc/lanqiao/lanqiao.env 里的 LQ_FRPS_TOKEN>' \
+  --admin-password '<联机管理密码>'
 ```
 
-> `install.sh` 在接管 7000 时会把被停止的旧 systemd 单元记入 `rollback.env`；非 systemd 进程不会自动处理。
+脚本会：下载并安装 `playd` → 写 `/etc/lanqiao-play/play.env` → 起 `lanqiao-play` → 下载 `frpc` → 写 `/etc/lanqiao-client/frpc-play.toml`（subdomain=play）→ 起 `lanqiao-frpc-play` → 健康检查。可选参数：`--frps-host`（默认取 `--panel` 的主机名）、`--frps-port 7000`、`--playd-file`（离线二进制）、`--release-url`（自定义发布包地址）。
+
+### ② 云服务器上做 2 步
+
+编辑 `/etc/caddy/Caddyfile`，把 `play.example.com` 的站点块改成指向 frps vhost：
+
+```caddyfile
+play.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:18080 {
+		flush_interval -1
+		transport http {
+			read_timeout 0
+			write_timeout 0
+			dial_timeout 5s
+		}
+	}
+}
+```
+
+```bash
+caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
+# 让后台「联机管理」经公网地址调到家里的 playd
+sed -i 's|^LQ_PLAY_ADMIN_URL=.*|LQ_PLAY_ADMIN_URL=https://play.example.com|' /etc/lanqiao/lanqiao.env
+systemctl restart lanqiao
+```
+
+> 若面板装的时候用的是 `install.sh` 模板，`play.example.com` 块原本是 `reverse_proxy 127.0.0.1:18090`，把这一行替换为上面 9 行即可。
+> 用户「流量检测」要用 frps 管理 API：可在家里 `play.env` 把 `PLAY_FRP_ADMIN_URL` 指向云上可达的地址（如经 Caddy 暴露的受限路径），否则用户端显示「流量检测暂未接入」，不影响其他功能。
+
+### ③ 验证
+
+```bash
+curl -sS https://play.example.com/api/health      # {"ok":true,"service":"lanqiao-play",...}
+curl -sSC https://play.example.com/api/health | head -c 100
+```
+家里：`systemctl is-active lanqiao-play lanqiao-frpc-play`、`ss -ltnp | grep 18090`（应是 127.0.0.1）。
 
 ---
 
-## 6. 故障排查
+## 4. FRP 节点（可选，横向扩展）
+
+1. 后台 → 节点管理 → 添加节点：填公网 IP（节点域名选填）、端口默认 7000 / 18080 / 17500 / 18091 / 20000–29999
+2. 复制生成的 `curl -fsSL 'https://panel.example.com/api/node/install.sh?token=…' | sudo bash`，SSH 到新机 root 执行
+3. 脚本自动：装 frps 0.72.1 → 写 `/etc/lanqiao-node/frps.toml` → systemd `lanqiao-frps-node` → ufw 放行 → 回调面板登记
+4. 去云厂商控制台给新机安全组放行：`TCP 7000 / 18080 / 20000-29999`、`UDP 20000-29999`
+5. 后台每 4 秒自动探测，通了自动「在线」；节点列表会显示最后探测时间
+
+> 节点接入脚本模板在 `backend/internal/api/node_install.sh.tmpl`（后台渲染后下发）。
+> ⚠ 当前边界：用户隧道仍固定走主节点，多节点自动分配 / 故障切换尚未接入。详见 [MANUAL-NODE.md](MANUAL-NODE.md)。
+
+---
+
+## 5. 环境变量速查（写在各 `.env`，权限 600）
+
+**`/etc/lanqiao/lanqiao.env`（后台管理端）**
+
+| 变量 | 说明 |
+|---|---|
+| `LQ_ADDR` | 监听地址，默认 `127.0.0.1:8088` |
+| `LQ_DATA_DIR` | 数据目录（`lanqiao.db`） |
+| `LQ_FRPS_API_URL` / `LQ_FRPS_API_USER` / `LQ_FRPS_API_PASSWORD` | 本机 frps 管理 API |
+| `LQ_FRPS_TOKEN` | frps 认证 token（下发 frpc 配置、节点脚本里用） |
+| `LQ_FRPS_SERVER_PORT` | 默认 7000 |
+| `LQ_DOMAIN` / `LQ_PUBLIC_HOST` / `LQ_PANEL_URL` | 根域 / 公网 IP / 面板 URL |
+| `LQ_PLAY_ADMIN_URL` | 联机管理代理到的 playd 地址（同机 `http://127.0.0.1:18090`；拆分时为 `https://play.example.com`） |
+| `LQ_PLAY_ADMIN_PASSWORD` | 联机管理密码（与 playd 的 `PLAY_ADMIN_PASSWORD` 一致） |
+
+**`/etc/lanqiao-play/play.env`（playd）**
+
+| 变量 | 说明 |
+|---|---|
+| `PLAY_ADDR` | 默认 `127.0.0.1:18090` |
+| `PLAY_DATA_DIR` | 默认 `/opt/lanqiao-play/data` |
+| `PLAY_PUBLIC_URL` | 用户端对外地址，如 `https://play.example.com` |
+| `PLAY_ADMIN_PASSWORD` / `PLAY_ADMIN_PATH` | 联机管理密码 / 独立管理页隐藏路径（可空） |
+| `PLAY_PANEL_URL` | 后台面板地址 |
+| `PLAY_INVITE_CODE` | 非空则注册需邀请码 |
+| `PLAY_FRP_TOKEN` / `PLAY_FRP_SERVER_ADDR` / `PLAY_FRP_SERVER_PORT` / `PLAY_FRP_ROOT_DOMAIN` / `PLAY_FRP_NODE_NAME` | 生成用户 frpc 配置用 |
+| `PLAY_FRP_ADMIN_URL` / `PLAY_FRP_ADMIN_USER` / `PLAY_FRP_ADMIN_PASS` | 流量检测（frps 管理 API） |
+| `PLAY_PANEL_INTERNAL_URL` | 面板内网/公网地址（校验域名占用） |
+| `PLAY_SMTP_HOST/PORT/USER/PASS/FROM/MODE` | 邮件验证码（QQ 邮箱示例：`smtp.qq.com:465`、`MODE=ssl`，`PASS` 为授权码） |
+
+---
+
+## 6. 升级 / 回退 / 卸载
+
+- **后台管理端**：重新执行 `install.sh`（或 `deploy/upgrade.sh --release <tar.gz>`）→ 保留 `/etc/lanqiao` 与数据；回退 `deploy/rollback.sh`；卸载 `deploy/uninstall.sh`（默认 dry-run，`--purge` 才删数据）
+- **playd**：`deploy/play/` 或手动替换 `/opt/lanqiao-play/bin/playd` 后 `systemctl restart lanqiao-play`；升级前备份 `/opt/lanqiao-play/data/play.db`
+- **节点**：删掉节点记录即可（或新机重跑命令）；卸载节点机 `systemctl disable --now lanqiao-frps-node && rm -rf /etc/lanqiao-node /usr/local/bin/frps`
+
+---
+
+## 7. 常见问题（速查）
 
 | 现象 | 排查 |
-| --- | --- |
-| 8088/443 公网不通、本机 `curl 127.0.0.1:8088/api/health` 正常 | 云安全组 / 云防火墙未放行；`ss -lntp` 确认监听地址 |
-| 面板启动失败 | `journalctl -u lanqiao -n 80 --no-pager`；`/opt/lanqiao/data` 权限（属主 `lanqiao`）；`.env` 写法 |
-| frps 起不来 | `journalctl -u lanqiao-frps -n 80`；`/opt/lanqiao/bin/frps verify -c /etc/lanqiao/frps.toml`；7000/17500/18080 是否被占 |
-| frpc 连不上 7000 | 安全组放行 TCP 7000；frps 运行中；frpc 与 frps 版本兼容；必须启用 TLS（`transport.tls.enable = true`，frps `transport.tls.force = true`） |
-| 在线但没有流量/连不通 | 检查映射本地 IP:端口、目标机防火墙、`remotePort` 是否在 20000-29999、安全组是否放行对应协议 |
-| UDP 映射不通 | 安全组需单独放行 UDP 20000-29999（TCP 规则不覆盖 UDP） |
-| HTTP 域名 404 / Caddy 日志 EOF | 目标后端是 HTTPS-only（如宝塔「面板SSL」）→ 关掉 SSL 用 HTTP 端口，或改为 TCP 映射 |
-| HTTPS 证书签不出 | 域名解析是否为本机（灰云）；80/443 是否放行；`journalctl -u caddy -f`；面板域名是否被白名单放行 |
-| 改完映射没生效 | 客户端是否为 `lanqiao-frpc` 自动同步服务；手工 frpc 需重启；面板看「配置哈希 / 是否同步」 |
-| 更新后页面还是旧的 | 浏览器硬刷新（Ctrl+F5）；服务器返回 `index.html` 带 `no-cache`、assets 带哈希长缓存 |
-
-没有 bash 环境检查脚本语法时可在服务器上：`bash -n /opt/lanqiao/deploy/*.sh`。
+|---|---|
+| 面板打不开 / 502 | `systemctl status lanqiao caddy`；`journalctl -u lanqiao -n 30`；`caddy validate --config /etc/caddy/Caddyfile` |
+| HTTPS 证书签不出 | 域名 A 记录未指向服务器；443 被占或未放行；Cloudflare 开了代理（需 DNS only / 灰云） |
+| `playd` 健康检查 200 但外网打不开 | 云上 Caddy 的 play 区块 upstream 是 `127.0.0.1:18080` 还是 18090？家里 `lanqiao-frpc-play` 是否 active？frpc 日志 `start proxy success`？ |
+| frpc 报 `custom domain ... should not belong to subdomain host` | frps 配了 `subDomainHost`：frpc 要用 `subdomain = "<前缀>"` 而不是 `customDomains` |
+| 节点一直「待放行」 | 云厂商安全组没放行 7000/18080/端口段；看节点卡片里「探测：…」的报错（connection refused=系统防火墙/服务没起，timeout=安全组） |
+| 验证码邮件收不到 | `/etc/lanqiao-play/play.env` 的 SMTP 是否填对（QQ 邮箱要用授权码不是登录密码）；`journalctl -u lanqiao-play -n 20` 看 `send ... err` |
+| 静态资源 / 字体加载很慢 | 反穿模式下所有资源都走家里上行带宽；可把大资源（字体等）放云上 Caddy 直出或压缩字体 |
 
 ---
 
-## 7. 安全基线
+## 8. 卸载
 
-- 修改初始管理员密码；不要复用 SSH root 密码。
-- 安全组对 8088/443 限制来源；启用 HTTPS 后可关闭 8088 公网访问。
-- `/etc/lanqiao`、`/opt/lanqiao/data` 权限不要放宽；不要把密钥/数据库提交进 Git。
-- 保持 frps / frpc 版本一致并关注官方安全公告。
-- 定期备份 SQLite：`sqlite3 /opt/lanqiao/data/lanqiao.db ".backup '/root/backup-$(date +%F).db'"`。
-
----
-
-## 8. 迁移到新服务器（一键迁移）
-
-适用：旧服务器到期 / 换机。要求新机同为 Ubuntu 22.04+ / Debian 12、amd64，且 DNS 域名（`example.com`）托管在 Cloudflare（自动切 DNS 需要 API Token）。
-
-### 旧机导出
-面板 → **设置 → 迁移与备份 → 下载迁移包**（`GET /api/migration/export`，需登录；`manifest.json` + `lanqiao.db` 一致性快照 + `secrets.env` + 域名入口信息）。低峰导出；导出之后的写入不会进包。
-
-### 新机导入
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install.sh -o install.sh
-sudo bash install.sh --bundle ./lanqiao-migrate-YYYYMMDD-HHMMSS.tar.gz --cf-token <Cloudflare API Token>
+# 后台管理端（保留数据）：sudo bash /opt/lanqiao/deploy/uninstall.sh
+# 彻底删除（含 /opt/lanqiao/data、/etc/lanqiao）：sudo bash /opt/lanqiao/deploy/uninstall.sh --purge
+# 联机服务端：systemctl disable --now lanqiao-play && rm -rf /opt/lanqiao-play /etc/lanqiao-play /etc/systemd/system/lanqiao-play.service
 ```
-等价手动：先 `bash install.sh` 装同版本 → `sudo bash /opt/lanqiao/deploy/migrate-import.sh --bundle <包> --cf-token <token>`。
-
-`migrate-import.sh` 做的事：备份新机 → 恢复 DB + `secrets.env` → 改 `lanqiao.env` 的 `LQ_PUBLIC_HOST / LQ_PANEL_URL / LQ_DOMAIN / LQ_DOMAIN_READY` 与 DB 的 `public_host` → 重跑 `deploy/install.sh` 重新渲染 `frps.toml` → `setup-https.sh` 按旧域名签证书 →（有 token 时）`migrate-dns.sh` 把旧 IP 的 A 记录全量改到新 IP → 验证 HTTPS。证书在新机按需重新签发，不需要搬 Caddy 数据。
-
-`--cf-token` 对应 Cloudflare API Token 权限：`Zone:Read` + `DNS:Edit`（范围限 `example.com`）。旧 IP 取自切换前 `getent ahostsv4 <面板域名>`；新 IP 自动探测（阿里云元数据 eipv4 → 外网回显），也可 `--new-ip`。可先只跑：
-```bash
-sudo bash /opt/lanqiao/deploy/migrate-dns.sh --token <T> --zone example.com --old-ip <旧IP> --dry-run
-```
-
-### 客户端
-接入地址为域名（`public_host=frp.example.com`）且 frpc 为自动同步版（`lanqiao-frpc.service` + `lanqiao-frpc-sync.timer`，20s）时：DNS 生效后自动拉取新配置并连上新机，不用动任何客户端。写死 IP 的旧客户端需改 `serverAddr`。
-
-### 验证与回退
-- 新机：`https://frp.example.com` 登录 → 隧道 / 映射 / 流量 / 审计记录都在；`systemctl status lanqiao lanqiao-frps caddy`。
-- 旧机保持不动，确认新机正常后再释放。
-- 新机迁移前数据在 `/opt/lanqiao-backups/pre-migrate-<时间>/`。

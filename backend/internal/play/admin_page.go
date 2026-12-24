@@ -57,7 +57,7 @@ const adminPage = `<!doctype html>
   <header>
     <h1>岚桥联机 <small>LANQIAO PLAY · 管理端</small></h1>
     <div class="row" id="topbar" style="display:none">
-      <a class="muted" href="https://frp.fmjj.top" target="_blank" rel="noreferrer">返回岚桥面板</a>
+      <a class="muted" href="/" target="_blank" rel="noreferrer">返回岚桥用户中心</a>
       <button id="refreshBtn" type="button">刷新</button>
       <button id="logoutBtn" type="button">退出登录</button>
     </div>

@@ -2,107 +2,68 @@
 
 ## 1. 服务与端口
 
-```bash
-systemctl status lanqiao lanqiao-frps caddy --no-pager
-systemctl restart lanqiao-frps lanqiao caddy      # 重启顺序：数据面 → 控制面 → TLS
-journalctl -u lanqiao -f                           # 控制面日志
-journalctl -u lanqiao-frps -f                      # frps 日志（登录/代理注册/转发错误）
-journalctl -u caddy -f                             # 证书签发 / 续期 / 握手
-```
+| systemd 服务 | 进程 | 监听 | 配置文件 |
+|---|---|---|---|
+| `lanqiao` | `/opt/lanqiao/bin/lanqiao` | `127.0.0.1:8088`（Caddy 反代） | `/etc/lanqiao/lanqiao.env` |
+| `lanqiao-frps` | `/opt/lanqiao/bin/frps` | `0.0.0.0:7000`、`0.0.0.0:18080`、`127.0.0.1:17500`、`20000–29999` | `/etc/lanqiao/frps.toml` |
+| `caddy` | `caddy` | `0.0.0.0:443`（可选 80） | `/etc/caddy/Caddyfile` |
+| `lanqiao-play` | `/opt/lanqiao-play/bin/playd` | `127.0.0.1:18090` | `/etc/lanqiao-play/play.env` |
+| `lanqiao-frpc`（家里/反穿） | `/usr/local/bin/frpc` 或 `frpc-lanqiao` | 出站 → 云 frps:7000 | `/etc/lanqiao-client/frpc*.toml` |
+| `lanqiao-frps-node`（节点机） | `/usr/local/bin/frps` | 7000 / 18080 / 127.0.0.1:17500 / 端口段 | `/etc/lanqiao-node/frps.toml` |
 
-| 服务 | 监听 | 备注 |
-| --- | --- | --- |
-| `lanqiao` | `0.0.0.0:8088` | 控制面 + 静态前端 |
-| `lanqiao-frps` | `0.0.0.0:7000`、`0.0.0.0:18080`、`127.0.0.1:17500` | 数据面 |
-| `caddy` | `0.0.0.0:443`（80 空闲时另有 80） | 域名模式 |
+常用命令：`systemctl status|restart|reload <服务>`；`journalctl -u <服务> -n 50 --no-pager`；`caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy`。
 
-## 2. 配置与密钥
+## 2. 配置与密钥（都不入库、不入文档）
 
-- `/etc/lanqiao/lanqiao.env`：控制面环境变量（0600 root）。改完 `systemctl restart lanqiao`。
-- `/etc/lanqiao/secrets.env`：`FRPS_TOKEN`、`FRPS_ADMIN_USER`、`FRPS_ADMIN_PASSWORD`（0600 root）。
-- `/etc/lanqiao/frps.toml`：frps 配置（0640 root:lanqiao），由模板渲染；改完 `frps verify` + `systemctl restart lanqiao-frps`。
-- `/etc/caddy/Caddyfile`：Caddy 配置（由 `setup-https.sh` 渲染）；`caddy validate --config /etc/caddy/Caddyfile` → `systemctl reload caddy`。
-- 数据库：`/opt/lanqiao/data/lanqiao.db`（SQLite WAL）。**settings 表里的值优先于环境变量**：改域名/公开地址优先走面板「设置」，或同时改 env 与 settings。
+| 文件 | 内容 |
+|---|---|
+| `/etc/lanqiao/lanqiao.env`（600） | `LQ_FRPS_TOKEN`、`LQ_FRPS_API_USER/PASSWORD`、`LQ_PLAY_ADMIN_URL/PASSWORD`、面板域名/公网 IP 等 |
+| `/etc/lanqiao/frps.toml` | frps 的 token / 端口 / allowPorts |
+| `/etc/lanqiao-play/play.env`（600） | playd 全部配置 + SMTP 密码 + `PLAY_FRP_TOKEN` |
+| `/etc/lanqiao-client/frpc*.toml`（600） | 反穿的 frpc token 与 proxy 定义 |
+| `/opt/lanqiao/data/lanqiao.db` | 管理端 SQLite（隧道 / 规则 / 设置 / 节点 `frp_nodes`） |
+| `/opt/lanqiao-play/data/play.db` | 用户端 SQLite（users / sessions / rooms / usage / updates / auth_codes …） |
 
-重启 `lanqiao` 后内存会话失效，需要重新登录。
+> 备份、日志里都可能带出这些内容，**不要把备份或日志提交到 Git 仓库 / 贴到公开群**。
 
 ## 3. 备份与恢复
 
 ```bash
-# 在线一致性备份（推荐）
-sqlite3 /opt/lanqiao/data/lanqiao.db ".backup '/opt/lanqiao-backups/lanqiao-$(date +%F).db'"
-
-# 恢复
-systemctl stop lanqiao
-cp /opt/lanqiao-backups/lanqiao-YYYY-MM-DD.db /opt/lanqiao/data/lanqiao.db
-chown lanqiao:lanqiao /opt/lanqiao/data/lanqiao.db*
-rm -f /opt/lanqiao/data/lanqiao.db-wal /opt/lanqiao/data/lanqiao.db-shm
-systemctl start lanqiao
+# 管理端在线一致性备份（SQLite 在线备份 API，不用停服务）
+sqlite3 /opt/lanqiao/data/lanqiao.db ".backup '/root/backup-lanqiao-$(date +%F).db'"
+# 用户端（playd）备份数据库 + 更新包
+sqlite3 /opt/lanqiao-play/data/play.db ".backup '/root/backup-play-$(date +%F).db'"
+tar czf /root/backup-play-updates-$(date +%F).tgz -C /opt/lanqiao-play/data updates
 ```
+恢复：停服务 → 把备份 db 放回原路径（属主 `lanqiao:lanqiao`，play 数据目录 700）→ 启动。
+配置文件（`/etc/lanqiao*`）随备份一起打包：`tar czf /root/backup-etc-$(date +%F).tgz /etc/lanqiao /etc/lanqiao-play /etc/lanqiao-client /etc/caddy/Caddyfile`。
 
-安装/升级前会自动打包 `/opt/lanqiao`、`/etc/lanqiao` 到 `/opt/lanqiao-backups/<时间戳>/`。
-保留策略（建议）：样本 90 天、审计与事件各保留最近 2000 条（可在 `backend/internal/store` 调整）。
+## 4. 管理员密码 / 忘记密码
 
-## 4. 管理员密码
-
-```bash
-# 重置（v1.1.0+；用 stdin 传密码，避免进入历史/ps）
-systemctl stop lanqiao
-printf '%s' '新密码' | runuser -u lanqiao -- /opt/lanqiao/bin/lanqiao \
-    -data-dir /opt/lanqiao/data -reset-password
-systemctl start lanqiao
-# 同步 env 文件中的记录（可选）
-sed -i 's|^LQ_ADMIN_PASSWORD=.*|LQ_ADMIN_PASSWORD=新密码|' /etc/lanqiao/lanqiao.env
-```
-
-- 密码长度限制 8–128；重置会写一条 `reset_password` 审计。
-- 必须以 `lanqiao` 用户运行重置，避免数据库文件属主变成 root。
-- 登录失败 5 次锁 60 秒（逐次退避）；重启控制面可清空限流状态。
+- 后台管理端密码：登录后台 → 设置 → 修改密码。
+- 忘了：在服务器上调用 lanqiao 的密码重置命令（`install.sh` 安装时写的管理 CLI，或 `grep -R "LQ_ADMIN_PASSWORD" /etc/lanqiao /opt/lanqiao/deploy` 看安装脚本提示），改完 `systemctl restart lanqiao`。
+- 联机管理密码：改 `play.env` 的 `PLAY_ADMIN_PASSWORD` 与 `lanqiao.env` 的 `LQ_PLAY_ADMIN_PASSWORD` 为同一值后 `systemctl restart lanqiao-play lanqiao`。
+- 老用户忘记网页密码：用户端网页登录卡片「忘记密码？」自助用邮箱验证码重置。
 
 ## 5. 域名 / HTTPS 变更
 
-- 启用：`bash /opt/lanqiao/deploy/setup-https.sh --email you@example.com --panel-domain frp.example.com --tunnel-domain example.com --force`。
-- 它在 80 被占用时自动退化为 443-only；并在 DB settings 里把 `panel_url`、`domain`、`domain_ready` 写好。
-- 平台子域后缀 = `LQ_DOMAIN`（settings.domain）= frps 的 `subDomainHost`。换域名时三处要一致（可用 setup-https）。
-- 根域名列表（映射下拉用）在「设置 → 可选根域名」维护，存 `settings.root_domains`（JSON 数组，默认 `[domain]`）。
-- 新域名需要 DNS A 记录指向本机；Caddy 首次访问按需签发证书；续期自动。
+- 新域名：DNS A 记录指向服务器公网 IP（Cloudflare 需「灰云」直达，否则 TLS-ALPN 校验失败）→ 安全组放行 443 → Caddy 按需签证书
+- Caddyfile 改完必须 `caddy validate` 再 `systemctl reload caddy`
+- 用户 HTTP 映射的域名：由 lanqiao 的 `/api/tls/ask` 白名单决定（本机隧道规则 + playd 的 `/api/internal/tls-ask`）
 
-## 6. 观测与告警（无外部依赖）
+## 6. 升级 / 回退 / 卸载
 
-- 面板「总览」每 10 秒刷新：在线隧道/映射、连接数、今日流量、24h/7d/30d 曲线、主机 CPU/内存/磁盘、最近动态。
-- 状态判定：控制面每 5 秒轮询 frps Admin API；超过 10 秒未成功 → 显示「数据延迟」（unknown）而不是误报离线。
-- 流量统计：每 5 秒采集一次规则级 `todayTrafficIn/Out` 增量，写入 SQLite 小时桶；frps 重启/跨天时计数回退按当前值处理。
-- 事件：节点/映射上下线写入 `events`；管理员操作写 `audit`。
+- 管理端：`install.sh`（同版本或新版本）→ 保留配置数据；`deploy/upgrade.sh` / `deploy/rollback.sh` / `deploy/uninstall.sh`（默认 dry-run，`--purge` 才删数据）
+- playd：替换 `/opt/lanqiao-play/bin/playd`（保留一份 `.bak.时间戳`）→ `systemctl restart lanqiao-play` → `curl http://127.0.0.1:18090/api/health`
+- 计划任务：建议每天 `sqlite3 .backup` + 每周把备份拉到别处
 
-主机指标：`/proc/loadavg`、`/proc/meminfo`、`/proc/stat`、`statfs`；Windows 开发环境降级为 0。
+## 7. 观测与排查
 
-## 7. 资源
+- 健康：`GET https://panel.example.com/api/health`、`GET https://play.example.com/api/health`（含 `uptime_sec` / `started_at`）
+- 页面运行时间来自 playd `/api/health`；重启 playd 会重置
+- 常见 502：`journalctl -u lanqiao -n 30`；`journalctl -u caddy -n 30`；`journalctl -u lanqiao-play -n 30`；`journalctl -u lanqiao-frpc-play -n 30`
+- 机器资源：`lanqiao` / `frps` 各 10–30MB 内存；`playd` 约 20–60MB；主要开销是带宽（反穿模式所有网页/联机流量过家里上行）
 
-| 进程 | 常驻 RSS（实测 2C2G） | systemd 限额 |
-| --- | --- | --- |
-| `lanqiao` | ~10–20 MB | MemoryMax 160M，CPUQuota 100% |
-| `frps` | ~20 MB | MemoryMax 120M，CPUQuota 120% |
-| `caddy` | ~47–70 MB | — |
+## 8. 日志轮转
 
-均以 `lanqiao` 低权限用户运行（控制面/frps），开启 `NoNewPrivileges`、`ProtectSystem=strict` 等加固。
-`LimitNOFILE=65536`；`log` 输出到 journald。用 `journalctl --vacuum-size=100M` 控制日志体积。
-
-## 8. 常见事件与处理
-
-| 事件 | 处理 |
-| --- | --- |
-| frps 被升级/重装覆盖 `subDomainHost` | `install.sh` 会沿用已有 `LQ_DOMAIN`；确认 `/etc/lanqiao/frps.toml` 的 `subDomainHost` 与 settings.domain 一致 |
-| 证书到期/续期失败 | `journalctl -u caddy \| grep -i error`；确认 443 可达、DNS 仍指向本机；`systemctl restart caddy` |
-| 修改 `LQ_ADDR` 为 127.0.0.1 | 面板只能通过 Caddy 访问；必要时改回 `0.0.0.0:8088` |
-| 新增端口冲突 7000/17500/18080/8088 | `ss -lntp \| grep :端口`；`deploy/install.sh` 会拒绝并提示 |
-| 想迁移服务器 | 备份 DB + `/etc/lanqiao` + `/opt/lanqiao/bin`、`web`；新机上 `install.sh` 后替换 data 并重启 |
-
-## 9. 日志与审计
-
-- `/api/activity` 返回审计（类别 `tunnel|node|gateway|auth|system`，按时间倒序）。
-- 事件在 `events` 表；样本在 `samples` 表（小时桶，按规则 ID）。
-- 前端「动态」页支持分类筛选、搜索、自动刷新（15 秒）。
-
-## 10. 回滚与卸载
-
-见 [DEPLOY.md](DEPLOY.md) 第 5 节：`deploy/rollback.sh`、`upgrade.sh`、`uninstall.sh`。
+`systemd-journald` 默认管理；如磁盘紧张：`journalctl --vacuum-size=200M`。

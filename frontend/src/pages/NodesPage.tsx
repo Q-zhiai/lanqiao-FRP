@@ -75,7 +75,7 @@ export default function NodesPage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
         <div><label style={lbl}>节点名称</label><input style={inpt} value={form.name} placeholder="如 node2 · 华东" onChange={(e) => setField('name', e.target.value)} /></div>
         <div><label style={lbl}>公网 IP *</label><input style={inpt} value={form.host} placeholder="如 1.2.3.4" onChange={(e) => setField('host', e.target.value)} /></div>
-        <div><label style={lbl}>节点域名（可选，自动加 DNS 之前先手填）</label><input style={inpt} value={form.domain} placeholder="如 node2.fmjj.top" onChange={(e) => setField('domain', e.target.value)} /></div>
+        <div><label style={lbl}>节点域名（可选，自动加 DNS 之前先手填）</label><input style={inpt} value={form.domain} placeholder="如 node2.example.com" onChange={(e) => setField('domain', e.target.value)} /></div>
         <div><label style={lbl}>FRP 控制端口</label><input style={inpt} type="number" value={form.bind_port} onChange={(e) => setField('bind_port', Number(e.target.value))} /></div>
         <div><label style={lbl}>HTTP 隧道端口</label><input style={inpt} type="number" value={form.vhost_port} onChange={(e) => setField('vhost_port', Number(e.target.value))} /></div>
         <div><label style={lbl}>管理 API 端口</label><input style={inpt} type="number" value={form.admin_port} onChange={(e) => setField('admin_port', Number(e.target.value))} /></div>

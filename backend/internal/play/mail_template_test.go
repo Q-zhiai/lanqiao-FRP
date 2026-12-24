@@ -11,7 +11,7 @@ import (
 func TestVerifyMailTemplate(t *testing.T) {
 	dec := new(mime.WordDecoder)
 	for _, purpose := range []string{"register", "login", "reset"} {
-		raw := buildVerifyMIME(SMTPConfig{From: "3119457336@qq.com", Host: "smtp.qq.com"}, "someone@example.com", purpose, "123456")
+		raw := buildVerifyMIME(SMTPConfig{From: "no-reply@example.com", Host: "smtp.example.com"}, "someone@example.com", purpose, "123456")
 		s := string(raw)
 		for _, want := range []string{"multipart/related", "multipart/alternative", "text/plain; charset=UTF-8", "text/html; charset=UTF-8", "image/jpeg", "Content-ID: <lq-chibi@lanqiao>", "Subject: =?utf-8?", "From: =?utf-8?", "Content-Transfer-Encoding: base64"} {
 			if !strings.Contains(s, want) {
@@ -45,12 +45,12 @@ func TestVerifyMailTemplate(t *testing.T) {
 			t.Fatalf("%s: html base64: %v", purpose, err)
 		}
 		h := string(htmlBytes)
-		for _, want := range []string{"123456", "cid:lq-chibi@lanqiao", "岚桥", "10 分钟", "play.fmjj.top", "github.com/Q-zhiai/lanqiao-FRP"} {
+		for _, want := range []string{"123456", "cid:lq-chibi@lanqiao", "岚桥", "10 分钟", "play.example.com", "github.com/Q-zhiai/lanqiao-FRP"} {
 			if !strings.Contains(h, want) {
 				t.Fatalf("%s: html missing %q", purpose, want)
 			}
 		}
-		for _, bad := range []string{"frp.fmjj.top", "space.bilibili.com", "隧道面板", "B 站", "bilibili"} {
+		for _, bad := range []string{"frp.example.com", "space.bilibili.com", "隧道面板", "B 站", "bilibili"} {
 			if strings.Contains(h, bad) {
 				t.Fatalf("%s: html should not contain %q", purpose, bad)
 			}
@@ -67,7 +67,7 @@ func TestVerifyMailTextFallback(t *testing.T) {
 	if !strings.Contains(txt, "654321") || !strings.Contains(txt, "10 分钟") || !strings.Contains(txt, "岚桥") {
 		t.Fatalf("plain fallback missing pieces: %q", txt)
 	}
-	for _, bad := range []string{"http", "frp.fmjj.top", "space.bilibili.com", "隧道面板", "B 站"} {
+	for _, bad := range []string{"http", "frp.example.com", "space.bilibili.com", "隧道面板", "B 站"} {
 		if strings.Contains(txt, bad) {
 			t.Fatalf("plain fallback should not contain %q: %q", bad, txt)
 		}

@@ -6,7 +6,7 @@
   - HTML 页脚只保留「🏠 岚桥用户中心」与「🐙 GitHub」两个链接，去掉「隧道面板」「B 站」链接。
   - 纯文本回退版本删除所有裸地址（`https://…` 行），只留内容与验证码。
   - 注册文案 Tip 去掉「B 站」字样（改为「FRP 隧道、游戏房间、摸鱼电台都在等你～」），邮件里不再出现 B 站/隧道面板/裸地址。
-  - 单测增加反向断言（frp.fmjj.top / space.bilibili.com / 隧道面板 / B 站 / http 不得出现），全部通过；已部署家里 playd，two 个发信接口实测 200。
+  - 单测增加反向断言（<面板域名> / space.bilibili.com / 隧道面板 / B 站 / http 不得出现），全部通过；已部署家里 playd，two 个发信接口实测 200。
 
 
 ## v2.19.1 — 2026-12-24
@@ -47,7 +47,7 @@
 ## v2.17.1 — 2026-12-24
 
 - **Kimi-K3 设计细节迭代（handbook-v2 v3）**
-  - 概览页 `view-scrap` 下方新增**明信片小票**（红框处）：网站运行时间（来自 `/api/health` 新增的 `uptime_sec`/`started_at`）、实时时钟（HH:MM:SS，冒号 1s 闪）、GitHub 仓库链接、B 站链接（https://space.bilibili.com/1819596639）；≤640 折两行。
+  - 概览页 `view-scrap` 下方新增**明信片小票**（红框处）：网站运行时间（来自 `/api/health` 新增的 `uptime_sec`/`started_at`）、实时时钟（HH:MM:SS，冒号 1s 闪）、GitHub 仓库链接、B 站链接（https://<B站主页>）；≤640 折两行。
   - **侧栏导航更醒目**：2px 粉边 + 图标圆片 + 选中态渐变 `#FF8FB8→#F7609A` + 2px 外描边 + 左白竖条。
   - 左侧竖排标题「岚桥手账」→「**岚桥 FRP**」（text-orientation upright，32px，字距 6px，高 230px）。
   - **背景透出**：`#console::before` opacity 1 / 宽 38vw / 遮罩更窄；方格线 .16→.12；view 内卡片/统计卡 88% 白 + blur6；顶栏 82%；tpl7 .62→.70。
@@ -57,7 +57,7 @@
 
 ## v2.17.0 — 2026-12-24
 
-- **handbook-v2（手账贴纸深化版）并入生产 userweb**：play.fmjj.top 线上用户端从 v2.15 旧设计升级为设计评审通过的 handbook-v2：
+- **handbook-v2（手账贴纸深化版）并入生产 userweb**：<用户端域名> 线上用户端从 v2.15 旧设计升级为设计评审通过的 handbook-v2：
   - 新印章 Logo、`left-zone` 左侧手账拼贴列（≥1420）、7 套模板（1–4 + 5 糖果 / 6 牛皮纸 / 7 夜光星空；`data-tpl` + `body.tpl-N`，N/7）
   - 细线 SVG 图标导航、手账背景/贴纸/拍立得/互动气泡、Q 弹按钮、轻量樱花星拖尾、tab 切换两段过渡（tab-leave + stagger）、390 2×3 顶部导航
   - 保留全部真实功能：登录注册（验证码/邀请码）、FRP 隧道与映射（含 frpc 配置）、游戏房间、摸鱼电台、B 站、个人资料/头像、流量检测、换背景（20 张）、换模板
@@ -67,11 +67,11 @@
 
 ## v2.16.1 — 2026-12-24
 
-- **把 play.fmjj.top（联机服务端 + 用户端网页 + 下载/更新 + 数据）迁移到家里 Ubuntu（无公网 IP）**
-  - 云上保留：frp.fmjj.top 管理后台（lanqiao）、frps（7000/18080/17500）、Caddy(443)
+- **把 <用户端域名>（联机服务端 + 用户端网页 + 下载/更新 + 数据）迁移到家里 Ubuntu（无公网 IP）**
+  - 云上保留：<面板域名> 管理后台（lanqiao）、frps（7000/18080/17500）、Caddy(443)
   - 家里跑 playd 127.0.0.1:18090 + `lanqiao-frpc-play.service`（独立 frpc：subdomain=play → 18090）
-  - 云 Caddy：`play.fmjj.top` 的 upstream 由 127.0.0.1:18090 改为 127.0.0.1:18080（frps vhost → 家里 frpc → playd）
-  - `LQ_PLAY_ADMIN_URL` 改为 `https://play.fmjj.top`；家里 play.env：`PLAY_PANEL_INTERNAL_URL=https://frp.fmjj.top`、`PLAY_FRP_ADMIN_URL=https://frp.fmjj.top/lq-frps-admin`（新增 Caddy 路径代理 `uri strip_prefix` → 127.0.0.1:17500，用户流量检测继续可用）
+  - 云 Caddy：`<用户端域名>` 的 upstream 由 127.0.0.1:18090 改为 127.0.0.1:18080（frps vhost → 家里 frpc → playd）
+  - `LQ_PLAY_ADMIN_URL` 改为 `https://<用户端域名>`；家里 play.env：`PLAY_PANEL_INTERNAL_URL=https://<面板域名>`、`PLAY_FRP_ADMIN_URL=https://<面板域名>/lq-frps-admin`（新增 Caddy 路径代理 `uri strip_prefix` → 127.0.0.1:17500，用户流量检测继续可用）
   - 已从云主机移除旧 `/opt/lanqiao-play`、`/etc/lanqiao-play` 与 `lanqiao-play.service`（备份 `/root/play-migrate.tgz`），18090 无监听
   - 实测：play 门户 200 / health ok / download 200 (178688) / junyu 登录 200 / traffic ok:true / 联机管理代理 200
 
@@ -121,7 +121,7 @@
 
 ## v2.13.3 — 2026-12-23
 
-- **修复 B 站封面/缩略图显示不出来**：B 站图片 CDN（i0/i1.hdslb.com）对 Referer 为 `https://play.fmjj.top/` 的请求返回 **403**，浏览器 `<img>` 默认带 Referer → 全部裂图。
+- **修复 B 站封面/缩略图显示不出来**：B 站图片 CDN（i0/i1.hdslb.com）对 Referer 为 `https://<用户端域名>/` 的请求返回 **403**，浏览器 `<img>` 默认带 Referer → 全部裂图。
   在 `<head>` 加 `<meta name="referrer" content="no-referrer">`（全站图片不再带 Referer），实测 B 站热门 12 张封面全部加载成功（1920×1080 等）、内嵌播放器 iframe 正常。
 - 资源版本 `?v=2133`。
 
@@ -173,7 +173,7 @@
 
 ## v2.12.0 — 2026-12-23
 
-**用户端（play.fmjj.top）二次元可爱风大改版**
+**用户端（<用户端域名>）二次元可爱风大改版**
 - 全新翠绿+樱粉配色、圆角卡片、装饰贴纸、表情图标、**鼠标拖尾**（爱心/星星粒子）。
 - 左侧栏新增 **📶 流量检测**：今日上行 / 今日下行 / 今日合计 / 在线映射 / 当前连接 + 进度条，4 秒自动刷新（数据来自 frps 管理 API `/api/proxy/*` 的 todayTrafficIn/Out）。
 - 新增 **🎵 摸鱼电台**：全网搜歌（vkeys 网易云接口，经 playd 代理）→ 在线播放（底部迷你播放条）。
@@ -184,15 +184,15 @@
 
 ## v2.11.0 — 2026-12-23
 
-**架构调整：`frp.fmjj.top` = 管理员后台；`play.fmjj.top` = 用户端（翠绿新界面）**
+**架构调整：`<面板域名>` = 管理员后台；`<用户端域名>` = 用户端（翠绿新界面）**
 
-- **用户端（play.fmjj.top）全新网页**：公开首页（登录/注册：邮箱+密码+邮箱验证码+**邀请码可选**，由 `PLAY_INVITE_CODE` 控制）→ 登录后进入用户工作台：
-  - **我的 FRP 隧道**：每用户最多 2 个主隧道、每隧道最多 10 条映射；支持 HTTP 子域名（`xxx.fmjj.top`）/ TCP / UDP（远程端口 20000–29999 自动分配或手填）→ 生成 **frpc.toml** 一键复制（token/服务端自动填好）；删除映射/隧道；配额校验与冲突检查。
+- **用户端（<用户端域名>）全新网页**：公开首页（登录/注册：邮箱+密码+邮箱验证码+**邀请码可选**，由 `PLAY_INVITE_CODE` 控制）→ 登录后进入用户工作台：
+  - **我的 FRP 隧道**：每用户最多 2 个主隧道、每隧道最多 10 条映射；支持 HTTP 子域名（`xxx.<根域>`）/ TCP / UDP（远程端口 20000–29999 自动分配或手填）→ 生成 **frpc.toml** 一键复制（token/服务端自动填好）；删除映射/隧道；配额校验与冲突检查。
   - **游戏房间**：我的房间（房间码/成员/离开/关闭）、创建房间、房间码加入、好友列表、客户端下载入口。
   - **个人资料**：头像上传（png/jpg/webp ≤512KB，`/avatars/<uid>.<ext>`）、昵称、简介（≤100 字）。
   - **概览**：我的隧道数/映射数/好友/当前房间 + 快速入口。
 - **数据隔离**：`frp_tunnels`/`frp_rules` 按 `user_id` 归属，每人只看到自己的；管理端原有隧道（ubuntu）不动（管理员专属）。
-- 主面板 `frp.fmjj.top` 回到**纯管理员后台**：移除「玩家门户」导航；`play.fmjj.top/` 不再跳主面板。
+- 主面板 `<面板域名>` 回到**纯管理员后台**：移除「玩家门户」导航；`<用户端域名>/` 不再跳主面板。
 - 用户 HTTP 子域名接入 Caddy on-demand TLS：`lanqiao /api/tls/ask` 现会再问 playd `/api/internal/tls-ask`（仅本机）→ 用户建的 HTTP 域名可正常签发证书/反代到 frps 18080。
 - playd 新环境变量：`PLAY_FRP_TOKEN`、`PLAY_FRP_SERVER_ADDR`、`PLAY_FRP_SERVER_PORT`、`PLAY_FRP_ROOT_DOMAIN`、`PLAY_FRP_NODE_NAME`、`PLAY_PANEL_INTERNAL_URL`、`PLAY_INVITE_CODE`。
 - 尚未做（下一阶段）：后台全量用户/流量/隧道审计视图、多节点管理界面与节点切换/迁移（当前单节点「主节点」）。
@@ -200,10 +200,10 @@
 
 ## v2.10.0 — 2026-12-23
 
-- **把 frp.fmjj.top 和 play.fmjj.top 合成一个平台（功能分开）**：
-  - 统一入口 `https://frp.fmjj.top`：左侧导航 → 总览 / 隧道 / 动态（**FRP 内网穿透：隧道+端口映射**）｜**玩家门户**（新）/ 联机管理（**游戏联机**）｜设置。
-  - 新增 **玩家门户页 `/play`**（React）：下载 Windows 客户端（→ `play.fmjj.top/download`）、最新客户端版本/大小（HEAD 取 exe 实际大小）、联机服务状态、三步联机教程、快速入口（联机管理 / 服务状态 / 隧道）。
-  - `https://play.fmjj.top/` 根路径在配置了 `PLAY_PANEL_URL` 时 **302 → `<主面板>/play`**；`play.fmjj.top` 继续作为联机 API / WebSocket(`/ws`,`/relay`) / 客户端下载 的端点（客户端仍连它，客户端只负责游戏联机；FRP 映射在面板里管）。
+- **把 <面板域名> 和 <用户端域名> 合成一个平台（功能分开）**：
+  - 统一入口 `https://<面板域名>`：左侧导航 → 总览 / 隧道 / 动态（**FRP 内网穿透：隧道+端口映射**）｜**玩家门户**（新）/ 联机管理（**游戏联机**）｜设置。
+  - 新增 **玩家门户页 `/play`**（React）：下载 Windows 客户端（→ `<用户端域名>/download`）、最新客户端版本/大小（HEAD 取 exe 实际大小）、联机服务状态、三步联机教程、快速入口（联机管理 / 服务状态 / 隧道）。
+  - `https://<用户端域名>/` 根路径在配置了 `PLAY_PANEL_URL` 时 **302 → `<主面板>/play`**；`<用户端域名>` 继续作为联机 API / WebSocket(`/ws`,`/relay`) / 客户端下载 的端点（客户端仍连它，客户端只负责游戏联机；FRP 映射在面板里管）。
   - 文档/README 同步；`install-play.sh` 部署时若配置了 `PLAY_PANEL_URL`，门户自动并入主面板。
 - 注意：`PLAY_ADMIN_PATH`（独立管理页）仍保留作备用；联机管理主入口仍在主面板「联机管理」。
 
@@ -226,9 +226,9 @@
 
 ## v2.9.8 — 2026-12-23
 
-- **修复没装主面板的部署（如 mht.fmjj.top）门户上管理入口点不开的问题**：门户快速入口在 `PLAY_PANEL_URL` 为空、但配置了 `PLAY_ADMIN_PATH`（独立管理页）时，
+- **修复没装主面板的部署（如 mht.<根域名>）门户上管理入口点不开的问题**：门户快速入口在 `PLAY_PANEL_URL` 为空、但配置了 `PLAY_ADMIN_PATH`（独立管理页）时，
   原先显示损坏的「管理后台（岚桥主面板）」(href 空) 和 `/play-admin`(404) 两个链接 → 现在只显示 **「管理后台（独立管理页）」→ `https://<域名><PLAY_ADMIN_PATH>`**，页脚也指向它。
-  有主面板的部署（play.fmjj.top → frp.fmjj.top）保持不变。
+  有主面板的部署（<用户端域名> → <面板域名>）保持不变。
 - 门户「最新版本 · 单文件 exe · 大小」改用 `updates/LanqiaoPlay.exe` 实际大小（之前显示的是更新 zip 的大小）。
 
 
@@ -269,14 +269,14 @@
 
 ## v2.9.3 — 2026-12-23
 
-- **客户端服务端地址可自定义**（v0.1.5）：新增 `ServerConfig` —— 优先级 `--server <url>` > 环境变量 `LQ_PLAY_SERVER` > exe 同目录 `server.txt` > 内置默认 `https://play.fmjj.top`；
+- **客户端服务端地址可自定义**（v0.1.5）：新增 `ServerConfig` —— 优先级 `--server <url>` > 环境变量 `LQ_PLAY_SERVER` > exe 同目录 `server.txt` > 内置默认 `https://<用户端域名>`；
   HTTP / `/ws` / `/relay` / 更新检查统一走该地址。换服务器或换域名只需在 exe 旁放 `server.txt`，不用重新编译。
 - 文档：`docs/PLAY.md` 新增「换服务器 / 换自己的域名部署」完整步骤（服务端 env、DNS/Caddy、主面板接入、客户端指向、数据迁移与发布）。
 
 
 ## v2.9.2 — 2026-12-23
 
-- **网站一键下载单文件 exe**：`https://play.fmjj.top/` 的「下载 Windows 客户端」现在直接下载 **`LanqiaoPlay.exe`**（170 KB，`Content-Disposition: attachment`），不用再解压 zip。
+- **网站一键下载单文件 exe**：`https://<用户端域名>/` 的「下载 Windows 客户端」现在直接下载 **`LanqiaoPlay.exe`**（170 KB，`Content-Disposition: attachment`），不用再解压 zip。
   - playd 新增 `GET /download`：有 `updates/LanqiaoPlay.exe` 就直接发 exe，否则 302 到最新更新包；门户下载按钮改指向 `/download`。
   - 客户端 v0.1.4：**单文件 exe**（图标内嵌资源、去掉 exe.config 与 assets 目录）；自动更新同时支持 zip（解压替换）与 exe（覆盖重启）两种包。
   - 更新库仍保留 zip `LanqiaoPlay-Windows-x64-v0.1.4.zip` 供已装用户自动更新；GitHub Release 资产直接提供 `LanqiaoPlay.exe`。
@@ -324,7 +324,7 @@
 
 ## v2.7.0 — 2026-12-23
 
-- **联机管理并入主面板**：`frp.fmjj.top` 左侧导航新增「联机管理」（`/play-admin`）——用户与用量、房间、客户端更新上传/推送都在主面板里完成，
+- **联机管理并入主面板**：`<面板域名>` 左侧导航新增「联机管理」（`/play-admin`）——用户与用量、房间、客户端更新上传/推送都在主面板里完成，
   无需再单独登录 `play.<域名>/admin`（该页保留为备用）。
   - 主面板后端新增代理 `/api/play-admin/*` → playd `/api/admin/*`（主面板服务端登录 playd 取 admin token 并缓存，浏览器无感；未登录主面板 401）。
   - 新增 env：`LQ_PLAY_ADMIN_URL`、`LQ_PLAY_ADMIN_PASSWORD`（`deploy/install.sh` 重写 env 时会保留旧值）。
@@ -347,7 +347,7 @@
   - 账号：邮箱注册/登录（bcrypt + 30 天会话）、可选 SMTP 邮箱验证码；好友码/邮箱加好友、申请与同意、在线状态；
   - 房间：6 位房间码建房/进房/离房/关房/踢人；房主与成员各一条 WebSocket 到 `wss://play.<域名>/relay`，服务端按流 ID 复用转发（房主 → 本机 Minecraft 端口，成员 → `127.0.0.1:<本地端口>`）；
   - 更新：管理员在 `/admin` 上传客户端 zip（记录 version/sha256/notes）并「推送给在线客户端」；客户端经 `/ws` 收到 `update` 事件或启动时 `GET /api/client/update/latest` 自动提示，一键下载校验后替换重启；
-  - 部署：`play.fmjj.top` A 记录（Cloudflare）+ Caddy 独立站点反代 `127.0.0.1:18090`（`deploy/Caddyfile.tmpl` 已含）；`lanqiao-play.service`（User=lanqiao，MemoryMax 160M）；
+  - 部署：`<用户端域名>` A 记录（Cloudflare）+ Caddy 独立站点反代 `127.0.0.1:18090`（`deploy/Caddyfile.tmpl` 已含）；`lanqiao-play.service`（User=lanqiao，MemoryMax 160M）；
   - 首个 Windows 客户端 v0.1.0（`LanqiaoPlay-Windows-x64-v0.1.0.zip`，约 130 MB）已上传到服务端更新库。
 - 文档：新增 [docs/PLAY.md](docs/PLAY.md)。
 

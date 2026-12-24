@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# 岚桥 LANQIAO · FRP 节点一键安装脚本（由控制面动态生成）
+# 节点: {{NAME}} ({{ID}})
+set -euo pipefail
+
+NODE_ID="{{ID}}"
+JOIN_TOKEN="{{TOKEN}}"
+CONTROL_URL="{{CONTROL}}"
+FRPS_TOKEN="{{FRPS_TOKEN}}"
+ADMIN_USER="{{ADMIN_USER}}"
+ADMIN_PASS="{{ADMIN_PASS}}"
+BIND_PORT={{BIND_PORT}}
+VHOST_PORT={{VHOST_PORT}}
+ADMIN_PORT={{ADMIN_PORT}}
+PORT_START={{PORT_START}}
+PORT_END={{PORT_END}}
+ROOT_DOMAIN="{{ROOT_DOMAIN}}"
+
+if [ "$(id -u)" != "0" ]; then echo "[x] 请用 root 运行（sudo bash）"; exit 1; fi
+echo "== 岚桥节点安装: $NODE_ID =="
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -y -qq >/dev/null 2>&1 || true
+apt-get install -y -qq curl ca-certificates tar >/dev/null 2>&1 || true
+
+FRP_VER="0.72.1"
+case "$(uname -m)" in
+  x86_64|amd64) FRP_ARCH=amd64 ;;
+  aarch64|arm64) FRP_ARCH=arm64 ;;
+  *) echo "[x] 不支持的架构: $(uname -m)"; exit 1 ;;
+esac
+
+if [ ! -x /usr/local/bin/frps ]; then
+  TMP=$(mktemp -d)
+  OK=0
+  for URL in \
+    "https://github.com/fatedier/frp/releases/download/v${FRP_VER}/frp_${FRP_VER}_linux_${FRP_ARCH}.tar.gz" \
+    "https://ghproxy.net/https://github.com/fatedier/frp/releases/download/v${FRP_VER}/frp_${FRP_VER}_linux_${FRP_ARCH}.tar.gz"; do
+    echo "[*] 下载 frps: $URL"
+    if curl -fsSL --max-time 180 -o "$TMP/frp.tgz" "$URL"; then OK=1; break; fi
+  done
+  if [ "$OK" != "1" ]; then echo "[x] frps 下载失败（网络问题）"; exit 1; fi
+  tar -xzf "$TMP/frp.tgz" -C "$TMP"
+  install -m 0755 "$TMP"/frp_*/frps /usr/local/bin/frps
+  rm -rf "$TMP"
+fi
+/usr/local/bin/frps --version || true
+
+mkdir -p /etc/lanqiao-node
+cat > /etc/lanqiao-node/frps.toml <<EOF
+bindAddr = "0.0.0.0"
+bindPort = ${BIND_PORT}
+vhostHTTPPort = ${VHOST_PORT}
+subDomainHost = "${ROOT_DOMAIN}"
+auth.method = "token"
+auth.token = "${FRPS_TOKEN}"
+transport.tls.force = true
+allowPorts = [{ start = ${PORT_START}, end = ${PORT_END} }]
+webServer.addr = "127.0.0.1"
+webServer.port = ${ADMIN_PORT}
+webServer.user = "${ADMIN_USER}"
+webServer.password = "${ADMIN_PASS}"
+EOF
+
+cat > /etc/systemd/system/lanqiao-frps-node.service <<'EOF'
+[Unit]
+Description=Lanqiao FRP node (frps)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/frps -c /etc/lanqiao-node/frps.toml
+Restart=always
+RestartSec=3
+LimitNOFILE=1048576
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+systemctl daemon-reload
+systemctl enable --now lanqiao-frps-node
+sleep 1
+if ! systemctl is-active --quiet lanqiao-frps-node; then
+  echo "[x] frps 启动失败，日志："; journalctl -u lanqiao-frps-node -n 20 --no-pager || true; exit 1
+fi
+echo "[ok] frps 已启动 (bind ${BIND_PORT} / vhost ${VHOST_PORT})"
+
+# 系统防火墙自动放行（云厂商安全组仍需控制台放行）
+if command -v ufw >/dev/null 2>&1; then
+  ufw allow ${BIND_PORT}/tcp >/dev/null 2>&1 || true
+  ufw allow ${VHOST_PORT}/tcp >/dev/null 2>&1 || true
+  ufw allow ${PORT_START}:${PORT_END}/tcp >/dev/null 2>&1 || true
+  ufw allow ${PORT_START}:${PORT_END}/udp >/dev/null 2>&1 || true
+  echo "[ok] 已尝试在 ufw 放行端口（如果启用了 ufw）"
+fi
+
+# 向控制面登记
+if curl -fsS --max-time 15 -X POST "${CONTROL_URL}/api/node/register" \
+  -H 'Content-Type: application/json' \
+  -d "{\"token\":\"${JOIN_TOKEN}\",\"hostname\":\"$(hostname)\"}"; then
+  echo; echo "[ok] 已向控制面登记"
+else
+  echo "[!] 登记失败（控制面地址 ${CONTROL_URL} 不可达？）"
+fi
+
+echo
+echo "================================================"
+echo "  ⚠ 请到云厂商控制台 → 安全组 → 入方向 放行："
+echo "     TCP ${BIND_PORT}  (FRP 控制连接)"
+echo "     TCP ${VHOST_PORT}  (HTTP 隧道入口 / 后续 Caddy 反代)"
+echo "     TCP ${PORT_START}-${PORT_END}  (TCP 隧道)"
+echo "     UDP ${PORT_START}-${PORT_END}  (UDP 隧道)"
+echo "  放行后，后台管理端会自动探测并上线本节点。"
+echo "================================================"

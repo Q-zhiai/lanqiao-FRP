@@ -51,7 +51,7 @@ func main() {
 		PanelURL:      envOr("PLAY_PANEL_URL", ""),
 		InviteCode:     envOr("PLAY_INVITE_CODE", ""),
 		FrpToken:       envOr("PLAY_FRP_TOKEN", ""),
-		FrpServerAddr:  envOr("PLAY_FRP_SERVER_ADDR", "frp.fmjj.top"),
+		FrpServerAddr:  envOr("PLAY_FRP_SERVER_ADDR", "frp.example.com"),
 		FrpServerPort:  envInt("PLAY_FRP_SERVER_PORT", 7000),
 		FrpRootDomain:  envOr("PLAY_FRP_ROOT_DOMAIN", ""),
 		FrpNodeName:    envOr("PLAY_FRP_NODE_NAME", "主节点"),

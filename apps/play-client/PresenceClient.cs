@@ -9,7 +9,7 @@ using System.Web.Script.Serialization;
 
 namespace LanqiaoPlay
 {
-    /// <summary>wss://play.fmjj.top/ws 在线状态与通知（好友申请/通过/上下线、房间变化、更新推送）。断线自动重连。</summary>
+    /// <summary>wss://play.example.com/ws 在线状态与通知（好友申请/通过/上下线、房间变化、更新推送）。断线自动重连。</summary>
     public class PresenceClient
     {
         private readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = int.MaxValue };

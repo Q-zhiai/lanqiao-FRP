@@ -24,9 +24,9 @@ type Config struct {
 	GitHubMirrorURL string // 服务端主页上的 GitHub 加速下载链接（可选，如 ghfast 镜像）
 	InviteCode        string // 可选：非空则注册必须填写该邀请码
 	FrpToken          string // frps 认证 token（生成用户 frpc 配置用）
-	FrpServerAddr     string // frpc serverAddr（如 frp.fmjj.top）
+	FrpServerAddr     string // frpc serverAddr（如 frp.example.com）
 	FrpServerPort     int    // frpc serverPort（默认 7000）
-	FrpRootDomain     string // HTTP 映射的平台根域名（如 fmjj.top）
+	FrpRootDomain     string // HTTP 映射的平台根域名（如 example.com）
 	FrpNodeName       string // 节点名（当前单节点）
 	PanelInternalURL  string // 主面板内网地址（如 http://127.0.0.1:8088），用于校验域名占用
 	FrpAdminURL       string // frps 管理 API（如 http://127.0.0.1:17500），用户流量统计用
@@ -50,6 +50,9 @@ type Server struct {
 }
 
 func New(cfg Config) (*Server, error) {
+	if u := strings.TrimRight(strings.TrimSpace(cfg.PublicURL), "/"); u != "" {
+		mailPublicURL = u
+	}
 	if cfg.Addr == "" {
 		cfg.Addr = "127.0.0.1:18090"
 	}

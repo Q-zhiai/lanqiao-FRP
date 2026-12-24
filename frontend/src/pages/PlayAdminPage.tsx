@@ -221,6 +221,6 @@ export default function PlayAdminPage() {
     </>}
 
     {toast && <div className="playadmin-toast" role="status">{toast}</div>}
-    <div className="playadmin-foot muted"><Activity size={12} /> 联机服务端：<code>https://play.fmjj.top</code> · 管理接口由主面板服务端代理（/api/play-admin → 127.0.0.1:18090）</div>
+    <div className="playadmin-foot muted"><Activity size={12} /> 联机服务端：<code>https://play.example.com</code> · 管理接口由主面板服务端代理（/api/play-admin → 127.0.0.1:18090）</div>
   </div>;
 }

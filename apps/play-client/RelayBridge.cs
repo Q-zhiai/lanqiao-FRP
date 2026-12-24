@@ -11,7 +11,7 @@ using System.Web.Script.Serialization;
 
 namespace LanqiaoPlay
 {
-    /// <summary>房间流量中转：房主/成员各一条 ClientWebSocket 连到 wss://play.fmjj.top/relay，与本机 TCP 端口互相转发。</summary>
+    /// <summary>房间流量中转：房主/成员各一条 ClientWebSocket 连到 wss://play.example.com/relay，与本机 TCP 端口互相转发。</summary>
     public class RelayBridge
     {
         private readonly MainForm owner;
