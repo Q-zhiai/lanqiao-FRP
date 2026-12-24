@@ -49,16 +49,7 @@ func (s *Server) issueAuthCode(email, purpose string) (string, error) {
 		return "", err
 	}
 
-	var subject, body string
-	switch purpose {
-	case "login":
-		subject = "岚桥联机 登录验证码"
-		body = "你的岚桥联机登录验证码：" + code + "\n\n10 分钟内有效。如果这不是你本人操作，请忽略这封邮件。\n"
-	case "reset":
-		subject = "岚桥联机 重置密码验证码"
-		body = "你的岚桥联机重置密码验证码：" + code + "\n\n10 分钟内有效。如果这不是你本人操作，请忽略这封邮件，并建议尽快修改密码。\n"
-	}
-	if err := s.cfg.SMTP.send(email, subject, body); err != nil {
+	if err := s.cfg.SMTP.sendVerify(email, purpose, code); err != nil {
 		return "", err
 	}
 	authCodeMu.Lock()

@@ -35,11 +35,16 @@ func (c SMTPConfig) send(to, subject, body string) error {
 	if !c.Enabled() {
 		return fmt.Errorf("smtp not configured")
 	}
+	msg := "From: " + c.From + "\r\nTo: " + to + "\r\nSubject: " + subject + "\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n" + body + "\r\n"
+	return c.sendRaw(to, []byte(msg))
+}
+
+// sendRaw 通过已配置的 SMTP（465 SSL / 其它端口 STARTTLS）投递一封原始 MIME 邮件。
+func (c SMTPConfig) sendRaw(to string, msg []byte) error {
 	fromAddr := c.From
 	if i := strings.LastIndexByte(fromAddr, '<'); i >= 0 {
 		fromAddr = strings.TrimSuffix(strings.TrimSpace(fromAddr[i+1:]), ">")
 	}
-	msg := "From: " + c.From + "\r\nTo: " + to + "\r\nSubject: " + subject + "\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n" + body + "\r\n"
 	port := c.Port
 	if port == 0 {
 		port = 465
@@ -77,7 +82,7 @@ func (c SMTPConfig) send(to, subject, body string) error {
 		if err != nil {
 			return err
 		}
-		if _, err := w.Write([]byte(msg)); err != nil {
+		if _, err := w.Write(msg); err != nil {
 			return err
 		}
 		if err := w.Close(); err != nil {
@@ -85,7 +90,7 @@ func (c SMTPConfig) send(to, subject, body string) error {
 		}
 		return cl.Quit()
 	}
-	return smtp.SendMail(addr, auth, fromAddr, []string{to}, []byte(msg))
+	return smtp.SendMail(addr, auth, fromAddr, []string{to}, msg)
 }
 
 func sixDigits() string {
@@ -119,8 +124,7 @@ func (s *Server) handleSendCode(w http.ResponseWriter, r *http.Request) {
 	code := sixDigits()
 	_, _ = s.store.db.Exec(`INSERT INTO email_codes(email,code,expires_at) VALUES(?,?,?) ON CONFLICT(email) DO UPDATE SET code=excluded.code, expires_at=excluded.expires_at`,
 		email, code, time.Now().UTC().Add(10*time.Minute).Format(time.RFC3339))
-	body := "你的岚桥联机注册验证码：" + code + "\n\n10 分钟内有效。如果这不是你本人操作，请忽略这封邮件。\n"
-	if err := s.cfg.SMTP.send(email, "岚桥联机 注册验证码", body); err != nil {
+	if err := s.cfg.SMTP.sendVerify(email, "register", code); err != nil {
 		s.log.Error("send code", "err", err)
 		writeError(w, 502, "验证码邮件发送失败，请稍后重试")
 		return

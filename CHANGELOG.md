@@ -1,5 +1,15 @@
 # 更新日志（CHANGELOG）
 
+## v2.19.1 — 2026-12-24
+
+- **验证码邮件改为二次元手账风 HTML 邮件**（注册 / 验证码登录 / 重置密码 三种用途全部生效）
+  - 新增 `internal/play/mail_template.go`：`buildVerifyMIME` 生成 `multipart/related { multipart/alternative { text/plain(base64), text/html(base64) }, image/jpeg inline cid:lq-chibi@lanqiao }`，无法显示 HTML 的客户端回退纯文本。
+  - 邮件内容：樱粉和纸胶带 + 虚线手账卡 + 翠绿印章「岚」+ CID 内嵌看板娘拍立得（anime-chibi.jpg，37KB 随信内嵌，不依赖外网）+ 粉气泡问候 + 42px 翠绿大验证码框 + 有效期胶囊 + 三用途专属文案 + 用户中心/隧道面板/GitHub/B站链接。
+  - `admin.go`：`SMTPConfig.send` 拆出 `sendRaw`；注册验证码改走 `sendVerify(email,"register",code)`；`authmore.go` 的 login/reset 改走 `sendVerify`。
+  - 新增 `mail_template_test.go`（MIME 结构/主题编码/HTML 内容解码/纯文本回退 断言通过）。
+  - 已编译部署家里 playd；实测 `forgot-code`/`send-login-code` 真实发信 200（约 2.8s，SMTP 接受）。
+
+
 ## v2.19.0 — 2026-12-24
 
 - **多种登录方式：邮箱验证码登录 + 忘记密码（重置）**
