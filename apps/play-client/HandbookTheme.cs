@@ -36,10 +36,22 @@ namespace LanqiaoPlay
             try
             {
                 var p = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "ZCOOLKuaiLe-Regular.ttf");
-                if (File.Exists(p))
+                string fp = File.Exists(p) ? p : null;
+                if (fp == null)
+                {
+                    var asm = typeof(Hb).Assembly;
+                    foreach (var rn in asm.GetManifestResourceNames())
+                        if (rn.EndsWith("ZCOOLKuaiLe-Regular.ttf", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var tmp = Path.Combine(Path.GetTempPath(), "lq_zcool_kuaile.ttf");
+                            using (var st = asm.GetManifestResourceStream(rn)) using (var fs = File.Create(tmp)) st.CopyTo(fs);
+                            fp = tmp; break;
+                        }
+                }
+                if (fp != null)
                 {
                     var pfc = new PrivateFontCollection();
-                    pfc.AddFontFile(p);
+                    pfc.AddFontFile(fp);
                     if (pfc.Families.Length > 0) titleFamily = pfc.Families[0].Name;
                 }
             }

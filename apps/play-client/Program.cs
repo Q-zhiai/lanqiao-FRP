@@ -6,7 +6,7 @@ namespace LanqiaoPlay
 {
     static class Program
     {
-        public const string Version = "0.1.6";
+        public const string Version = "0.2.0";
 
         [STAThread]
         static void Main(string[] args)
@@ -15,7 +15,7 @@ namespace LanqiaoPlay
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
-            Application.Run(new MainForm());
+            Application.Run(new HandbookForm());
         }
     }
 

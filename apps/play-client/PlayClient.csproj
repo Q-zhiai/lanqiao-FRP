@@ -8,9 +8,9 @@
     <RootNamespace>LanqiaoPlay</RootNamespace>
     <ApplicationIcon>assets\icon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.1.6</Version>
-    <FileVersion>0.1.6.0</FileVersion>
-    <AssemblyVersion>0.1.6.0</AssemblyVersion>
+    <Version>0.2.0</Version>
+    <FileVersion>0.2.0.0</FileVersion>
+    <AssemblyVersion>0.2.0.0</AssemblyVersion>
     <Product>岚桥联机</Product>
     <AssemblyTitle>岚桥联机 LANQIAO PLAY</AssemblyTitle>
     <Company>Lanqiao</Company>
@@ -37,5 +37,12 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="assets\icon.ico" LogicalName="LanqiaoPlay.icon.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\backend\internal\play\userweb\assets\anime-hero.jpg" LogicalName="anime-hero.jpg" />
+    <EmbeddedResource Include="..\..\backend\internal\play\userweb\assets\anime-room.jpg" LogicalName="anime-room.jpg" />
+    <EmbeddedResource Include="..\..\backend\internal\play\userweb\assets\anime-chibi.jpg" LogicalName="anime-chibi.jpg" />
+    <EmbeddedResource Include="..\..\backend\internal\play\userweb\assets\anime-chibi2.jpg" LogicalName="anime-chibi2.jpg" />
+    <EmbeddedResource Include="..\..\backend\internal\play\userweb\assets\ZCOOLKuaiLe-Regular.ttf" LogicalName="ZCOOLKuaiLe-Regular.ttf" />
   </ItemGroup>
 </Project>
