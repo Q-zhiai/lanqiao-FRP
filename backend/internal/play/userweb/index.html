@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer" />
 <meta name="theme-color" content="#fffaf4" />
 <title>岚桥 LANQIAO · 内网穿透 &amp; 游戏联机</title>
-<link rel="stylesheet" href="/assets/style.css?v=2212" />
+<link rel="stylesheet" href="/assets/style.css?v=2214" />
 </head>
 <body class="handbook tpl-3 on-landing">
 
@@ -48,6 +48,30 @@
         <label>密码</label>
         <input id="loginPassword" type="password" placeholder="请输入密码" required autocomplete="current-password" />
         <button class="primary-btn" type="submit" id="loginBtn">登录</button>
+        <div class="auth-links">
+          <button type="button" class="link-btn" id="toCodeLogin">用邮箱验证码登录</button>
+          <button type="button" class="link-btn" id="toForgot">忘记密码？</button>
+        </div>
+      </form>
+      <form id="codeLoginForm" class="hidden">
+        <label>邮箱</label>
+        <input id="codeEmail" type="email" placeholder="you@example.com" required autocomplete="username" />
+        <label>邮箱验证码</label>
+        <div class="code-row"><input id="loginCode" type="text" inputmode="numeric" maxlength="6" placeholder="6 位数字" autocomplete="one-time-code" /><button type="button" class="ghost-btn" id="sendLoginCodeBtn">发送验证码</button></div>
+        <button class="primary-btn" type="submit" id="codeLoginBtn">验证码登录</button>
+        <div class="auth-links"><button type="button" class="link-btn" id="backToPwdFromCode">← 用密码登录</button></div>
+      </form>
+      <form id="forgotForm" class="hidden">
+        <label>注册邮箱</label>
+        <input id="forgotEmail" type="email" placeholder="you@example.com" required autocomplete="username" />
+        <label>邮箱验证码</label>
+        <div class="code-row"><input id="forgotCode" type="text" inputmode="numeric" maxlength="6" placeholder="6 位数字" autocomplete="one-time-code" /><button type="button" class="ghost-btn" id="sendForgotCodeBtn">发送验证码</button></div>
+        <label>新密码 <span class="hint">至少 8 位</span></label>
+        <input id="forgotPassword" type="password" placeholder="8–72 位" required autocomplete="new-password" />
+        <label>确认新密码</label>
+        <input id="forgotPassword2" type="password" placeholder="再输一次" required autocomplete="new-password" />
+        <button class="primary-btn" type="submit" id="resetBtn">重置密码并登录</button>
+        <div class="auth-links"><button type="button" class="link-btn" id="backToPwdFromForgot">← 返回密码登录</button></div>
       </form>
       <form id="registerForm" class="hidden">
         <label>邮箱 <span class="req">*</span></label>
@@ -242,6 +266,6 @@
 <span id="bubble" class="bubble" aria-live="polite"></span>
 <div id="toast" class="toast"></div>
 <div id="modal" class="modal hidden"><div class="modal-card"><h3 id="modalTitle">frpc 配置</h3><pre id="modalBody"></pre><div class="modal-actions"><button class="ghost-btn" id="modalClose" type="button">关闭</button><button class="primary-btn" id="modalCopy" type="button">复制配置</button></div></div></div>
-<script src="/assets/user.js?v=2212"></script>
+<script src="/assets/user.js?v=2214"></script>
 </body>
 </html>

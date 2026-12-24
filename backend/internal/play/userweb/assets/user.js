@@ -149,13 +149,55 @@
   }
 
   function switchAuth(tab) {
-    $('tabLogin').classList.toggle('on', tab === 'login'); $('tabRegister').classList.toggle('on', tab === 'register');
+    var isLogin = tab === 'login' || tab === 'codelogin' || tab === 'forgot';
+    $('tabLogin').classList.toggle('on', isLogin); $('tabRegister').classList.toggle('on', tab === 'register');
     $('loginForm').classList.toggle('hidden', tab !== 'login'); $('registerForm').classList.toggle('hidden', tab !== 'register');
+    var cf = $('codeLoginForm'), ff = $('forgotForm');
+    if (cf) cf.classList.toggle('hidden', tab !== 'codelogin');
+    if (ff) ff.classList.toggle('hidden', tab !== 'forgot');
     authMsg('');
   }
   $('toLogin').onclick = function () { switchAuth('login'); $('authCard').scrollIntoView({ behavior: 'smooth' }); };
   $('tabLogin').onclick = function () { switchAuth('login'); };
   $('tabRegister').onclick = function () { switchAuth('register'); };
+
+  /* ============ 多种登录：邮箱验证码登录 / 忘记密码 ============ */
+  $('toCodeLogin').onclick = function () { switchAuth('codelogin'); };
+  $('toForgot').onclick = function () { switchAuth('forgot'); };
+  $('backToPwdFromCode').onclick = function () { switchAuth('login'); };
+  $('backToPwdFromForgot').onclick = function () { switchAuth('login'); };
+  function sendCodeTo(btn, email, endpoint, okText) {
+    if (!email) { authMsg('先填邮箱再发验证码'); return; }
+    btn.disabled = true; btn.textContent = '发送中…';
+    api(endpoint, { method: 'POST', body: { email: email } }).then(function (d) {
+      authMsg(d.dev_code ? ('验证码已发送（开发模式：' + d.dev_code + '）') : (okText || '验证码已发送，请查收邮箱（10 分钟内有效）'), true);
+      startCountdown(btn);
+    }).catch(function (e) { authMsg(e.message || '发送失败'); btn.disabled = false; btn.textContent = '发送验证码'; });
+  }
+  $('sendLoginCodeBtn').onclick = function () { sendCodeTo(this, $('codeEmail').value.trim(), '/api/auth/send-login-code'); };
+  $('sendForgotCodeBtn').onclick = function () { sendCodeTo(this, $('forgotEmail').value.trim(), '/api/auth/forgot-code'); };
+  $('codeLoginForm').onsubmit = function (ev) {
+    ev.preventDefault();
+    var b = $('codeLoginBtn'); b.disabled = true; b.textContent = '登录中…';
+    api('/api/auth/login-code', { method: 'POST', body: { email: $('codeEmail').value.trim(), code: $('loginCode').value.trim() } }).then(function (d) {
+      state.token = d.token; localStorage.setItem(TOKEN_KEY, d.token);
+      b.disabled = false; b.textContent = '验证码登录';
+      return bootConsole();
+    }).catch(function (e) { authMsg(e.message || '登录失败'); b.disabled = false; b.textContent = '验证码登录'; });
+  };
+  $('forgotForm').onsubmit = function (ev) {
+    ev.preventDefault();
+    var p1 = $('forgotPassword').value, p2 = $('forgotPassword2').value;
+    if (p1 !== p2) { authMsg('两次输入的新密码不一致'); return; }
+    if (p1.length < 8) { authMsg('密码长度需为 8–72 位'); return; }
+    var b = $('resetBtn'); b.disabled = true; b.textContent = '重置中…';
+    api('/api/auth/reset-password', { method: 'POST', body: { email: $('forgotEmail').value.trim(), code: $('forgotCode').value.trim(), password: p1 } }).then(function (d) {
+      state.token = d.token; localStorage.setItem(TOKEN_KEY, d.token);
+      b.disabled = false; b.textContent = '重置密码并登录';
+      authMsg('密码已重置，已为你自动登录', true);
+      return bootConsole();
+    }).catch(function (e) { authMsg(e.message || '重置失败'); b.disabled = false; b.textContent = '重置密码并登录'; });
+  };
 
   $('sendCodeBtn').onclick = function () {
     var email = $('regEmail').value.trim();
@@ -198,7 +240,7 @@
     state.tab = 'overview'; syncNav('overview');
     try { var au = $('audioEl'); if (au) { au.pause(); au.removeAttribute('src'); } } catch (e) {}
     state.music.playing = false; var mp = $('miniplayer'); if (mp) mp.classList.add('hidden');
-    stopTraffic(); showLanding(); authMsg('已退出登录', true);
+    stopTraffic(); showLanding(); switchAuth('login'); authMsg('已退出登录', true);
   };
 
   function renderMe() {

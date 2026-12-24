@@ -82,6 +82,10 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/auth/register", s.handleRegister)
 	mux.HandleFunc("POST /api/auth/send-code", s.handleSendCode)
 	mux.HandleFunc("POST /api/auth/login", s.handleLogin)
+	mux.HandleFunc("POST /api/auth/send-login-code", s.handleSendLoginCode)
+	mux.HandleFunc("POST /api/auth/login-code", s.handleLoginCode)
+	mux.HandleFunc("POST /api/auth/forgot-code", s.handleForgotCode)
+	mux.HandleFunc("POST /api/auth/reset-password", s.handleResetPassword)
 	mux.HandleFunc("POST /api/auth/logout", s.auth(s.handleLogout))
 	mux.HandleFunc("GET /api/me", s.auth(s.handleMe))
 	// friends

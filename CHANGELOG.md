@@ -1,5 +1,15 @@
 # 更新日志（CHANGELOG）
 
+## v2.19.0 — 2026-12-24
+
+- **多种登录方式：邮箱验证码登录 + 忘记密码（重置）**
+  - 新增公开接口：`POST /api/auth/send-login-code`（给已注册邮箱发登录验证码）、`POST /api/auth/login-code`（验证码登录）、`POST /api/auth/forgot-code`（忘记密码发重置验证码）、`POST /api/auth/reset-password`（验证码重置密码并自动登录）。
+  - 验证码独立存 `auth_codes(email, purpose, code, expires_at)` 表（purpose=login/reset，10 分钟有效、一次性、60s 重发节流），与注册验证码互不影响；重置密码后删除该用户所有旧 sessions（让旧登录失效）再发新 session。
+  - 登录卡片：保留邮箱+密码登录；新增「用邮箱验证码登录」「忘记密码？」入口；验证码登录表单（邮箱+6位验证码+发送按钮 60s 倒计时）；忘记密码表单（邮箱+验证码+新密码×2 → 重置并自动登录）；登出后回到密码登录表单。
+  - 链接按钮（.link-btn）深绿虚线下划线 hover 粉，贴合手账风。
+  - 已编译部署家里 playd；实测：send-login-code/forgot-code 200（真实发信成功）、错误验证码 400、验证码登录 200 → junyu、重置临时密码 200 → 新密码可登录 / 旧密码 401 → 再重置回原密码成功；Playwright：链接可见 → 验证码表单 → 注入验证码登录 → 进入控制台 → 退出 → 忘记密码表单 → 返回密码登录，0 pageerror。
+
+
 ## v2.18.0 — 2026-12-24
 
 - **B 站搜索增强**：`/api/user/bili/search` 支持 `page` / `page_size`（默认 30，最大 50，页 1–50），返回 `num_pages / num_results / has_more`；对 B 站风控/非 JSON 响应重试 3 次（指数退避 300/600/900ms），失败提示友好。前端「追番 / B 站」：搜索结果显示「共约 N 条 · 第 X/Y 页」+ 每页 30 条；底部「**加载更多 ↓**」追加下一页、到最后一页提示「已到最后一页」；热门模式显示「热门视频」状态；`biliMore()` 防重复点击。
