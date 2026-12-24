@@ -7,9 +7,11 @@
 <meta name="referrer" content="no-referrer" />
 <meta name="theme-color" content="#fffaf4" />
 <title>岚桥 LANQIAO · 内网穿透 &amp; 游戏联机</title>
-<link rel="stylesheet" href="/assets/style.css?v=2151" />
+<link rel="stylesheet" href="/assets/style.css?v=2200" />
 </head>
-<body>
+<body class="handbook tpl-3 on-landing">
+
+<!-- ================= landing（旧版登录 / 注册，原样保留） ================= -->
 <div id="landing">
   <div class="aurora"><i></i><i></i><i></i></div>
   <div class="deco deco-1">🌸</div><div class="deco deco-2">✨</div><div class="deco deco-3">🍀</div><div class="deco deco-4">💚</div>
@@ -17,7 +19,7 @@
     <div class="brand"><span class="mark">岚</span><span class="bname">岚桥<small>LANQIAO · 内网穿透 &amp; 游戏联机</small></span></div>
     <div class="top-actions">
       <a class="ghost-btn" href="/download">下载游戏客户端</a>
-      <button class="ghost-btn" id="toLogin">登录</button>
+      <button class="ghost-btn" id="toLogin" type="button">登录</button>
     </div>
   </header>
 
@@ -68,74 +70,178 @@
   <footer class="landing-foot">岚桥 LANQIAO · FRP 内网穿透 × Minecraft 联机 · <a href="https://github.com/Q-zhiai/lanqiao-FRP" target="_blank" rel="noreferrer">GitHub</a><div class="credit">插画来自 nekos.best（Pixiv 画师：音彗こめと、白滝SEAICE、Ryuka 等）· 仅作站点装饰，版权归原作者 · <a href="/assets/gallery.jpg" target="_blank" rel="noreferrer">🖼 查看全部插图</a></div></footer>
 </div>
 
+<!-- ================= handbook-v2 手账装饰层（仅控制台显示） ================= -->
+<!-- 统一细线图标 sprite -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.2 12 4l9 7.2"/><path d="M5.5 10v10h4.6v-5.2h3.8V20h4.6V10"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17"/><path d="M12 3.5c3.6 3.6 3.6 13.4 0 17-3.6-3.6-3.6-13.4 0-17z"/></symbol>
+  <symbol id="i-game" viewBox="0 0 24 24"><path d="M7 8h10c2.5 0 4 2 4 4 0 2.4-1.8 3.4-3.2 2.4L15.6 13H8.4l-2.2 1.4C4.8 15.4 3 14.4 3 12c0-2 1.5-4 4-4z"/><path d="M8 10.6v2.2M6.9 11.7h2.2M15.6 11.2h.01M17.6 12.6h.01"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9.3 17.8V6.2l10-2v11.4"/><circle cx="7" cy="17.8" r="2.3"/><circle cx="17" cy="15.6" r="2.3"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3.5" y="7" width="17" height="12.5" rx="2.5"/><path d="M8 3.5 12 7l4-3.5M9.5 22h5"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20C5.4 15.2 3.6 9.8 7.5 7.2 9.9 5.7 12 8 12 8s2.1-2.3 4.5-.8c3.9 2.6 2.1 8-4.5 12.8z"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="8.5" cy="9.8" r="1.7"/><path d="M4 16.5 9 11.7l3.8 3.3 2.9-2.5 4.3 4"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3.5 20.5 8 12 12.5 3.5 8z"/><path d="M4.5 12.3 12 16.4l7.5-4.1M4.5 16.3 12 20.4l7.5-4.1"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11.5M7.5 11l4.5 4.5L16.5 11M4.5 19.5h15"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5H6.8A1.8 1.8 0 0 0 5 6.3v11.4a1.8 1.8 0 0 0 1.8 1.8H14M13 12h7M16.8 8.6 20.2 12l-3.4 3.4"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M4 9.6c4.6-4 11.4-4 16 0M7 12.9c2.8-2.4 7.2-2.4 10 0M9.8 16c1.1-1 3.3-1 4.4 0M12 19.2h.01"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 7.1L21 12l-7.1 1.9L12 21l-1.9-7.1L3 12l7.1-1.9z"/></symbol>
+  <symbol id="i-flower" viewBox="0 0 24 24"><circle cx="12" cy="6.8" r="2.6"/><circle cx="17.3" cy="10.7" r="2.6"/><circle cx="15.3" cy="16.9" r="2.6"/><circle cx="8.7" cy="16.9" r="2.6"/><circle cx="6.7" cy="10.7" r="2.6"/><circle cx="12" cy="12" r="2.2"/></symbol>
+  <symbol id="i-clover" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.4"/><circle cx="8" cy="13.2" r="3.4"/><circle cx="16" cy="13.2" r="3.4"/><path d="M12 14v6.5"/></symbol>
+  <symbol id="i-plane" viewBox="0 0 24 24"><path d="M3.5 11.5 20.5 4l-6 16-3.2-6.6L3.5 11.5z"/><path d="M20.5 4 11.3 13.4"/></symbol>
+  <symbol id="i-tape" viewBox="0 0 24 24"><circle cx="10.5" cy="12" r="6.5"/><circle cx="10.5" cy="12" r="2.2"/><path d="M16.8 9.5c2.2.8 3.7 2.5 3.7 4.8"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M7 7l1 12.5h8L17 7M10 10.5v6M14 10.5v6"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.8A2.3 2.3 0 0 0 13.2 4.5H6.8A2.3 2.3 0 0 0 4.5 6.8v6.4a2.3 2.3 0 0 0 2.3 2.3h1.7"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4.2h-4.2"/></symbol>
+</svg>
+
+<!-- 最左 56px 手账拼贴轨 -->
+<div class="edge-rail" aria-hidden="true">
+  <span class="er-tape t1"></span><span class="er-tape t2"></span><span class="er-tape t3"></span><span class="er-tape t4"></span>
+  <span class="er-word">LANQIAO DIARY</span>
+</div>
+
+<!-- 背景拼贴层（固定角落，不遮内容） -->
+<div class="bg-scrap">
+  <span class="bs bs-sticker bs-st1" aria-hidden="true">🍓</span>
+  <button class="bs bs-sticker pin-sticker bs-p1" type="button" data-depth="3" aria-label="贴纸彩蛋"><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg></button>
+  <button class="bs bs-sticker pin-sticker bs-p2" type="button" data-depth="5" aria-label="贴纸彩蛋"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg></button>
+  <button class="bs bs-sticker pin-sticker bs-p3" type="button" data-depth="4" aria-label="贴纸彩蛋"><svg class="ic" aria-hidden="true"><use href="#i-flower"/></svg></button>
+  <div class="bs bs-photo p1 polaroid" data-depth="4"><img src="/assets/anime-bg12.jpg" alt=""><span>今日份风景 ♡</span></div>
+  <div class="bs bs-photo p2 polaroid" data-depth="6"><img src="/assets/anime-chibi2.jpg" alt=""><span>打工中…</span></div>
+  <div class="bs bs-ticket" data-depth="3" aria-hidden="true"><b>岚桥号 · 单程</b><span>好朋友的服务器 → 我的世界</span></div>
+  <div class="bs bs-doodle" data-depth="2" aria-hidden="true">今日も がんばる ✎</div>
+  <div class="bs bs-stamp" data-depth="4" aria-hidden="true">60</div>
+</div>
+
+<!-- 左侧手账拼贴列（≥1420 显示，只读装饰 + 2 个可点互动） -->
+<div class="left-zone">
+  <span class="lz-tape-h" aria-hidden="true"></span>
+  <button class="lz-pola lz-pola-a" type="button" aria-label="手账拍立得：点击翻面看背签">
+    <span class="lz-pola-inner">
+      <span class="lz-face"><img src="/assets/anime-chibi2.jpg" alt="手账拍立得照片"><i>今日も元気 ♪</i></span>
+      <span class="lz-back"><b>がんばって！<br>— 岚桥手账 —</b></span>
+    </span>
+  </button>
+  <div class="lz-pola-static lz-pola-b" aria-hidden="true">
+    <span class="lz-face"><img src="/assets/anime-chibi.jpg" alt=""><i>打工中…</i></span>
+  </div>
+  <div class="lz-memo" aria-hidden="true">
+    <h4>今日の予定</h4>
+    <ul>
+      <li class="done"><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="1.5" y="1.5" width="11" height="11" rx="3.5"/><path d="M3.8 7.6 6 9.8l4-5"/></svg>FRP 隧道加一条</li>
+      <li><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="1.5" y="1.5" width="11" height="11" rx="3.5"/></svg>和朋友联机建房</li>
+      <li><svg viewBox="0 0 14 14" aria-hidden="true"><rect x="1.5" y="1.5" width="11" height="11" rx="3.5"/></svg>早睡（大概）</li>
+    </ul>
+  </div>
+  <div class="lz-title" aria-hidden="true">岚桥手账</div>
+  <div class="lz-ticket" aria-hidden="true"><b>LANQIAO<br>EXPRESS</b><span>单程 · 好朋友的服务器</span><i class="lz-tear" aria-hidden="true"></i></div>
+  <button class="lz-stamp" type="button" aria-label="印章：点击盖章">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="18" r="12.5" stroke-dasharray="2 2"/><path d="M9 24 Q20 10 31 24 L31 27 L9 27 Z"/><path d="M14 15 l2.5 -4 l2.5 4 M21 14 l2.5 -4 l2.5 4" stroke-linecap="round"/></svg>
+  </button>
+  <span class="lz-sticker lz-s1" aria-hidden="true"><svg aria-hidden="true"><use href="#i-flower"/></svg></span>
+  <span class="lz-sticker lz-s2" aria-hidden="true"><svg aria-hidden="true"><use href="#i-clover"/></svg></span>
+  <span class="lz-sticker lz-s3" aria-hidden="true"><svg aria-hidden="true"><use href="#i-spark"/></svg></span>
+  <span class="lz-sticker lz-s4" aria-hidden="true"><svg aria-hidden="true"><use href="#i-tape"/></svg></span>
+  <span class="lz-sticker lz-s5" aria-hidden="true"><svg aria-hidden="true"><use href="#i-plane"/></svg></span>
+  <span class="lz-tape-b" aria-hidden="true"></span>
+</div>
+<span class="corner-tape ct-tr" aria-hidden="true"></span>
+<span class="corner-tape ct-bl" aria-hidden="true"></span>
+<span class="corner-tape ct-br" aria-hidden="true"></span>
+
+<!-- ================= 控制台（handbook-v2 手账工作台） ================= -->
 <div id="console" class="hidden">
   <header class="c-top">
-    <div class="brand"><span class="mark">岚</span><span class="bname">岚桥<small>用户中心</small></span></div>
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg class="mark-light" viewBox="0 0 40 40" role="img"><circle cx="20" cy="18" r="15" fill="#12A874"/><circle cx="20" cy="18" r="12.5" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="2 2"/><path d="M9 24 Q20 10 31 24 L31 27 L9 27 Z" fill="#fff"/><path d="M9 24 Q20 10 31 24" fill="none" stroke="#12A874" stroke-width="1"/><path d="M14 15 l2.5 -4 l2.5 4 M21 14 l2.5 -4 l2.5 4" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="31" cy="7" r="5" fill="#FF9EC4" stroke="#fff" stroke-width="1.5"/><text x="20" y="37" text-anchor="middle" font-size="8.5" fill="#075E43" font-family="ZCOOL KuaiLe">岚桥</text></svg>
+        <svg class="mark-dark" viewBox="0 0 40 40" role="img"><circle cx="20" cy="18" r="15" fill="#1E2A55"/><circle cx="20" cy="18" r="12.5" fill="none" stroke="#9FF5D0" stroke-width="1.2" stroke-dasharray="2 2" opacity=".8"/><path d="M9 24 Q20 10 31 24 L31 27 L9 27 Z" fill="#9FF5D0"/><path d="M9 24 Q20 10 31 24" fill="none" stroke="#1E2A55" stroke-width="1"/><path d="M14 15 l2.5 -4 l2.5 4 M21 14 l2.5 -4 l2.5 4" stroke="#9FF5D0" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="31" cy="7" r="5" fill="#FF9EC4" stroke="#1E2A55" stroke-width="1.5"/><text x="20" y="37" text-anchor="middle" font-size="8.5" fill="#E8ECFF" font-family="ZCOOL KuaiLe">岚桥</text></svg>
+      </span>
+      <span class="bname">岚桥<small>用户中心 · 手账工作台</small></span>
+    </div>
     <div class="c-top-right">
-      <button class="ghost-btn" id="bgBtn" type="button">🎨 换背景</button>
-      <a class="ghost-btn" href="/download">下载游戏客户端</a>
+      <button class="ghost-btn" id="bgBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-image"/></svg>换背景</button>
+      <a class="ghost-btn" href="/download"><svg class="ic" aria-hidden="true"><use href="#i-download"/></svg>下载游戏客户端</a>
       <span class="me" id="meChip"></span>
-      <button class="ghost-btn" id="logoutBtn" type="button">退出</button>
+      <button class="ghost-btn danger-ghost" id="logoutBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-logout"/></svg>退出</button>
+      <button class="ghost-btn top-tpl-btn" id="topTplBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>换模板</button>
     </div>
   </header>
+
+  <nav class="m-nav" id="mNav" aria-label="主导航">
+    <button data-tab="overview" class="on" type="button"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>概览</span></button>
+    <button data-tab="frp" type="button"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg><span>FRP 隧道</span></button>
+    <button data-tab="game" type="button"><svg class="ic" aria-hidden="true"><use href="#i-game"/></svg><span>游戏房间</span></button>
+    <button data-tab="music" type="button"><svg class="ic" aria-hidden="true"><use href="#i-music"/></svg><span>摸鱼电台</span></button>
+    <button data-tab="bili" type="button"><svg class="ic" aria-hidden="true"><use href="#i-tv"/></svg><span>追番 B 站</span></button>
+    <button data-tab="profile" type="button"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg><span>个人资料</span></button>
+  </nav>
+
   <div class="c-layout">
-    <aside class="c-side" id="cSide" data-tpl="1">
-      <span class="side-orn orn-1">🌸</span><span class="side-orn orn-2">✦</span><span class="side-orn orn-3">🍀</span>
+    <aside class="c-side" id="cSide" data-tpl="3">
+      <span class="side-stamp" aria-hidden="true">
+        <svg class="mark-light" viewBox="0 0 40 40"><circle cx="20" cy="18" r="15" fill="#12A874"/><circle cx="20" cy="18" r="12.5" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="2 2"/><path d="M9 24 Q20 10 31 24 L31 27 L9 27 Z" fill="#fff"/><path d="M9 24 Q20 10 31 24" fill="none" stroke="#12A874" stroke-width="1"/><path d="M14 15 l2.5 -4 l2.5 4 M21 14 l2.5 -4 l2.5 4" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="31" cy="7" r="5" fill="#FF9EC4" stroke="#fff" stroke-width="1.5"/><text x="20" y="37" text-anchor="middle" font-size="8.5" fill="#075E43" font-family="ZCOOL KuaiLe">岚桥</text></svg>
+        <svg class="mark-dark" viewBox="0 0 40 40"><circle cx="20" cy="18" r="15" fill="#1E2A55"/><circle cx="20" cy="18" r="12.5" fill="none" stroke="#9FF5D0" stroke-width="1.2" stroke-dasharray="2 2" opacity=".8"/><path d="M9 24 Q20 10 31 24 L31 27 L9 27 Z" fill="#9FF5D0"/><path d="M9 24 Q20 10 31 24" fill="none" stroke="#1E2A55" stroke-width="1"/><path d="M14 15 l2.5 -4 l2.5 4 M21 14 l2.5 -4 l2.5 4" stroke="#9FF5D0" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="31" cy="7" r="5" fill="#FF9EC4" stroke="#1E2A55" stroke-width="1.5"/><text x="20" y="37" text-anchor="middle" font-size="8.5" fill="#E8ECFF" font-family="ZCOOL KuaiLe">岚桥</text></svg>
+      </span>
+      <span class="side-orn orn-1" aria-hidden="true">🌸</span><span class="side-orn orn-2" aria-hidden="true">✦</span><span class="side-orn orn-3" aria-hidden="true">🍀</span>
       <div class="side-profile">
-        <div class="sp-cover"><img src="/assets/anime-room.jpg" alt="" /></div>
-        <span class="sp-tape"></span>
-        <img class="sp-avatar" id="sideAvatar" src="/assets/anime-chibi.jpg" alt="" />
+        <div class="sp-cover"><img src="/assets/anime-room.jpg" alt=""></div>
+        <span class="sp-tape" aria-hidden="true"></span>
+        <img class="sp-avatar" id="sideAvatar" src="/assets/anime-chibi.jpg" alt="">
         <div class="sp-name" id="sideName">岚桥居民</div>
         <div class="sp-badges"><span>🌸 岚桥居民</span><span>✦ LV.1</span></div>
         <div class="sp-quote" id="sideQuote">今天也要元气满满哦～</div>
       </div>
       <div class="side-portrait">
-        <img src="/assets/anime-bg12.jpg" alt="" />
+        <img src="/assets/anime-bg12.jpg" alt="">
         <div class="sp2-meta"><b id="sideName2">岚桥居民</b><span>✦ 岚桥居民 · LV.1</span></div>
       </div>
       <div class="side-scrap">
-        <div class="polaroid"><img src="/assets/anime-chibi.jpg" alt="" /><span id="sideQuote2">小樱的日常 ♡</span></div>
-        <span class="scrap-sticker s1">🌸</span><span class="scrap-sticker s2">✿</span><span class="scrap-sticker s3">★</span>
-        <div class="scrap-note">今日份可爱已送达～</div>
+        <div class="polaroid" id="sidePolaroid"><img src="/assets/anime-chibi.jpg" alt="手账照片"><span id="sideQuote2">岚桥居民的日常 ♡</span></div>
+        <button class="scrap-sticker s1" type="button" aria-label="贴纸彩蛋">🌸</button><button class="scrap-sticker s2" type="button" aria-label="贴纸彩蛋">✿</button><button class="scrap-sticker s3" type="button" aria-label="贴纸彩蛋">★</button>
+        <div class="scrap-note">今日份可爱已送达～<br>点贴纸有惊喜 ✧</div>
       </div>
-      <div class="side-divider"><span>✿</span></div>
-      <nav class="c-nav">
-        <button data-tab="overview" class="on" type="button">🏠 概览</button>
-        <button data-tab="frp" type="button">🌐 我的 FRP 隧道</button>
-        <button data-tab="game" type="button">🎮 游戏房间</button>
-        <button data-tab="music" type="button">🎵 摸鱼电台</button>
-        <button data-tab="bili" type="button">📺 追番 / B 站</button>
-        <button data-tab="profile" type="button">🎀 个人资料</button>
+      <div class="side-divider" aria-hidden="true"><span>✿</span></div>
+      <nav class="c-nav" aria-label="侧栏导航">
+        <button data-tab="overview" class="on" type="button"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span>概览</span></button>
+        <button data-tab="frp" type="button"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg><span>我的 FRP 隧道</span></button>
+        <button data-tab="game" type="button"><svg class="ic" aria-hidden="true"><use href="#i-game"/></svg><span>游戏房间</span></button>
+        <button data-tab="music" type="button"><svg class="ic" aria-hidden="true"><use href="#i-music"/></svg><span>摸鱼电台</span></button>
+        <button data-tab="bili" type="button"><svg class="ic" aria-hidden="true"><use href="#i-tv"/></svg><span>追番 / B 站</span></button>
+        <button data-tab="profile" type="button"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg><span>个人资料</span></button>
       </nav>
       <div class="traffic-card" id="trafficCard">
-        <div class="tc-title"><span>📶 流量检测</span><span class="tc-dot" id="tcDot"></span></div>
+        <div class="tc-title"><span><svg class="ic" aria-hidden="true"><use href="#i-wifi"/></svg>流量检测</span><span class="tc-dot" id="tcDot" aria-hidden="true"></span></div>
         <div class="tc-num"><span>今日上行</span><b id="tcIn">—</b></div>
         <div class="tc-num"><span>今日下行</span><b id="tcOut">—</b></div>
         <div class="tc-row"><span>今日合计</span><b id="tcTotal">—</b></div>
         <div class="tc-row"><span>在线映射</span><b id="tcOnline">—</b></div>
         <div class="tc-row"><span>当前连接</span><b id="tcConns">—</b></div>
-        <div class="tc-bar"><i id="tcBar"></i></div>
+        <div class="tc-bar" aria-hidden="true"><i id="tcBar"></i></div>
         <div class="tc-hint" id="tcHint">每 4 秒自动刷新 · 统计今日用量</div>
       </div>
-      <div class="side-mascot"><img src="/assets/anime-chibi.jpg" alt="" /><span>夜深了也要早点睡哦～</span></div>
+      <div class="side-mascot"><img src="/assets/anime-chibi.jpg" alt=""><span>夜深了也要早点睡哦～</span></div>
       <div class="side-ribbon">♡ 岚桥 · 与你同行 ♡</div>
-      <button class="side-tpl-btn" id="sideTplBtn" type="button">🎨 换侧栏模板 <span id="sideTplNum">1/4</span></button>
+      <button class="side-tpl-btn" id="sideTplBtn" type="button"><svg class="ic" aria-hidden="true"><use href="#i-layers"/></svg>换侧栏模板 <span id="sideTplNum">3/7</span></button>
     </aside>
     <main id="view"></main>
   </div>
 </div>
 
+<!-- ================= 迷你播放器 / 提示 / 气泡 / 配置弹窗 ================= -->
 <div id="miniplayer" class="miniplayer hidden">
   <img id="mpCover" alt="" />
   <div class="mp-info"><b id="mpTitle">—</b><span id="mpSinger">—</span></div>
-  <button class="ghost-btn small-btn" id="mpPlay">⏸</button>
-  <button class="ghost-btn small-btn" id="mpClose">✕</button>
+  <button class="ghost-btn small-btn" id="mpPlay" type="button" aria-label="播放或暂停">⏸</button>
+  <button class="ghost-btn small-btn" id="mpClose" type="button" aria-label="关闭播放器">✕</button>
   <audio id="audioEl" preload="none"></audio>
 </div>
 
+<span id="bubble" class="bubble" aria-live="polite"></span>
 <div id="toast" class="toast"></div>
-<div id="modal" class="modal hidden"><div class="modal-card"><h3 id="modalTitle">frpc 配置</h3><pre id="modalBody"></pre><div class="modal-actions"><button class="ghost-btn" id="modalClose">关闭</button><button class="primary-btn" id="modalCopy">复制配置</button></div></div></div>
-<canvas id="trail"></canvas>
-<script src="/assets/user.js?v=2151"></script>
+<div id="modal" class="modal hidden"><div class="modal-card"><h3 id="modalTitle">frpc 配置</h3><pre id="modalBody"></pre><div class="modal-actions"><button class="ghost-btn" id="modalClose" type="button">关闭</button><button class="primary-btn" id="modalCopy" type="button">复制配置</button></div></div></div>
+<script src="/assets/user.js?v=2200"></script>
 </body>
 </html>
