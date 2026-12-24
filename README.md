@@ -48,7 +48,7 @@ lanqiao/
 
 > 下面 `panel.example.com` = 后台面板域名，`play.example.com` = 用户端域名，`example.com` = 你的根域名，全部换成你自己的。域名 A 记录都先解析到服务器公网 IP。
 
-### 方式 A · 单机全装（一台有公网 IP 的 Ubuntu，最省事）
+### 方式 A · 单机全装（一台有公网 IP 的 Ubuntu，）
 
 ```bash
 # 1. 后台管理端 + 主 FRP 节点 + Caddy HTTPS
