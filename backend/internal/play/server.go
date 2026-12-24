@@ -90,6 +90,9 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/auth/login-code", s.handleLoginCode)
 	mux.HandleFunc("POST /api/auth/forgot-code", s.handleForgotCode)
 	mux.HandleFunc("POST /api/auth/reset-password", s.handleResetPassword)
+	mux.HandleFunc("POST /api/auth/one-time-code", s.auth(s.handleOneTimeCode))
+	mux.HandleFunc("POST /api/auth/exchange", s.handleAuthExchange)
+	mux.HandleFunc("GET /auth/bridge", s.handleAuthBridgePage)
 	mux.HandleFunc("POST /api/auth/logout", s.auth(s.handleLogout))
 	mux.HandleFunc("GET /api/me", s.auth(s.handleMe))
 	// friends

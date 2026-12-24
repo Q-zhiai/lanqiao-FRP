@@ -1,5 +1,15 @@
 # 更新日志（CHANGELOG）
 
+## v2.22.0 — 2026-12-24
+
+- **客户端 ↔ 网页自动登录打通（服务端部分）**：playd 新增
+  - `POST /api/auth/one-time-code`（需登录 Bearer）：签发一次性授权码（48 hex、60 秒有效、单次使用），返回 `{code, expires_in:60}`
+  - `POST /api/auth/exchange` `{code}`：先删后用防并发重放 → 校验过期/封禁 → 新建 30 天会话，返回 `{token, user}`
+  - `GET /auth/bridge?code=…`：浏览器自动登录落地页（手账风，读到 code 后调 exchange、把 token 写入 `localStorage.lq_user_token` 后跳转 `/`）；新增 `auth_one_time` 表并自动清理过期码
+  - 实测：登录 → one-time-code 200 → exchange 200 → 新 token `/api/me` = junyu；同码复用 400；伪造码 400；未登录 401；bridge 页 200。已部署家里 playd。
+- 客户端调用约定：网页/客户端任一已登录 → 调 one-time-code → 打开 `https://<play 域名>/auth/bridge?code=<code>` 或 `lanqiao://auth?code=<code>&server=<server>` → 另一端 exchange 拿 token 自动登录。
+
+
 ## v2.21.3 — 2026-12-24
 
 - **随机歌单改为「多位歌手混合」**：之前随机词是单个歌手（如「赵雷」）→ 30 首全是同一个人的歌、歌手重复 → 现在：
