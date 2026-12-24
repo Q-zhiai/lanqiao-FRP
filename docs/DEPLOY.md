@@ -41,7 +41,7 @@
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install.sh | sudo bash -s -- \
-  --domain panel.example.com --email you@example.com --yes
+  --domain panel.example.com --tunnel-domain example.com --email you@example.com --yes
 ```
 
 - 安装内容：`/opt/lanqiao/bin/lanqiao`（控制面）+ `/opt/lanqiao/bin/frps` + Caddy + systemd `lanqiao` / `lanqiao-frps`；`/opt/lanqiao/web`（后台前端）
@@ -49,7 +49,7 @@ curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install.sh
 - 初始管理员账号 `admin`，密码在安装输出里（`/etc/lanqiao/` 下也有记录）；**登录后立刻改密码**
 - 验证：`curl -sS https://panel.example.com/api/health` 返回 `{"ok":true}`
 
-常用参数（完整见 `install.sh --help`）：`--domain` 面板域名、`--tunnel-domain` 隧道根域名（默认同 `--domain` 的根域）、`--email` ACME 邮箱、`--public-host` 公网 IP、`--release-file` 离线发布包、`--no-https` 纯 IP 模式、`--dry-run`。
+常用参数（完整见 `install.sh --help`）：`--domain` 面板域名、`--tunnel-domain` 隧道根域名（**默认等于 `--domain`，务必显式传根域 `example.com`**；否则映射会变成 `xxx.panel.example.com`、play 子域对不上）、`--email` ACME 邮箱、`--public-host` 公网 IP、`--release-file` 离线发布包、`--no-https` 纯 IP 模式、`--dry-run`。
 
 ### 不想一键？本地发布包 / 手动
 
@@ -72,6 +72,7 @@ curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install-pl
 - Caddy 增加 `play.example.com → 127.0.0.1:18090` 站点并自动签证书
 - 与面板同机时自动把 `LQ_PLAY_ADMIN_URL` 指到本机 18090（面板「联机管理」可用）
 - 初始联机管理密码在安装输出 / `/etc/lanqiao-play/play.env` 的 `PLAY_ADMIN_PASSWORD`
+- **独立机器（有公网 IP，但不与面板同机）**：在那台机器上跑 `install-play.sh` 后，到面板服务器改两处并重启：`/etc/lanqiao/lanqiao.env` 里 `LQ_PLAY_ADMIN_URL=https://play.example.com`、`LQ_PLAY_ADMIN_PASSWORD` 与 `play.env` 的 `PLAY_ADMIN_PASSWORD` 保持一致 → `systemctl restart lanqiao`
 
 ---
 

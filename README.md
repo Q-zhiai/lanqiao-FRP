@@ -52,11 +52,14 @@ lanqiao/
 
 ```bash
 # 1. 后台管理端 + 主 FRP 节点 + Caddy HTTPS
-curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install.sh | sudo bash -s -- --domain panel.example.com --email you@example.com
+curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install.sh | sudo bash -s -- --domain panel.example.com --tunnel-domain example.com --email you@example.com
 
 # 2. 同一台再装联机服务端（用户端网页 + 游戏联机 + 联动面板的「联机管理」）
 curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install-play.sh | sudo bash -s -- --domain play.example.com --email you@example.com --yes
 ```
+
+> `--tunnel-domain example.com` 是**隧道根域**（用户 HTTP 映射变成 `xxx.example.com`，playd 子域是 `play.example.com`）。不传时默认 = `--domain`（会变成 `xxx.panel.example.com`），所以**示例统一显式传根域**。
+> 一键脚本从 GitHub Releases 最新版下载二进制：`lanqiao-linux-amd64.tar.gz`（管理端发布包）、`playd-linux-amd64`（playd）。
 
 装完：后台 `https://panel.example.com`（admin / 初始密码在 `/etc/lanqiao/*` 或安装结尾输出）；用户端 `https://play.example.com`。
 
@@ -64,7 +67,7 @@ curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install-pl
 
 ```bash
 # ① 云服务器：只装后台管理端（自带 frps + Caddy）
-curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install.sh | sudo bash -s -- --domain panel.example.com --email you@example.com
+curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/install.sh | sudo bash -s -- --domain panel.example.com --tunnel-domain example.com --email you@example.com
 
 # ② 家里 Ubuntu：装 playd + frpc 反穿（脚本会打印云上要做的 2 步）
 curl -fsSL https://raw.githubusercontent.com/Q-zhiai/lanqiao-FRP/main/deploy/play/install-play-behind-frp.sh | sudo bash -s -- \
