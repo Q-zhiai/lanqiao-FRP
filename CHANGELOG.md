@@ -1,5 +1,16 @@
 # 更新日志（CHANGELOG）
 
+## v2.16.1 — 2026-12-24
+
+- **把 play.fmjj.top（联机服务端 + 用户端网页 + 下载/更新 + 数据）迁移到家里 Ubuntu（无公网 IP）**
+  - 云上保留：frp.fmjj.top 管理后台（lanqiao）、frps（7000/18080/17500）、Caddy(443)
+  - 家里跑 playd 127.0.0.1:18090 + `lanqiao-frpc-play.service`（独立 frpc：subdomain=play → 18090）
+  - 云 Caddy：`play.fmjj.top` 的 upstream 由 127.0.0.1:18090 改为 127.0.0.1:18080（frps vhost → 家里 frpc → playd）
+  - `LQ_PLAY_ADMIN_URL` 改为 `https://play.fmjj.top`；家里 play.env：`PLAY_PANEL_INTERNAL_URL=https://frp.fmjj.top`、`PLAY_FRP_ADMIN_URL=https://frp.fmjj.top/lq-frps-admin`（新增 Caddy 路径代理 `uri strip_prefix` → 127.0.0.1:17500，用户流量检测继续可用）
+  - 已从云主机移除旧 `/opt/lanqiao-play`、`/etc/lanqiao-play` 与 `lanqiao-play.service`（备份 `/root/play-migrate.tgz`），18090 无监听
+  - 实测：play 门户 200 / health ok / download 200 (178688) / junyu 登录 200 / traffic ok:true / 联机管理代理 200
+
+
 ## v2.16.0 — 2026-12-24
 
 - **后台「节点管理」+ 节点自助接入向导（阶段 A）**
