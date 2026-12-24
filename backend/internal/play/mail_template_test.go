@@ -50,6 +50,11 @@ func TestVerifyMailTemplate(t *testing.T) {
 				t.Fatalf("%s: html missing %q", purpose, want)
 			}
 		}
+		for _, bad := range []string{"frp.fmjj.top", "space.bilibili.com", "隧道面板", "B 站", "bilibili"} {
+			if strings.Contains(h, bad) {
+				t.Fatalf("%s: html should not contain %q", purpose, bad)
+			}
+		}
 		if os.Getenv("LQ_MAIL_DUMP") != "" {
 			_ = os.WriteFile(os.Getenv("LQ_MAIL_DUMP")+"-"+purpose+".html", htmlBytes, 0o644)
 			_ = os.WriteFile(os.Getenv("LQ_MAIL_DUMP")+"-"+purpose+".eml", raw, 0o644)
@@ -59,7 +64,12 @@ func TestVerifyMailTemplate(t *testing.T) {
 
 func TestVerifyMailTextFallback(t *testing.T) {
 	txt := verifyMailText("login", "654321")
-	if !strings.Contains(txt, "654321") || !strings.Contains(txt, "10 分钟") || !strings.Contains(txt, "play.fmjj.top") {
+	if !strings.Contains(txt, "654321") || !strings.Contains(txt, "10 分钟") || !strings.Contains(txt, "岚桥") {
 		t.Fatalf("plain fallback missing pieces: %q", txt)
+	}
+	for _, bad := range []string{"http", "frp.fmjj.top", "space.bilibili.com", "隧道面板", "B 站"} {
+		if strings.Contains(txt, bad) {
+			t.Fatalf("plain fallback should not contain %q: %q", bad, txt)
+		}
 	}
 }

@@ -37,7 +37,7 @@ func verifyMailParts(purpose, code string) verifyMail {
 		m.Preheader = "你的岚桥联机注册验证码是 " + code + "，10 分钟内有效～"
 		m.Greeting = "欢迎来到岚桥～ 新朋友你好呀！"
 		m.Lead = "你正在注册 <b style=\"color:#075E43;\">岚桥联机</b> 账号，输入下面这 6 位数字就能完成注册啦："
-		m.Tip = "完成注册后，就能拥有自己的手账工作台：FRP 隧道、游戏房间、摸鱼电台、B 站都在等你～"
+		m.Tip = "完成注册后，就能拥有自己的手账工作台：FRP 隧道、游戏房间、摸鱼电台都在等你～"
 		m.Foot = "注册时填写这个验证码即可。"
 	case "reset":
 		m.Subject = "🌸 岚桥联机 · 重置密码验证码"
@@ -69,8 +69,6 @@ func verifyMailText(purpose, code string) string {
 	b.WriteString(m.Foot + "\n")
 	b.WriteString("如果这不是你本人操作，请忽略这封邮件～\n\n")
 	b.WriteString("—— 岚桥 LANQIAO · FRP 内网穿透 × Minecraft 联机\n")
-	b.WriteString("用户中心：https://play.fmjj.top\n隧道面板：https://frp.fmjj.top\nGitHub：https://github.com/Q-zhiai/lanqiao-FRP\n")
-	b.WriteString("B 站：https://space.bilibili.com/1819596639\n")
 	return b.String()
 }
 
@@ -133,13 +131,9 @@ func verifyMailHTML(purpose, code string) string {
       </div>
     </td></tr>
     <tr><td align="center" style="padding:14px 30px 10px 30px;">
-      <a href="https://play.fmjj.top" style="color:#0B7A56;font-weight:700;text-decoration:none;font-size:12px;">🏠 用户中心</a>
-      <span style="color:#C6D4CE;">&nbsp;·&nbsp;</span>
-      <a href="https://frp.fmjj.top" style="color:#0B7A56;font-weight:700;text-decoration:none;font-size:12px;">🛠️ 隧道面板</a>
+      <a href="https://play.fmjj.top" style="color:#0B7A56;font-weight:700;text-decoration:none;font-size:12px;">🏠 岚桥用户中心</a>
       <span style="color:#C6D4CE;">&nbsp;·&nbsp;</span>
       <a href="https://github.com/Q-zhiai/lanqiao-FRP" style="color:#0B7A56;font-weight:700;text-decoration:none;font-size:12px;">🐙 GitHub</a>
-      <span style="color:#C6D4CE;">&nbsp;·&nbsp;</span>
-      <a href="https://space.bilibili.com/1819596639" style="color:#0B7A56;font-weight:700;text-decoration:none;font-size:12px;">📺 B 站</a>
     </td></tr>
     <tr><td align="center" style="padding:0 30px 20px 30px;">
       <div style="font-size:11px;color:#9FB2AA;letter-spacing:1px;line-height:1.7;">岚桥 LANQIAO · FRP 内网穿透 × Minecraft 联机 · 与你同行 ♪</div>
