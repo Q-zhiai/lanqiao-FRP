@@ -336,47 +336,53 @@
     pcTimer = setInterval(tick, 1000);
   }
 
-  /* ============ 手账主题拖尾：纸屑 + 星星 ============ */
-  (function paperTrail() {
+  /* ============ 手账主题拖尾：丝带线条（canvas，平滑淡出，跟手） ============ */
+  (function ribbonTrail() {
     if (reduced && reduced.matches) return;
     if (window.matchMedia && !window.matchMedia('(pointer:fine)').matches) return;
-    var COLS = ['#FF9EC4', '#FFCF66', '#2FD39A', '#FFB6D1'];
-    var wrap = document.createElement('div'); wrap.className = 'trail-layer'; wrap.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(wrap);
-    var MAX = 24, pool = [], idx = 0, lastT = 0, lastX = 0, lastY = 0, raf = 0, active = 0;
-    for (var i = 0; i < MAX; i++) {
-      var e = document.createElement('span'); e.className = 'trail-bit'; wrap.appendChild(e);
-      pool.push({ el: e, x: 0, y: 0, vx: 0, vy: 0, rot: 0, vr: 0, life: 0 });
+    var cv = document.createElement('canvas'); cv.className = 'trail-canvas'; cv.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(cv);
+    var ctx = cv.getContext('2d');
+    var dpr = Math.min(window.devicePixelRatio || 1, 2), W = 0, H = 0;
+    function resize() { W = window.innerWidth; H = window.innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    resize(); window.addEventListener('resize', resize);
+    var pts = [], raf = 0, LIFE = 460;
+    function add(x, y) {
+      var t = performance.now();
+      var last = pts[pts.length - 1];
+      if (last && Math.hypot(x - last.x, y - last.y) < 2.5) { last.x = x; last.y = y; last.t = t; return; }
+      pts.push({ x: x, y: y, t: t });
+      if (pts.length > 70) pts.shift();
+      if (!raf) raf = requestAnimationFrame(frame);
     }
-    function emit(x, y) {
-      var p = pool[idx++ % MAX];
-      p.el.className = 'trail-bit ' + (Math.random() < 0.3 ? 'is-star' : 'is-petal');
-      p.el.style.background = COLS[Math.floor(Math.random() * COLS.length)];
-      p.x = x + (Math.random() * 8 - 4); p.y = y + (Math.random() * 8 - 4);
-      p.vx = (Math.random() - 0.5) * 0.8; p.vy = -0.4 - Math.random() * 0.8;
-      p.rot = Math.random() * 360; p.vr = (Math.random() - 0.5) * 7;
-      p.life = 1; p.el.style.opacity = '1';
-    }
-    function loop() {
-      var any = 0;
-      for (var j = 0; j < MAX; j++) {
-        var p = pool[j]; if (p.life <= 0) continue;
-        p.x += p.vx; p.y += p.vy; p.vy += 0.02; p.rot += p.vr; p.life -= 0.03;
-        if (p.life <= 0) { p.el.style.opacity = '0'; continue; }
-        var sc = 0.6 + p.life * 0.5;
-        p.el.style.transform = 'translate3d(' + (p.x - 4).toFixed(1) + 'px,' + (p.y - 4).toFixed(1) + 'px,0) rotate(' + p.rot.toFixed(0) + 'deg) scale(' + sc.toFixed(2) + ')';
-        p.el.style.opacity = p.life.toFixed(2); any++;
-      }
-      raf = any ? requestAnimationFrame(loop) : 0;
-    }
-    document.addEventListener('pointermove', function (e) {
-      if (reduced && reduced.matches) return;
+    document.addEventListener('pointermove', function (e) { add(e.clientX, e.clientY); }, { passive: true });
+    document.addEventListener('pointerdown', function (e) { add(e.clientX, e.clientY); }, { passive: true });
+    function frame() {
+      raf = 0;
       var now = performance.now();
-      if (now - lastT < 40 && Math.hypot(e.clientX - lastX, e.clientY - lastY) < 24) return;
-      lastT = now; lastX = e.clientX; lastY = e.clientY;
-      emit(e.clientX, e.clientY);
-      if (!raf) raf = requestAnimationFrame(loop);
-    }, { passive: true });
+      while (pts.length && now - pts[0].t > LIFE) pts.shift();
+      ctx.clearRect(0, 0, W, H);
+      if (pts.length < 2) return;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (var i = 1; i < pts.length; i++) {
+        var p0 = pts[i - 1], p1 = pts[i];
+        var pos = i / (pts.length - 1);
+        var age = Math.max(0, 1 - (now - p1.t) / LIFE);
+        var hue = 332 - pos * 172; /* 樱粉 → 薄荷绿 */
+        ctx.strokeStyle = 'hsla(' + hue.toFixed(0) + ',84%,64%,' + Math.min(1, (0.12 + 0.88 * age) * (0.25 + 0.75 * pos)).toFixed(3) + ')';
+        ctx.lineWidth = 1 + pos * 5.2;
+        ctx.beginPath();
+        var mx = (p0.x + p1.x) / 2, my = (p0.y + p1.y) / 2;
+        ctx.moveTo(p0.x, p0.y);
+        ctx.quadraticCurveTo(p0.x, p0.y, mx, my);
+        ctx.quadraticCurveTo(p1.x, p1.y, p1.x, p1.y);
+        ctx.stroke();
+      }
+      /* 笔尖一点高光 */
+      var h = pts[pts.length - 1];
+      ctx.beginPath(); ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.arc(h.x, h.y, 2.2, 0, 6.2832); ctx.fill();
+      raf = requestAnimationFrame(frame);
+    }
   })();
 
   function viewScrapHTML() {

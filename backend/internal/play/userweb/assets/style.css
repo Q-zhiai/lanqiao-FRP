@@ -868,3 +868,6 @@ body.tpl-7 #console::before{opacity:.70}
 .trail-bit{position:absolute;left:0;top:0;width:8px;height:8px;border-radius:50% 0 50% 50%;opacity:0;will-change:transform,opacity;pointer-events:none}
 .trail-bit.is-star{width:10px;height:10px;border-radius:0;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
 @media (prefers-reduced-motion:reduce){.trail-layer{display:none}.pc-clock i{animation:none}}
+
+.trail-canvas{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:96}
+@media (prefers-reduced-motion:reduce){.trail-canvas{display:none}}
