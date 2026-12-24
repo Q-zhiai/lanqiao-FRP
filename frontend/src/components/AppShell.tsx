@@ -1,4 +1,4 @@
-import { Activity, Gamepad2, LayoutDashboard, LogOut, Menu, Plus, Settings, Waypoints, X } from 'lucide-react';
+import { Activity, Gamepad2, LayoutDashboard, LogOut, Menu, Plus, Server, Settings, Waypoints, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -12,10 +12,11 @@ const navigation = [
   { to: '/tunnels', label: '隧道', icon: Waypoints },
   { to: '/activity', label: '动态', icon: Activity },
   { to: '/play-admin', label: '联机管理', icon: Gamepad2 },
+  { to: '/nodes', label: '节点管理', icon: Server },
   { to: '/settings', label: '设置', icon: Settings },
 ];
 
-const pageNames: Record<string, string> = { '/': '总览', '/tunnels': '隧道', '/activity': '动态', '/settings': '设置', '/play-admin': '联机管理' };
+const pageNames: Record<string, string> = { '/': '总览', '/tunnels': '隧道', '/activity': '动态', '/settings': '设置', '/play-admin': '联机管理', '/nodes': '节点管理' };
 
 export default function AppShell() {
   const { username, logout } = useAuth();

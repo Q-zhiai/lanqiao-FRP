@@ -1,5 +1,16 @@
 # 更新日志（CHANGELOG）
 
+## v2.16.0 — 2026-12-24
+
+- **后台「节点管理」+ 节点自助接入向导（阶段 A）**
+  - 新表 `frp_nodes`；`GET/POST /api/nodes`、`DELETE /api/nodes/{id}`、`POST /api/nodes/{id}/probe`；
+    公开接口 `GET /api/node/install.sh?token=`、`POST /api/node/register`、`POST /api/node/heartbeat`。
+  - 后台新页 **节点管理**（`/nodes`，导航「节点管理」）：填 名称/公网 IP/节点域名(可选)/端口(默认 7000/18080/17500/18091/20000–29999) → 生成一条 `curl … | sudo bash` 安装命令（一次性 token）→ 新服务器 root 运行 → 页面提示去云厂商安全组放行清单 → 每 4s 自动探测 / 手动「立即探测」→ 端口通自动「在线」。
+  - 安装脚本（控制面动态生成）：装 frps 0.72.1（GitHub + ghproxy 兜底）、写 `/etc/lanqiao-node/frps.toml`（token/TLS/allowPorts 来自控制面）、systemd `lanqiao-frps-node`、ufw 自动放行、回调 register；脚本已去 CRLF，`bash -n` 通过。
+  - 控制面后台每 15s 探测所有节点（TCP 连 bind 端口 → online/pending/offline）。
+  - 修复：曾用表名 `nodes` 与 lanqiao v1→v2 迁移的 legacy `nodes` 冲突（会尝试改名为 legacy_nodes）→ 改用 `frp_nodes`。
+
+
 ## v2.15.0 — 2026-12-24
 
 - **左侧栏 4 套模板**（侧栏底部「🎨 换侧栏模板」循环切换，存 localStorage `lq_side_tpl`）：

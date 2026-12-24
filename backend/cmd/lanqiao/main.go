@@ -139,6 +139,7 @@ func run() error {
 	poller := frps.NewPoller(frpsClient, st)
 
 	srv := api.NewServer(cfg, st, poller)
+	srv.StartNodeProbes()
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()

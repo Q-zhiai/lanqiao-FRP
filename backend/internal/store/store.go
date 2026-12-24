@@ -303,6 +303,7 @@ func (s *Store) migrateV1Data() error {
 	return nil
 }
 
+func (s *Store) DB() *sql.DB      { return s.db }
 func (s *Store) Close() error { return s.db.Close() }
 
 func (s *Store) DBPath() string { return filepath.Join(s.dir, "lanqiao.db") }

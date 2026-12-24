@@ -199,6 +199,13 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("PATCH /api/settings", auth(s.handleUpdateSettings))
 	mux.HandleFunc("GET /api/migration/export", auth(s.handleMigrationExport))
 	// 岚桥联机（LANQIAO PLAY）管理端：带主面板登录态，服务端代理到 playd /api/admin/*
+	mux.HandleFunc("GET /api/nodes", auth(s.handleListNodes))
+	mux.HandleFunc("POST /api/nodes", auth(s.handleCreateNode))
+	mux.HandleFunc("DELETE /api/nodes/{id}", auth(s.handleDeleteNode))
+	mux.HandleFunc("POST /api/nodes/{id}/probe", auth(s.handleProbeNode))
+	mux.HandleFunc("GET /api/node/install.sh", s.handleNodeInstallScript)
+	mux.HandleFunc("POST /api/node/register", s.handleNodeRegister)
+	mux.HandleFunc("POST /api/node/heartbeat", s.handleNodeHeartbeat)
 	mux.HandleFunc("/api/play-admin/", auth(s.handlePlayAdminProxy))
 
 	mux.HandleFunc("/", s.staticHandler)
