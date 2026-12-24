@@ -1,5 +1,21 @@
 # 更新日志（CHANGELOG）
 
+## v2.20.0 — 2026-12-24
+
+- **代码整理 + 全量中文文档（按新架构重写）**
+  - README 重写：三端一节点分工、目录地图、三种一键部署（单机全装 / 家里反穿 / 加节点）、文档索引、从源码构建。
+  - docs 新增：`MANUAL-ADMIN.md`（后台管理端）、`MANUAL-WEB.md`（用户端网页）、`MANUAL-CLIENT.md`（Windows 客户端）、`MANUAL-NODE.md`（节点接入）；重写 `DEPLOY.md`、`OPERATIONS.md`、`ARCHITECTURE.md`；删除旧 `PLAY.md`（并入新手册）；保留 `GAME-SERVERS.md`。
+  - 新增 `deploy/play/install-play-behind-frp.sh`（家里/内网无公网 IP：装 playd + frpc 反穿到云上 frps，打印云上 Caddy/lanqiao 2 步）；`deploy/play/README.md`、`deploy/node/README.md`。
+  - 节点安装脚本从 Go 字符串改为独立模板 `backend/internal/api/node_install.sh.tmpl`（`//go:embed`），`nodes.go` 仅做占位替换。
+  - 新增 `scripts/build-client.ps1`（dotnet build Windows 客户端并复制到 dist/）。
+- **仓库脱敏**：代码与文档中不再包含任何真实域名 / IP / 邮箱 / 密码 / Token（统一 `example.com` 占位）；改为运行时配置：
+  - playd：`mail_template.go` 用户中心链接改用 `PLAY_PUBLIC_URL`（`mailPublicURL`），Message-ID 用 `.local`；`PLAY_FRP_SERVER_ADDR` 默认 `frp.example.com`；`mygame.example.com` 示例。
+  - lanqiao：节点 frps `subDomainHost` 默认 `example.com`；独立管理页返回链接、节点页/联机管理页占位域名；前端重新构建。
+  - Windows 客户端：`ServerConfig.DefaultBase` 占位 `https://play.example.com`（真实地址由 `--server`/`LQ_PLAY_SERVER`/`server.txt`/界面切换提供）。
+  - `install-play.sh`：去掉硬编码域名特判，改 `CLIENT_DEFAULT_BASE` 环境变量（默认 `play.example.com`）。
+- 已编译部署：lanqiao v2.20.0（主 VPS）+ playd（家里），health/发信/联机管理代理均 200；`go test ./internal/play -run TestVerifyMail` 通过；新脚本 `bash -n` 通过。
+
+
 ## v2.19.2 — 2026-12-24
 
 - **验证码邮件精简**（按用户要求「不要隧道面板，B站，地址」）：
