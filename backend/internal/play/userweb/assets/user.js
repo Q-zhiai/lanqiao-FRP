@@ -550,15 +550,39 @@
 
   /* ============ 音乐电台（列表式 · 无图片 · 多页加载） ============ */
   var MUSIC_RANDS = ['周杰伦','林俊杰','邓紫棋','陈奕迅','薛之谦','五月天','孙燕姿','王菲','毛不易','周深','张韶涵','汪苏泷','许嵩','蔡依林','陶喆','王力宏','张学友','刘德华','Beyond','李荣浩','田馥甄','吴青峰','徐佳莹','A-Lin','张杰','华晨宇','单依纯','莫文蔚','梁静茹','张惠妹','林宥嘉','李健','朴树','赵雷','宋冬野','陈粒','房东的猫','告五人','八三夭','G.E.M.','Taylor Swift','Adele','Ed Sheeran','久石让','坂本龙一','轻音乐','钢琴曲','纯音乐','ACG','动漫歌曲','初音未来','粤语经典','华语流行','经典老歌','民谣','古风','说唱','爵士','R&B'];
-  function musicRandom() {
-    var kw = MUSIC_RANDS[Math.floor(Math.random() * MUSIC_RANDS.length)];
-    if (kw === state.music.lastRand && MUSIC_RANDS.length > 1) kw = MUSIC_RANDS[(MUSIC_RANDS.indexOf(kw) + 1) % MUSIC_RANDS.length];
-    state.music.lastRand = kw;
-    var mi = $('musicQ'); if (mi) mi.value = kw;
-    var bq = $('mballQ'); if (bq) bq.value = kw;
-    musicFetch(kw, 1, true);
-    toast('随机听歌：' + kw);
+  function musicMix() {
+    var pool = MUSIC_RANDS.slice(), kws = [], K = Math.min(18, pool.length);
+    for (var k = 0; k < K; k++) { var ix = Math.floor(Math.random() * pool.length); kws.push(pool.splice(ix, 1)[0]); }
+    state.music.lastRand = kws.join(',');
+    var mi = $('musicQ'); if (mi) mi.value = '随机混合：' + kws.slice(0, 3).join('、') + ' 等 ' + K + ' 位';
+    var bq = $('mballQ'); if (bq) bq.value = '';
+    state.music.loading = true; state.music.q = ''; state.music.isRandom = true; state.music.page = 1; state.music.hasMore = false;
+    var box = $('musicResult'); if (box) box.innerHTML = '<div class="empty">正在随机挑歌中～</div>';
+    paintMusicMore();
+    Promise.all(kws.map(function (kw) {
+      return api('/api/user/music/search?q=' + encodeURIComponent(kw) + '&num=10&page=1').then(function (d) { return d.items || []; }).catch(function () { return []; });
+    })).then(function (results) {
+      var picked = [], leftovers = [], seenSong = {}, seenArtist = {};
+      results.forEach(function (items) {
+        for (var i = 0; i < items.length; i++) {
+          var m = items[i]; var sk = normSong(m.song); var ar = String(m.singer || '').toLowerCase().replace(/\s+/g, '');
+          if (!sk || seenSong[sk]) continue;
+          if (ar && seenArtist[ar]) { leftovers.push(m); continue; }
+          seenSong[sk] = 1; if (ar) seenArtist[ar] = 1; picked.push(m);
+          if (picked.length >= 40) break;
+        }
+      });
+      // 歌名绝对不重复；不足 24 首时才从 leftovers 补（此时只保证 Song 不重名）
+      for (var j = 0; j < leftovers.length && picked.length < 24; j++) { var m2 = leftovers[j]; var sk2 = normSong(m2.song); if (seenSong[sk2]) continue; seenSong[sk2] = 1; picked.push(m2); }
+      for (var s = picked.length - 1; s > 0; s--) { var r = Math.floor(Math.random() * (s + 1)); var t = picked[s]; picked[s] = picked[r]; picked[r] = t; }
+      state.music.loading = false; state.music.list = picked; state.music.idx = -1; state.music.isRandom = true; state.music.hasMore = false;
+      paintMusic(); paintMusicMore(); renderBallList(); updateBallUI();
+      if (!picked.length) { if (box) box.innerHTML = '<div class="empty">随机失败，稍后再试～</div>'; toast('随机失败，稍后再试～'); return; }
+      var artists = {}; picked.forEach(function (x) { var a = String(x.singer || '').trim(); if (a) artists[a.toLowerCase()] = 1; });
+      toast('随机混合 ' + Object.keys(artists).length + ' 位歌手 · ' + picked.length + ' 首');
+    });
   }
+  function musicRandom() { musicMix(); }
   function renderMusic() {
     var html = '<div class="v-head"><div><h2>摸鱼电台</h2><p>打开就有随机歌单～ 搜歌名 / 歌手，一页 30 首，可加载更多，点歌单直接听。版权归原作者所有，仅供个人试听。</p></div></div>'
       + '<div class="card"><div class="search-bar"><input id="musicQ" placeholder="搜索歌名 / 歌手，例如：晴天 周杰伦" onkeydown="if(event.key===\'Enter\')__lq.musicSearch()" /><button class="primary-btn" type="button" onclick="__lq.musicSearch()"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>搜歌</button><button class="ghost-btn" type="button" onclick="__lq.musicRandom()"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>随机听歌</button></div>'
