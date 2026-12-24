@@ -1,5 +1,16 @@
 # 更新日志（CHANGELOG）
 
+## v2.17.1 — 2026-12-24
+
+- **Kimi-K3 设计细节迭代（handbook-v2 v3）**
+  - 概览页 `view-scrap` 下方新增**明信片小票**（红框处）：网站运行时间（来自 `/api/health` 新增的 `uptime_sec`/`started_at`）、实时时钟（HH:MM:SS，冒号 1s 闪）、GitHub 仓库链接、B 站链接（https://space.bilibili.com/1819596639）；≤640 折两行。
+  - **侧栏导航更醒目**：2px 粉边 + 图标圆片 + 选中态渐变 `#FF8FB8→#F7609A` + 2px 外描边 + 左白竖条。
+  - 左侧竖排标题「岚桥手账」→「**岚桥 FRP**」（text-orientation upright，32px，字距 6px，高 230px）。
+  - **背景透出**：`#console::before` opacity 1 / 宽 38vw / 遮罩更窄；方格线 .16→.12；view 内卡片/统计卡 88% 白 + blur6；顶栏 82%；tpl7 .62→.70。
+  - **手账主题拖尾**：指针移动撒 24 池化纸屑（4 色）+ 星星 clip-path，下落旋转淡出；pointer:fine 才启用，≤640 与 reduced-motion 关闭。
+- 已重新编译 playd 部署家里；实测 uptime 4 分钟 / clock 11:45:33 / 标题 岚桥 FRP / 明信片渲染正常，0 pageerror。
+
+
 ## v2.17.0 — 2026-12-24
 
 - **handbook-v2（手账贴纸深化版）并入生产 userweb**：play.fmjj.top 线上用户端从 v2.15 旧设计升级为设计评审通过的 handbook-v2：

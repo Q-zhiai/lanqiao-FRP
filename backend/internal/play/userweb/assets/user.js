@@ -295,6 +295,90 @@
   }
 
   /* ============ 概览（真实数据） ============ */
+
+  /* ============ 红框信息明信片（uptime / 时钟 / 仓库 / B站） ============ */
+  function postcardHTML() {
+    return '<div class="postcard-info" id="postcardInfo">'
+      + '<span class="pc-tape" aria-hidden="true"></span><span class="pc-stamp" aria-hidden="true">LANQIAO<br>POST</span>'
+      + '<div class="pc-left"><div class="pc-label">已陪伴你</div><div class="pc-uptime" id="pcUptime">——</div><div class="pc-clock" id="pcClock">--<i>:</i>--<i>:</i>--</div></div>'
+      + '<span class="pc-sep" aria-hidden="true"></span>'
+      + '<div class="pc-right">'
+      + '<a class="pc-link" href="https://github.com/Q-zhiai/lanqiao-FRP" target="_blank" rel="noopener noreferrer"><span class="pc-ico"><svg class="ic" aria-hidden="true"><use href="#i-globe"/></svg></span><span class="pc-ltxt"><b>GitHub</b><i>Q-zhiai/lanqiao-FRP</i></span></a>'
+      + '<a class="pc-link" href="https://space.bilibili.com/1819596639?spm_id_from=333.788.0.0" target="_blank" rel="noopener noreferrer"><span class="pc-ico"><svg class="ic" aria-hidden="true"><use href="#i-tv"/></svg></span><span class="pc-ltxt"><b>哔哩哔哩</b><i>岚桥 LANQIAO</i></span></a>'
+      + '</div></div>';
+  }
+  function fmtUptime(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    var d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+    if (d > 0) return d + ' 天 ' + h + ' 小时';
+    if (h > 0) return h + ' 小时 ' + m + ' 分';
+    return m + ' 分钟';
+  }
+  var pcTimer = 0;
+  function initPostcard() {
+    var clock = document.getElementById('pcClock'); if (!clock) return;
+    if (pcTimer) { clearInterval(pcTimer); pcTimer = 0; }
+    var up = document.getElementById('pcUptime');
+    var uptimeBase = null, baseAt = Date.now();
+    function tick() {
+      if (!document.getElementById('pcClock')) { clearInterval(pcTimer); pcTimer = 0; return; }
+      var d = new Date();
+      var hh = String(d.getHours()); if (hh.length < 2) hh = '0' + hh;
+      var mm = String(d.getMinutes()); if (mm.length < 2) mm = '0' + mm;
+      var ss = String(d.getSeconds()); if (ss.length < 2) ss = '0' + ss;
+      clock.innerHTML = hh + '<i>:</i>' + mm + '<i>:</i>' + ss;
+      if (uptimeBase != null && up) up.textContent = fmtUptime(uptimeBase + Math.floor((Date.now() - baseAt) / 1000));
+    }
+    tick();
+    api('/api/health').then(function (h) {
+      if (h && typeof h.uptime_sec === 'number') { uptimeBase = h.uptime_sec; baseAt = Date.now(); tick(); }
+    }).catch(function () {});
+    pcTimer = setInterval(tick, 1000);
+  }
+
+  /* ============ 手账主题拖尾：纸屑 + 星星 ============ */
+  (function paperTrail() {
+    if (reduced && reduced.matches) return;
+    if (window.matchMedia && !window.matchMedia('(pointer:fine)').matches) return;
+    var COLS = ['#FF9EC4', '#FFCF66', '#2FD39A', '#FFB6D1'];
+    var wrap = document.createElement('div'); wrap.className = 'trail-layer'; wrap.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(wrap);
+    var MAX = 24, pool = [], idx = 0, lastT = 0, lastX = 0, lastY = 0, raf = 0, active = 0;
+    for (var i = 0; i < MAX; i++) {
+      var e = document.createElement('span'); e.className = 'trail-bit'; wrap.appendChild(e);
+      pool.push({ el: e, x: 0, y: 0, vx: 0, vy: 0, rot: 0, vr: 0, life: 0 });
+    }
+    function emit(x, y) {
+      var p = pool[idx++ % MAX];
+      p.el.className = 'trail-bit ' + (Math.random() < 0.3 ? 'is-star' : 'is-petal');
+      p.el.style.background = COLS[Math.floor(Math.random() * COLS.length)];
+      p.x = x + (Math.random() * 8 - 4); p.y = y + (Math.random() * 8 - 4);
+      p.vx = (Math.random() - 0.5) * 0.8; p.vy = -0.4 - Math.random() * 0.8;
+      p.rot = Math.random() * 360; p.vr = (Math.random() - 0.5) * 7;
+      p.life = 1; p.el.style.opacity = '1';
+    }
+    function loop() {
+      var any = 0;
+      for (var j = 0; j < MAX; j++) {
+        var p = pool[j]; if (p.life <= 0) continue;
+        p.x += p.vx; p.y += p.vy; p.vy += 0.02; p.rot += p.vr; p.life -= 0.03;
+        if (p.life <= 0) { p.el.style.opacity = '0'; continue; }
+        var sc = 0.6 + p.life * 0.5;
+        p.el.style.transform = 'translate3d(' + (p.x - 4).toFixed(1) + 'px,' + (p.y - 4).toFixed(1) + 'px,0) rotate(' + p.rot.toFixed(0) + 'deg) scale(' + sc.toFixed(2) + ')';
+        p.el.style.opacity = p.life.toFixed(2); any++;
+      }
+      raf = any ? requestAnimationFrame(loop) : 0;
+    }
+    document.addEventListener('pointermove', function (e) {
+      if (reduced && reduced.matches) return;
+      var now = performance.now();
+      if (now - lastT < 40 && Math.hypot(e.clientX - lastX, e.clientY - lastY) < 24) return;
+      lastT = now; lastX = e.clientX; lastY = e.clientY;
+      emit(e.clientX, e.clientY);
+      if (!raf) raf = requestAnimationFrame(loop);
+    }, { passive: true });
+  })();
+
   function viewScrapHTML() {
     return '<div class="view-scrap">'
       + '<span class="vs-tape" aria-hidden="true"></span>'
@@ -336,8 +420,8 @@
         + '<button class="ghost-btn" type="button" onclick="__lq.tab(\'profile\')">完善头像和简介</button>'
         + '</div></div>'
         + '<div class="card"><h3>小提示</h3><p class="sub">· FRP 隧道：在「我的 FRP 隧道」里创建隧道和映射，把生成的 <code>frpc.toml</code> 放到你自己的电脑/服务器上运行。<br>· 游戏联机：在「游戏房间」建房或输房间码加入，配合 Windows 客户端 <a href="/download">LanqiaoPlay.exe</a> 使用。<br>· 左侧「流量检测」每 4 秒自动刷新今日上行/下行与在线映射数；侧栏和页面上的小贴纸都可以点一点 ✧</p></div>'
-        + viewScrapHTML();
-      paintTab('overview', html);
+        + viewScrapHTML() + postcardHTML();
+      paintTab('overview', html); initPostcard();
     }).catch(function (e) { paintTab('overview', '<div class="card"><div class="empty">加载失败：' + esc(e.message) + '</div></div>'); });
   }
 

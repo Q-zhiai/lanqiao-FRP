@@ -820,3 +820,51 @@ body.tpl-7 .mc-cover-ph{background:rgba(255,255,255,.08);color:#9FF5D0}
 body.tpl-7 .room-code{color:#9FF5D0}
 body.tpl-7 .avatar-big{border-color:#9FF5D0;background:rgba(255,255,255,.08);color:#9FF5D0}
 body.tpl-7 .bili-frame{background:#000}
+
+/* ================= v3 · Kimi-K3 细节：红框明信片 / 导航醒目 / 标题 / 背景透出 / 纸屑拖尾 ================= */
+.postcard-info{position:relative;display:flex;gap:14px;align-items:center;width:100%;max-width:500px;margin:14px 0 4px;padding:14px 18px 12px;background:#FFFDF7;border:1.5px dashed #F3CF85;border-radius:14px;box-shadow:0 10px 22px rgba(140,100,60,.16);transform:rotate(-.6deg);transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .25s ease;font-family:var(--font-title,"ZCOOL KuaiLe",sans-serif)}
+.postcard-info:hover{transform:rotate(0deg) translateY(-2px);box-shadow:0 14px 26px rgba(140,100,60,.22)}
+.pc-tape{position:absolute;left:16px;top:-9px;width:52px;height:16px;background:repeating-linear-gradient(45deg,#FFB6D1 0 5px,#fff 5px 10px);border-radius:2px;box-shadow:0 2px 4px rgba(0,0,0,.08);transform:rotate(-2deg)}
+.pc-stamp{position:absolute;right:12px;top:8px;width:50px;height:50px;border:1.5px dashed #C78E9E;border-radius:50%;display:grid;place-items:center;text-align:center;font-size:7.5px;line-height:1.15;color:#C78E9E;letter-spacing:.4px;transform:rotate(10deg);opacity:.8;padding:4px}
+.pc-left{flex:0 0 42%;min-width:0}
+.pc-label{font-size:10px;color:#67857A;letter-spacing:1px}
+.pc-uptime{font-size:16px;color:#075E43;font-weight:700;line-height:1.5;white-space:nowrap}
+.pc-clock{font-size:22px;color:#153A2E;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:1px;line-height:1.3;white-space:nowrap}
+.pc-clock i{font-style:normal;color:#FF76A8;animation:pcBlink 1s steps(1) infinite}
+.pc-clock i:nth-of-type(2){animation-delay:.5s}
+@keyframes pcBlink{0%,49%{opacity:1}50%,100%{opacity:.25}}
+.pc-sep{flex:0 0 1px;align-self:stretch;border-left:1.5px dashed #E8D8B8;margin:2px 0}
+.pc-right{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.pc-link{display:flex;align-items:center;gap:7px;text-decoration:none;color:#0B7A56;font-size:12px;font-weight:700;line-height:1.2;transition:transform .18s ease,color .18s ease}
+.pc-link:hover{color:#FF76A8;transform:translateY(-1px)}
+.pc-ico{width:22px;height:22px;border-radius:50%;background:#FFE3EF;display:grid;place-items:center;color:#FF76A8;flex:0 0 auto}
+.pc-ico .ic{width:13px;height:13px}
+.pc-ltxt{min-width:0;display:flex;flex-direction:column}
+.pc-ltxt b{font-size:12px;font-weight:700;text-decoration:underline;text-decoration-style:dashed;text-underline-offset:3px}
+.pc-ltxt i{font-style:normal;font-size:10px;color:#67857A;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px}
+@media (max-width:640px){.postcard-info{flex-wrap:wrap;padding:14px 14px 10px}.pc-stamp,.pc-tape{display:none}.pc-left{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px}.pc-sep{display:none}.pc-right{flex:1 1 100%;flex-direction:row;gap:8px}.pc-link{flex:1 1 50%;font-size:11px}}
+
+/* 侧栏导航更醒目 */
+.c-nav{border-color:rgba(255,118,168,.75)}
+.c-nav button{border:2px solid #FF9EC4;background:#fff;color:#153A2E;font-weight:700;font-size:13px}
+.c-nav button .ic{width:20px;height:20px;padding:4px;border-radius:50%;background:#FFE3EF;color:#FF76A8;box-sizing:border-box;stroke-width:2}
+.c-nav button:hover{border-color:#FF76A8;color:#c94d7d}
+.c-nav button.on{background:linear-gradient(135deg,#FF8FB8,#F7609A);color:#fff;font-weight:800;box-shadow:0 0 0 2px #FF76A8,0 6px 14px rgba(255,118,168,.35)}
+.c-nav button.on .ic{background:rgba(255,255,255,.28);color:#fff}
+.c-nav button.on:before{content:"";left:4px;top:50%;transform:translateY(-50%);width:4px;height:18px;border-radius:2px;background:#fff;opacity:.95;animation:none}
+
+/* 竖排标题：岚桥 FRP */
+.lz-title{text-orientation:upright;font-size:32px;letter-spacing:6px;height:230px}
+
+/* 背景透出（遮挡降低） */
+#console::before{opacity:1;width:38vw;-webkit-mask-image:linear-gradient(to right,transparent 0%,rgba(0,0,0,.85) 8%,#000 18%);mask-image:linear-gradient(to right,transparent 0%,rgba(0,0,0,.85) 8%,#000 18%)}
+body.tpl-7 #console::before{opacity:.70}
+#console{--grid-line:rgba(255,158,196,.12)}
+#view .card,#view .stat{background:rgba(255,255,255,.88);backdrop-filter:blur(6px)}
+.c-top{background:rgba(255,253,247,.82)}
+
+/* 手账纸屑拖尾 */
+.trail-layer{position:fixed;inset:0;pointer-events:none;z-index:96;overflow:hidden}
+.trail-bit{position:absolute;left:0;top:0;width:8px;height:8px;border-radius:50% 0 50% 50%;opacity:0;will-change:transform,opacity;pointer-events:none}
+.trail-bit.is-star{width:10px;height:10px;border-radius:0;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+@media (prefers-reduced-motion:reduce){.trail-layer{display:none}.pc-clock i{animation:none}}

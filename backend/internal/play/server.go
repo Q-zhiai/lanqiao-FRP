@@ -171,8 +171,10 @@ func decodeJSON(r *http.Request, v any) error {
 	return dec.Decode(v)
 }
 
+var playStarted = time.Now()
+
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, 200, map[string]any{"ok": true, "service": "lanqiao-play", "time": time.Now().UTC().Format(time.RFC3339)})
+	writeJSON(w, 200, map[string]any{"ok": true, "service": "lanqiao-play", "time": time.Now().UTC().Format(time.RFC3339), "uptime_sec": int(time.Since(playStarted).Seconds()), "started_at": playStarted.UTC().Format(time.RFC3339)})
 }
 
 func (s *Server) handleRoot(w http.ResponseWriter, r *http.Request) {
