@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer" />
 <meta name="theme-color" content="#fffaf4" />
 <title>岚桥 LANQIAO · 内网穿透 &amp; 游戏联机</title>
-<link rel="stylesheet" href="/assets/style.css?v=2215" />
+<link rel="stylesheet" href="/assets/style.css?v=2216" />
 </head>
 <body class="handbook tpl-3 on-landing">
 
@@ -263,9 +263,22 @@
   <audio id="audioEl" preload="none"></audio>
 </div>
 
+<!-- ================= 左下角 · 音乐球（点开=播放列表） ================= -->
+<div id="musicBall" class="music-ball" role="button" tabindex="0" aria-label="打开音乐球播放列表" title="音乐球 · 点开歌单">
+  <span class="mb-ring" aria-hidden="true"></span>
+  <span class="mb-face" aria-hidden="true"><i class="mb-eye"></i><i class="mb-eye"></i><b class="mb-mouth"></b><em class="mb-blush l"></em><em class="mb-blush r"></em></span>
+  <span class="mb-note" aria-hidden="true">♪</span>
+</div>
+<div id="musicPanel" class="music-panel hidden" role="dialog" aria-label="音乐球播放列表">
+  <div class="mp-head"><b>♪ 音乐球 · 播放列表</b><button type="button" class="mp-x" id="musicPanelClose" aria-label="收起播放列表">×</button></div>
+  <div class="mp-now"><div class="mp-cover" id="mballCover">♪</div><div class="mp-info"><b id="mballTitle">还没在放歌～</b><span id="mballSinger">点下面的歌单点歌吧</span></div></div>
+  <div class="mp-ctrl"><button type="button" id="mballPrev" aria-label="上一首">⏮</button><button type="button" id="mballPlay" aria-label="播放或暂停">▶</button><button type="button" id="mballNext" aria-label="下一首">⏭</button><button type="button" id="mballShuffle" class="mp-wide">🎲 随机换一批</button></div>
+  <div class="mp-search"><input id="mballQ" placeholder="搜歌名 / 歌手，回车搜索" onkeydown="if(event.key==='Enter')__lq.musicBallSearch()" /><button type="button" id="mballSearchBtn" aria-label="搜索">搜</button></div>
+  <div id="mballList" class="mp-list"></div>
+</div>
 <span id="bubble" class="bubble" aria-live="polite"></span>
 <div id="toast" class="toast"></div>
 <div id="modal" class="modal hidden"><div class="modal-card"><h3 id="modalTitle">frpc 配置</h3><pre id="modalBody"></pre><div class="modal-actions"><button class="ghost-btn" id="modalClose" type="button">关闭</button><button class="primary-btn" id="modalCopy" type="button">复制配置</button></div></div></div>
-<script src="/assets/user.js?v=2215"></script>
+<script src="/assets/user.js?v=2216"></script>
 </body>
 </html>

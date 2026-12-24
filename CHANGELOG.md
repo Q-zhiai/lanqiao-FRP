@@ -1,5 +1,18 @@
 # 更新日志（CHANGELOG）
 
+## v2.21.0 — 2026-12-24
+
+- **音乐恢复可播放：接入 QQ 音乐（可选 Cookie）**
+  - 原网易云 vkeys 的取播放地址接口已失效（detail 一律 code 500；网易云匿名 outer URL 302→404）→ 搜索能动但放不了
+  - playd 新增 `PLAY_QQ_COOKIE`（只放本机 play.env，不入库）：配了就走 QQ 音乐 —— 搜索 `musicu.fcg DoSearchForQQMusicDesktop`（歌名/歌手/专辑/封面/时长）→ 播放地址 `vkey.GetVkeyServer CgiGetVkey`（带 Cookie，VIP 歌可取到 purl）→ 转 `https://sjy6.stream.qqmusic.qq.com/...m4a`  https 直链；没配则保留旧网易云搜索兜底
+  - `/api/user/music/search`、`/api/user/music/url` 支持 QQ songmid（14 位）；错误提示区分「拿不到地址 / 未配置 / 登录态过期」
+- **左下角「音乐球」小团子 + 播放列表**
+  - 悬浮粉色手账球（呼吸、眨眼、播放时音符跳动、绿色光环）；点击弹出面板：当前歌曲 / 封面、⏮ ⏯ ⏭、🎲 随机换一批、搜索框、**歌单列表**（点歌即播、当前曲高亮「♪ 在放」）
+  - 与「摸鱼电台」共享队列与播放器；「摸鱼电台」搜索/随机/播完自动下一首同步刷新音乐球；不在电台页也能在音乐球里搜歌入歌单
+  - 移动端缩小并贴左下；prefers-reduced-motion 关闭动画
+- 已部署家里 playd；实测：搜索「晴天」12 首（QQ 源）→ 点第一首（周杰伦 晴天）→ audio 正常播放（readyState 4 / 时长 269.8s / 播放中），音乐球面板与迷你播放条同步。
+
+
 ## v2.20.0 — 2026-12-24
 
 - **代码整理 + 全量中文文档（按新架构重写）**

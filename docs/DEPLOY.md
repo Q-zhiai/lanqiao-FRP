@@ -172,6 +172,7 @@ curl -sSC https://play.example.com/api/health | head -c 100
 | `PLAY_FRP_ADMIN_URL` / `PLAY_FRP_ADMIN_USER` / `PLAY_FRP_ADMIN_PASS` | 流量检测（frps 管理 API） |
 | `PLAY_PANEL_INTERNAL_URL` | 面板内网/公网地址（校验域名占用） |
 | `PLAY_SMTP_HOST/PORT/USER/PASS/FROM/MODE` | 邮件验证码（QQ 邮箱示例：`smtp.qq.com:465`、`MODE=ssl`，`PASS` 为授权码） |
+| `PLAY_QQ_COOKIE` | 可选：QQ 音乐登录 Cookie（浏览器登录 y.qq.com 后复制；配了就能搜/放 QQ 音乐歌曲，VIP 歌也靠它）。**敏感凭据只放本机 env，不入库** |
 
 ---
 

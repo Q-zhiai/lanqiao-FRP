@@ -112,15 +112,193 @@ func toMusicItems(data []musicItem) []map[string]any {
 	return out
 }
 
-// handleUserMusicSearch：全网搜歌（网易云，经 vkeys 公共 API）。
+// ---------------- 音乐：QQ 音乐（配了 PLAY_QQ_COOKIE 后启用） + 网易云 vkeys 搜索兜底 ----------------
+
+type qqSong struct {
+	Mid      string `json:"mid"`
+	SongMid  string `json:"songmid"`
+	Name     string `json:"name"`
+	SongName string `json:"songname"`
+	Title    string `json:"title"`
+	Interval int    `json:"interval"`
+	Singer   []struct {
+		Name string `json:"name"`
+	} `json:"singer"`
+	Album struct {
+		Mid  string `json:"mid"`
+		Name string `json:"name"`
+	} `json:"album"`
+}
+
+func (s *Server) qqCookie() (string, string) {
+	ck := strings.TrimSpace(s.cfg.QQCookie)
+	uin := ""
+	for _, part := range strings.Split(ck, ";") {
+		p := strings.TrimSpace(part)
+		if strings.HasPrefix(p, "uin=") || strings.HasPrefix(p, "p_uin=") {
+			v := strings.TrimPrefix(strings.TrimPrefix(p, "uin="), "p_uin=")
+			if v != "" && v != "0" {
+				uin = v
+			}
+		}
+	}
+	if uin == "" {
+		uin = "0"
+	}
+	return ck, uin
+}
+
+func qqPostJSON(apiURL, cookie, uin, body string, timeout time.Duration) ([]byte, error) {
+	req, err := http.NewRequest("POST", apiURL, strings.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36")
+	req.Header.Set("Referer", "https://y.qq.com/")
+	req.Header.Set("Origin", "https://y.qq.com")
+	req.Header.Set("Content-Type", "application/json")
+	if cookie != "" {
+		req.Header.Set("Cookie", cookie)
+	}
+	cl := &http.Client{Timeout: timeout}
+	resp, err := cl.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	return io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+}
+
+func (s *Server) qqSearch(q, ck, uin string) ([]map[string]any, error) {
+	qj, _ := json.Marshal(q)
+	body := fmt.Sprintf(`{"comm":{"ct":24,"cv":0,"format":"json","uin":"%s"},"req_0":{"module":"music.search.SearchCgiService","method":"DoSearchForQQMusicDesktop","param":{"num_per_page":12,"page_num":1,"query":%s,"search_type":0}}}`, uin, string(qj))
+	b, err := qqPostJSON("https://u.y.qq.com/cgi-bin/musicu.fcg", ck, uin, body, 9*time.Second)
+	if err != nil {
+		return nil, err
+	}
+	var res struct {
+		Req0 struct {
+			Code int `json:"code"`
+			Data struct {
+				Body struct {
+					Song struct {
+						List []qqSong `json:"list"`
+					} `json:"song"`
+				} `json:"body"`
+			} `json:"data"`
+		} `json:"req_0"`
+	}
+	if err := json.Unmarshal(b, &res); err != nil {
+		return nil, err
+	}
+	if res.Req0.Code != 0 {
+		return nil, fmt.Errorf("qq search code %d", res.Req0.Code)
+	}
+	out := make([]map[string]any, 0, len(res.Req0.Data.Body.Song.List))
+	for _, x := range res.Req0.Data.Body.Song.List {
+		mid := x.Mid
+		if mid == "" {
+			mid = x.SongMid
+		}
+		if mid == "" {
+			continue
+		}
+		name := x.Name
+		if name == "" {
+			name = x.SongName
+		}
+		if name == "" {
+			name = x.Title
+		}
+		names := make([]string, 0, len(x.Singer))
+		for _, sg := range x.Singer {
+			if sg.Name != "" {
+				names = append(names, sg.Name)
+			}
+		}
+		cover := ""
+		if x.Album.Mid != "" {
+			cover = "https://y.qq.com/music/photo_new/T002R300x300M000" + x.Album.Mid + ".jpg"
+		}
+		out = append(out, map[string]any{"id": mid, "song": name, "singer": strings.Join(names, " / "), "album": x.Album.Name, "cover": cover, "duration": durationText(x.Interval), "source": "qq"})
+	}
+	return out, nil
+}
+
+func (s *Server) qqVkey(id, ck, uin string) (string, error) {
+	idj, _ := json.Marshal(id)
+	body := fmt.Sprintf(`{"comm":{"ct":24,"cv":0,"format":"json","uin":"%s"},"req_0":{"module":"vkey.GetVkeyServer","method":"CgiGetVkey","param":{"guid":"10000","songmid":[%s],"songtype":[0],"uin":"%s","loginflag":1,"platform":"20"}}}`, uin, string(idj), uin)
+	b, err := qqPostJSON("https://u.y.qq.com/cgi-bin/musicu.fcg", ck, uin, body, 9*time.Second)
+	if err != nil {
+		return "", err
+	}
+	var res struct {
+		Req0 struct {
+			Code int `json:"code"`
+			Data struct {
+				Sip       []string `json:"sip"`
+				Midurlinfo []struct {
+					Purl string `json:"purl"`
+				} `json:"midurlinfo"`
+			} `json:"data"`
+		} `json:"req_0"`
+	}
+	if err := json.Unmarshal(b, &res); err != nil {
+		return "", err
+	}
+	if res.Req0.Code != 0 {
+		return "", fmt.Errorf("qq vkey code %d", res.Req0.Code)
+	}
+	purl := ""
+	for _, mi := range res.Req0.Data.Midurlinfo {
+		if mi.Purl != "" {
+			purl = mi.Purl
+			break
+		}
+	}
+	if purl == "" {
+		return "", nil
+	}
+	// 优先用 stream 域名（https，Content-Type 正常）
+	base := "https://sjy6.stream.qqmusic.qq.com/"
+	for _, sp := range res.Req0.Data.Sip {
+		if strings.Contains(sp, "stream.qqmusic.qq.com") {
+			base = "https://" + strings.TrimPrefix(strings.TrimPrefix(sp, "http://"), "https://")
+			if !strings.HasSuffix(base, "/") {
+				base += "/"
+			}
+			break
+		}
+	}
+	return base + purl, nil
+}
+
+// handleUserMusicSearch：搜歌（配了 QQ Cookie 用 QQ 音乐；否则用网易云 vkeys 搜索兜底——只能搜不能放）。
 func (s *Server) handleUserMusicSearch(w http.ResponseWriter, r *http.Request, u *User, tok string) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	if q == "" {
 		writeError(w, 400, "请输入歌名 / 歌手")
 		return
 	}
+	ck, uin := s.qqCookie()
+	qqErr := ""
+	if ck != "" {
+		items, err := s.qqSearch(q, ck, uin)
+		if err == nil && len(items) > 0 {
+			writeJSON(w, 200, map[string]any{"items": items, "source": "qq"})
+			return
+		}
+		if err != nil {
+			qqErr = err.Error()
+			s.log.Warn("qq music search failed", "err", err)
+		}
+	}
 	b, err := httpGetUA("https://api.vkeys.cn/v2/music/netease?word="+url.QueryEscape(q)+"&num=12", 9*time.Second)
 	if err != nil {
+		if qqErr != "" {
+			writeError(w, 502, "音乐搜索暂时不可用（QQ 音乐登录态可能过期了）")
+			return
+		}
 		writeError(w, 502, "音乐搜索服务暂时不可用")
 		return
 	}
@@ -131,14 +309,34 @@ func (s *Server) handleUserMusicSearch(w http.ResponseWriter, r *http.Request, u
 		writeError(w, 502, "音乐搜索返回异常")
 		return
 	}
-	writeJSON(w, 200, map[string]any{"items": toMusicItems(res.Data)})
+	writeJSON(w, 200, map[string]any{"items": toMusicItems(res.Data), "source": "netease"})
 }
 
-// handleUserMusicURL：取某首歌的播放地址（mp3/直链）。
+// handleUserMusicURL：取某首歌的播放地址。QQ 音乐歌曲（id=14 位 songmid）走 QQ vkey（需要 Cookie / 会员）。
 func (s *Server) handleUserMusicURL(w http.ResponseWriter, r *http.Request, u *User, tok string) {
 	id := strings.TrimSpace(r.URL.Query().Get("id"))
 	if id == "" {
 		writeError(w, 400, "缺少歌曲 id")
+		return
+	}
+	ck, uin := s.qqCookie()
+	isQQ := len(id) == 14 && !isDigits(id)
+	if isQQ {
+		if ck == "" {
+			writeError(w, 400, "站长还没配置 QQ 音乐登录（PLAY_QQ_COOKIE），暂时放不了 QQ 音乐的歌")
+			return
+		}
+		u2, err := s.qqVkey(id, ck, uin)
+		if err != nil {
+			s.log.Warn("qq vkey failed", "err", err)
+			writeError(w, 502, "QQ 音乐取播放地址失败，请稍后再试")
+			return
+		}
+		if u2 == "" {
+			writeError(w, 502, "这首歌拿不到播放地址（VIP 专享 / 版权受限 / 登录态过期），换一首试试～")
+			return
+		}
+		writeJSON(w, 200, map[string]any{"id": id, "url": u2, "source": "qq"})
 		return
 	}
 	b, err := httpGetUA("https://api.vkeys.cn/v2/music/netease?id="+url.QueryEscape(id), 9*time.Second)
@@ -157,7 +355,23 @@ func (s *Server) handleUserMusicURL(w http.ResponseWriter, r *http.Request, u *U
 	if s2, ok := res.Data.URL.(string); ok {
 		pu = s2
 	}
+	if pu == "" {
+		writeError(w, 502, "这首歌暂时拿不到播放地址（换一首试试～）")
+		return
+	}
 	writeJSON(w, 200, map[string]any{"id": res.Data.ID, "song": res.Data.Song, "singer": res.Data.Singer, "cover": res.Data.Cover, "url": pu})
+}
+
+func isDigits(x string) bool {
+	if x == "" {
+		return false
+	}
+	for _, c := range x {
+		if c < '0' || c > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 func stripTags(s string) string {

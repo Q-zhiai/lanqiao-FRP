@@ -61,6 +61,7 @@ func main() {
 		FrpAdminPass:   envOr("PLAY_FRP_ADMIN_PASS", ""),
 		GitHubURL:       envOr("PLAY_GITHUB_URL", ""),
 		GitHubMirrorURL: envOr("PLAY_GITHUB_MIRROR_URL", ""),
+		QQCookie:       envOr("PLAY_QQ_COOKIE", ""),
 		SMTP: play.SMTPConfig{
 			Host: envOr("PLAY_SMTP_HOST", ""),
 			Port: port,

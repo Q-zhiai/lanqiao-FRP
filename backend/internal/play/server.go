@@ -32,6 +32,7 @@ type Config struct {
 	FrpAdminURL       string // frps 管理 API（如 http://127.0.0.1:17500），用户流量统计用
 	FrpAdminUser      string
 	FrpAdminPass      string
+	QQCookie          string // QQ 音乐登录 Cookie（可选；配了就用 QQ 音乐搜索+播放地址，仅本机 env 不入库）
 	SMTP          SMTPConfig
 	Logger        *slog.Logger
 }
