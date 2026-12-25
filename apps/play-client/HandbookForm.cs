@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
+using System.Net.Http;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -27,7 +28,7 @@ namespace LanqiaoPlay
         TrafficDto traffic; bool busy; string engineMsg = "";
         readonly Dictionary<string, RectangleF> hits = new Dictionary<string, RectangleF>();
         readonly Timer timer = new Timer { Interval = 50 };
-        int animTick; string authMode = "password"; string authHover = ""; string winHover = ""; bool musicPlaying; string musicNow = ""; int authFocus = -1;
+        int animTick; string authMode = "password"; string authHover = ""; string winHover = ""; bool musicPlaying; string musicNow = ""; int authFocus = -1; string srvStatus = ""; int srvMs = 0; bool pinging;
         Panel authPanel; TextBox emailBox, passBox, codeBox; Label authMsg; Button loginBtn;
         Image igHero, igRoom, igChibi1, igChibi2;
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ReleaseCapture();
@@ -44,9 +45,10 @@ namespace LanqiaoPlay
             frp.StateChanged += r => { InvokeIfNeeded(() => { if (!r) activeTun = null; Invalidate(); }); };
             frp.Log += l => { InvokeIfNeeded(() => { logs.Add(l); if (logs.Count > 60) logs.RemoveAt(0); Invalidate(); }); };
             BuildAuth();
-            timer.Tick += (s, e) => { animTick++; if (toast != "" && (DateTime.Now - toastAt).TotalSeconds > 3.5) toast = ""; if (authPanel != null && authPanel.Visible) { authPanel.Invalidate(); } else if (musicPlaying || toast != "") Invalidate(); };
+            timer.Tick += (s, e) => { animTick++; if (animTick % 300 == 0 && authPanel != null && authPanel.Visible && !pinging) _ = PingServerAsync(); if (toast != "" && (DateTime.Now - toastAt).TotalSeconds > 3.5) toast = ""; if (authPanel != null && authPanel.Visible) { authPanel.Invalidate(); } else if (musicPlaying || toast != "") Invalidate(); };
             timer.Start();
             AutoLogin.RegisterProtocol();
+            _ = PingServerAsync();
             Shown += async (s, e) => await TryAutoLogin();
         }
 
@@ -87,10 +89,10 @@ namespace LanqiaoPlay
 
         void BuildAuth()
         {
-            authPanel = new BufferedPanel { Size = new Size(600, 600), Location = new Point(340, 100), BackColor = Hb.Paper };
-            using (var gp = Hb.Round(new RectangleF(0, 0, 600, 600), 30)) authPanel.Region = new System.Drawing.Region(gp);
+            authPanel = new BufferedPanel { Size = new Size(600, 660), Location = new Point(340, 70), BackColor = Hb.Paper };
+            using (var gp = Hb.Round(new RectangleF(0, 0, 600, 660), 30)) authPanel.Region = new System.Drawing.Region(gp);
             authPanel.Paint += (s, e) => { try { var gg = e.Graphics; gg.SmoothingMode = SmoothingMode.AntiAlias; gg.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; gg.PixelOffsetMode = PixelOffsetMode.HighQuality; DrawAuthCard(gg); } catch (Exception ex) { try { e.Graphics.Clear(Hb.Paper); Hb.Text(e.Graphics, "登录界面绘制出错：" + ex.Message, Hb.Body(13f), Color.FromArgb(190, 60, 60), new RectangleF(20, 20, 560, 60)); } catch { } } };
-            emailBox = MkBox(70, 268, 460); passBox = MkBox(70, 352, 460); passBox.UseSystemPasswordChar = true; codeBox = MkBox(70, 352, 266);
+            emailBox = MkBox(70, 302, 460); passBox = MkBox(70, 388, 460); passBox.UseSystemPasswordChar = true; codeBox = MkBox(70, 388, 266);
             emailBox.Enter += (s, e) => { authFocus = 0; authPanel.Invalidate(); }; passBox.Enter += (s, e) => { authFocus = 1; authPanel.Invalidate(); }; codeBox.Enter += (s, e) => { authFocus = 1; authPanel.Invalidate(); };
             emailBox.Leave += (s, e) => { authFocus = -1; authPanel.Invalidate(); }; passBox.Leave += (s, e) => { authFocus = -1; authPanel.Invalidate(); }; codeBox.Leave += (s, e) => { authFocus = -1; authPanel.Invalidate(); };
             passBox.KeyDown += async (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; await DoLogin(); } };
@@ -100,13 +102,14 @@ namespace LanqiaoPlay
             authPanel.MouseMove += (s, e) =>
             {
                 var p = new PointF(e.X, e.Y); string h = "";
-                if (R(48, 186, 246, 46).Contains(p)) h = "tabPwd";
-                else if (R(306, 186, 246, 46).Contains(p)) h = "tabCode";
-                else if (R(48, 404, 504, 58).Contains(p)) h = "login";
-                else if (authMode == "code" && R(392, 340, 160, 56).Contains(p)) h = "send";
-                else if (R(48, 486, 150, 28).Contains(p)) h = "reg";
-                else if (R(214, 486, 150, 28).Contains(p)) h = "forgot";
-                else if (R(400, 486, 152, 28).Contains(p)) h = "web";
+                if (R(48, 218, 246, 46).Contains(p)) h = "tabPwd";
+                else if (R(306, 218, 246, 46).Contains(p)) h = "tabCode";
+                else if (R(48, 454, 504, 58).Contains(p)) h = "login";
+                else if (authMode == "code" && R(392, 376, 160, 56).Contains(p)) h = "send";
+                else if (R(48, 164, 504, 42).Contains(p)) h = "server";
+                else if (R(48, 532, 150, 30).Contains(p)) h = "reg";
+                else if (R(214, 532, 150, 30).Contains(p)) h = "forgot";
+                else if (R(400, 532, 152, 30).Contains(p)) h = "web";
                 if (h != authHover) { authHover = h; authPanel.Invalidate(); }
                 authPanel.Cursor = h == "" ? Cursors.Default : Cursors.Hand;
                 Cursor = h == "" ? Cursors.Default : Cursors.Hand;
@@ -124,11 +127,12 @@ namespace LanqiaoPlay
         }
         void AuthClick(PointF p)
         {
-            if (R(48, 186, 246, 46).Contains(p)) { authMode = "password"; ApplyAuthMode(); }
-            else if (R(306, 186, 246, 46).Contains(p)) { authMode = "code"; ApplyAuthMode(); }
-            else if (R(48, 404, 504, 58).Contains(p)) { if (authMode == "code") _ = DoCodeLogin(); else _ = DoLogin(); }
-            else if (authMode == "code" && R(392, 340, 160, 56).Contains(p)) _ = SendLoginCode();
-            else if (R(48, 486, 150, 28).Contains(p) || R(214, 486, 150, 28).Contains(p) || R(400, 486, 152, 28).Contains(p)) OpenWeb("/");
+            if (R(48, 218, 246, 46).Contains(p)) { authMode = "password"; ApplyAuthMode(); }
+            else if (R(306, 218, 246, 46).Contains(p)) { authMode = "code"; ApplyAuthMode(); }
+            else if (R(48, 454, 504, 58).Contains(p)) { if (authMode == "code") _ = DoCodeLogin(); else _ = DoLogin(); }
+            else if (authMode == "code" && R(392, 376, 160, 56).Contains(p)) _ = SendLoginCode();
+            else if (R(48, 164, 504, 42).Contains(p)) OpenServerDialog();
+            else if (R(48, 532, 150, 30).Contains(p) || R(214, 532, 150, 30).Contains(p) || R(400, 532, 152, 30).Contains(p)) OpenWeb("/");
         }
         static RectangleF R(float x, float y, float w, float h) { return new RectangleF(x, y, w, h); }
         TextBox MkBox(int x, int y, int w)
@@ -137,79 +141,131 @@ namespace LanqiaoPlay
         }
         void DrawAuthCard(Graphics g)
         {
-            var cardR = new RectangleF(0.5f, 0.5f, 599, 599);
+            var cardR = new RectangleF(0.5f, 0.5f, 599, 659);
             using (var gp = Hb.Round(cardR, 30)) using (var pen = new Pen(Hb.LinePink, 1.2f)) g.DrawPath(pen, gp);
             var clip = g.Clip;
-            using (var cardPath = Hb.Round(new RectangleF(0, 0, 600, 600), 30)) g.SetClip(cardPath, System.Drawing.Drawing2D.CombineMode.Intersect);
+            using (var cardPath = Hb.Round(new RectangleF(0, 0, 600, 660), 30)) g.SetClip(cardPath, System.Drawing.Drawing2D.CombineMode.Intersect);
             // 顶部和纸胶带
             var st = g.Save(); g.TranslateTransform(300, 4); g.RotateTransform(-4);
             Hb.FillRound(g, Color.FromArgb(255, 227, 239), new RectangleF(-56, -15, 112, 28), 3);
             using (var bb = new SolidBrush(Color.FromArgb(255, 172, 204))) for (int k = -2; k <= 2; k++) g.FillRectangle(bb, k * 21 - 3, -15, 6, 28);
             g.Restore(st);
-            float bob = (float)Math.Sin(animTick / 18.0) * 3f;
+            float bob = (float)Math.Sin(animTick / 18.0) * 2.5f;
             // 品牌区
-            Hb.DrawLogo(g, new RectangleF(44, 38, 64, 64));
-            Hb.Text(g, "岚桥", Hb.Title(38f), Hb.TextC, new RectangleF(120, 34, 170, 52));
-            using (var fEn = new Font("Microsoft YaHei UI", 12f, FontStyle.Bold, GraphicsUnit.Pixel)) Hb.Text(g, "L A N Q I A O", fEn, Hb.MintDeep, new RectangleF(126, 88, 200, 18));
-            Hb.Text(g, "手账工作台 · 与网页版同账号，登录后自动同步", Hb.Body(13.5f), Color.FromArgb(190, 74, 63, 69), new RectangleF(46, 132, 410, 24));
-            // 右上叠贴组：拍立得 + 圆头像（轻柔浮动）
-            var sp = g.Save(); g.TranslateTransform(502, 98 + bob); g.RotateTransform(5);
-            Hb.FillRound(g, Color.FromArgb(34, 74, 63, 69), new RectangleF(-47, -60, 102, 128), 6);
-            Hb.FillRound(g, Color.White, new RectangleF(-51, -66, 102, 128), 6);
-            Hb.DrawCropped(g, igChibi1, new RectangleF(-42, -56, 84, 88), 0.5f, 0.45f);
-            Hb.Text(g, "今日もかわいい ♪", Hb.Body(10f, FontStyle.Bold), Color.FromArgb(184, 74, 122), new RectangleF(-47, 38, 94, 16), StringAlignment.Center);
+            Hb.DrawLogo(g, new RectangleF(44, 36, 64, 64));
+            Hb.Text(g, "岚桥", Hb.Title(38f), Hb.TextC, new RectangleF(120, 32, 170, 52));
+            using (var fEn = new Font("Microsoft YaHei UI", 12f, FontStyle.Bold, GraphicsUnit.Pixel)) Hb.Text(g, "L A N Q I A O", fEn, Hb.MintDeep, new RectangleF(126, 86, 200, 18));
+            Hb.Text(g, "手账工作台 · 与网页版同账号，登录后自动同步", Hb.Body(13.5f), Color.FromArgb(190, 74, 63, 69), new RectangleF(46, 128, 410, 24));
+            // 右上叠贴组（更紧凑，避开服务器栏）
+            var sp = g.Save(); g.TranslateTransform(510, 84 + bob); g.RotateTransform(5);
+            Hb.FillRound(g, Color.FromArgb(34, 74, 63, 69), new RectangleF(-45, -57, 96, 118), 6);
+            Hb.FillRound(g, Color.White, new RectangleF(-48, -59, 96, 118), 6);
+            Hb.DrawCropped(g, igChibi1, new RectangleF(-40, -51, 80, 82), 0.5f, 0.45f);
+            Hb.Text(g, "今日もかわいい ♪", Hb.Body(9.5f, FontStyle.Bold), Color.FromArgb(184, 74, 122), new RectangleF(-44, 34, 88, 16), StringAlignment.Center);
             g.Restore(sp);
-            float ab = (float)Math.Sin(animTick / 18.0 + 1.2) * 2.2f;
-            using (var wb = new SolidBrush(Color.White)) g.FillEllipse(wb, 405, 115 + ab, 76, 76);
-            using (var pen = new Pen(Hb.LinePink, 1.6f)) g.DrawEllipse(pen, 406.5f, 116.5f + ab, 73, 73);
-            Hb.DrawCircleImage(g, igChibi2, new RectangleF(411, 121 + ab, 64, 64), 0.5f, 0.12f);
+            float ab = (float)Math.Sin(animTick / 18.0 + 1.2) * 2f;
+            using (var wb = new SolidBrush(Color.White)) g.FillEllipse(wb, 413, 92 + ab, 66, 66);
+            using (var pen = new Pen(Hb.LinePink, 1.6f)) g.DrawEllipse(pen, 414.5f, 93.5f + ab, 63, 63);
+            Hb.DrawCircleImage(g, igChibi2, new RectangleF(419, 98 + ab, 54, 54), 0.5f, 0.12f);
+            // 服务器选择 + 连接状态胶囊
+            var sv = R(48, 164, 504, 42); bool svh = authHover == "server";
+            Hb.FillStrokeRound(g, Color.White, svh ? Hb.PinkDeep : Hb.LinePink, sv, 21, svh ? 2f : 1.5f);
+            Color dot; string stat; Color statCol;
+            if (srvStatus == "ok") { dot = Hb.Mint; stat = "● 已连接 · " + srvMs + "ms"; statCol = Hb.MintDeep; }
+            else if (srvStatus == "fail") { dot = Color.FromArgb(230, 96, 96); stat = "● 连接失败"; statCol = Color.FromArgb(200, 70, 70); }
+            else { dot = Color.FromArgb(243, 207, 133); stat = "● 检测中…"; statCol = Color.FromArgb(160, 120, 40); }
+            using (var b = new SolidBrush(dot)) g.FillEllipse(b, sv.X + 16, sv.Y + 16, 10, 10);
+            Hb.Text(g, "服务器", Hb.Body(12.5f, FontStyle.Bold), Hb.Muted, new RectangleF(sv.X + 34, sv.Y, 60, sv.Height), StringAlignment.Near, StringAlignment.Center);
+            string host = ServerConfig.Base.Replace("https://", "").Replace("http://", "");
+            Hb.Text(g, host, Hb.Body(14.5f, FontStyle.Bold), Hb.TextC, new RectangleF(sv.X + 92, sv.Y, 210, sv.Height), StringAlignment.Near, StringAlignment.Center);
+            Hb.Text(g, stat, Hb.Body(12.5f, FontStyle.Bold), statCol, new RectangleF(sv.X + 292, sv.Y, 150, sv.Height), StringAlignment.Far, StringAlignment.Center);
+            Hb.Text(g, "切换 ⌄", Hb.Body(12.5f, FontStyle.Bold), svh ? Hb.PinkDeep : Color.FromArgb(184, 74, 122), new RectangleF(sv.X + 448, sv.Y, 48, sv.Height), StringAlignment.Center, StringAlignment.Center);
             // 登录方式切换标签
             for (int k = 0; k < 2; k++)
             {
                 bool active = (k == 0 && authMode == "password") || (k == 1 && authMode == "code");
-                var tab = R(k == 0 ? 48 : 306, 186, 246, 46);
+                var tab = R(k == 0 ? 48 : 306, 218, 246, 46);
                 bool hov = (k == 0 && authHover == "tabPwd") || (k == 1 && authHover == "tabCode");
                 if (active) { Hb.FillRound(g, Color.FromArgb(255, 118, 168), new RectangleF(tab.X, tab.Y + 3, tab.Width, tab.Height), 23); Hb.FillRound(g, Hb.PinkDeep, tab, 23); Hb.Text(g, k == 0 ? "密码登录" : "验证码登录", Hb.Body(17f, FontStyle.Bold), Color.White, tab, StringAlignment.Center, StringAlignment.Center); }
                 else { Hb.FillStrokeRound(g, hov ? Color.FromArgb(255, 243, 248) : Color.White, Color.FromArgb(255, 158, 196), tab, 23, 1.6f); Hb.Text(g, k == 0 ? "密码登录" : "验证码登录", Hb.Body(16.5f, FontStyle.Bold), Color.FromArgb(184, 74, 122), tab, StringAlignment.Center, StringAlignment.Center); }
             }
             // 输入框
-            Hb.Text(g, "邮箱", Hb.Body(13.5f, FontStyle.Bold), Hb.Muted, new RectangleF(56, 234, 200, 20));
-            Hb.FillStrokeRound(g, Color.White, authFocus == 0 ? Hb.Mint : Hb.LinePink, new RectangleF(48, 256, 504, 56), 16, authFocus == 0 ? 2.2f : 1.5f);
+            Hb.Text(g, "邮箱", Hb.Body(13.5f, FontStyle.Bold), Hb.Muted, new RectangleF(56, 268, 200, 20));
+            Hb.FillStrokeRound(g, Color.White, authFocus == 0 ? Hb.Mint : Hb.LinePink, new RectangleF(48, 290, 504, 56), 16, authFocus == 0 ? 2.2f : 1.5f);
             if (authMode == "password")
             {
-                Hb.Text(g, "密码", Hb.Body(13.5f, FontStyle.Bold), Hb.Muted, new RectangleF(56, 318, 200, 20));
-                Hb.FillStrokeRound(g, Color.White, authFocus == 1 ? Hb.Mint : Hb.LinePink, new RectangleF(48, 340, 504, 56), 16, authFocus == 1 ? 2.2f : 1.5f);
+                Hb.Text(g, "密码", Hb.Body(13.5f, FontStyle.Bold), Hb.Muted, new RectangleF(56, 354, 200, 20));
+                Hb.FillStrokeRound(g, Color.White, authFocus == 1 ? Hb.Mint : Hb.LinePink, new RectangleF(48, 376, 504, 56), 16, authFocus == 1 ? 2.2f : 1.5f);
             }
             else
             {
-                Hb.Text(g, "邮箱验证码", Hb.Body(13.5f, FontStyle.Bold), Hb.Muted, new RectangleF(56, 318, 240, 20));
-                Hb.FillStrokeRound(g, Color.White, authFocus == 1 ? Hb.Mint : Hb.LinePink, new RectangleF(48, 340, 330, 56), 16, authFocus == 1 ? 2.2f : 1.5f);
-                var send = R(392, 340, 160, 56);
+                Hb.Text(g, "邮箱验证码", Hb.Body(13.5f, FontStyle.Bold), Hb.Muted, new RectangleF(56, 354, 240, 20));
+                Hb.FillStrokeRound(g, Color.White, authFocus == 1 ? Hb.Mint : Hb.LinePink, new RectangleF(48, 376, 330, 56), 16, authFocus == 1 ? 2.2f : 1.5f);
+                var send = R(392, 376, 160, 56);
                 Hb.FillRound(g, authHover == "send" ? Color.FromArgb(255, 211, 227) : Color.FromArgb(255, 227, 239), send, 16);
                 Hb.Text(g, "发送验证码", Hb.Body(15.5f, FontStyle.Bold), Hb.MintDeep, send, StringAlignment.Center, StringAlignment.Center);
             }
             // 主按钮
-            var lb = R(48, 404, 504, 58);
+            var lb = R(48, 454, 504, 58);
             bool lh = authHover == "login";
             Hb.FillRound(g, Color.FromArgb(lh ? 90 : 55, 247, 96, 154), new RectangleF(lb.X, lb.Y + 4, lb.Width, lb.Height), 22);
             using (var br = new LinearGradientBrush(new RectangleF(lb.X, lb.Y, lb.Width, lb.Height), lh ? Color.FromArgb(255, 160, 197) : Color.FromArgb(255, 145, 188), lh ? Color.FromArgb(247, 88, 148) : Color.FromArgb(250, 104, 160), 0f))
             using (var gp = Hb.Round(lb, 22)) g.FillPath(br, gp);
             Hb.Text(g, "登  录", Hb.Body(19f, FontStyle.Bold), Color.White, lb, StringAlignment.Center, StringAlignment.Center);
-            // 底部链接（大一点、更好点）
-            Hb.Text(g, "注册账号", Hb.Body(14f, FontStyle.Bold), authHover == "reg" ? Hb.PinkDeep : Hb.MintDeep, R(48, 484, 150, 28), StringAlignment.Near, StringAlignment.Center);
-            Hb.Text(g, "忘记密码？", Hb.Body(14f, FontStyle.Bold), authHover == "forgot" ? Hb.PinkDeep : Hb.MintDeep, R(214, 484, 150, 28), StringAlignment.Center, StringAlignment.Center);
-            Hb.Text(g, "打开网页版 →", Hb.Body(14f, FontStyle.Bold), authHover == "web" ? Hb.PinkDeep : Hb.MintDeep, R(400, 484, 152, 28), StringAlignment.Far, StringAlignment.Center);
+            // 底部链接
+            Hb.Text(g, "注册账号", Hb.Body(14f, FontStyle.Bold), authHover == "reg" ? Hb.PinkDeep : Hb.MintDeep, R(48, 532, 150, 30), StringAlignment.Near, StringAlignment.Center);
+            Hb.Text(g, "忘记密码？", Hb.Body(14f, FontStyle.Bold), authHover == "forgot" ? Hb.PinkDeep : Hb.MintDeep, R(214, 532, 150, 30), StringAlignment.Center, StringAlignment.Center);
+            Hb.Text(g, "打开网页版 →", Hb.Body(14f, FontStyle.Bold), authHover == "web" ? Hb.PinkDeep : Hb.MintDeep, R(400, 532, 152, 30), StringAlignment.Far, StringAlignment.Center);
             // 提示条
-            var tip = R(48, 532, 504, 34);
+            var tip = R(48, 584, 504, 36);
             string tmsg = (toast != "" && (DateTime.Now - toastAt).TotalSeconds <= 5) ? toast : "内置 frpc 引擎 · 自动登录已就绪 · 登录后点左下角小头像放歌 ♪";
             if (tmsg.Length > 42) tmsg = tmsg.Substring(0, 42) + "…";
             bool ok = tmsg.Contains("已发送");
-            Hb.FillRound(g, ok ? Color.FromArgb(58, 47, 211, 154) : Color.FromArgb(70, 243, 207, 133), tip, 17);
+            Hb.FillRound(g, ok ? Color.FromArgb(58, 47, 211, 154) : Color.FromArgb(70, 243, 207, 133), tip, 18);
             Hb.Text(g, tmsg, Hb.Body(12.5f, FontStyle.Bold), ok ? Hb.MintDeep : Hb.TextC, tip, StringAlignment.Center, StringAlignment.Center);
-            // 角落小星闪烁
             float tw = (float)(0.55 + 0.45 * Math.Sin(animTick / 9.0));
-            using (var b = new SolidBrush(Color.FromArgb((int)(200 * tw), 255, 158, 196))) { g.FillEllipse(b, 538, 172, 7, 7); g.FillEllipse(b, 36, 470, 6, 6); }
+            using (var b = new SolidBrush(Color.FromArgb((int)(200 * tw), 255, 158, 196))) { g.FillEllipse(b, 548, 196, 7, 7); g.FillEllipse(b, 38, 556, 6, 6); }
             g.Clip = clip;
+        }
+        async Task PingServerAsync()
+        {
+            if (pinging) return; pinging = true; string baseUrl = ServerConfig.Base; srvStatus = "checking";
+            if (authPanel != null && authPanel.Visible) { try { authPanel.Invalidate(); } catch { } }
+            try
+            {
+                using (var http = new HttpClient { Timeout = TimeSpan.FromSeconds(6) })
+                {
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    var r = await http.GetAsync(baseUrl + "/api/health");
+                    sw.Stop();
+                    if (r.IsSuccessStatusCode) { srvStatus = "ok"; srvMs = (int)sw.ElapsedMilliseconds; } else srvStatus = "fail";
+                }
+            }
+            catch { srvStatus = "fail"; }
+            finally { pinging = false; if (authPanel != null && authPanel.Visible) { try { authPanel.Invalidate(); authPanel.Refresh(); } catch { } } }
+        }
+        void OpenServerDialog()
+        {
+            using (var dlg = new Form { Text = "选择服务器", FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(440, 230), BackColor = Hb.Paper, Font = Hb.Body(13f), ShowInTaskbar = false, Icon = Icon })
+            {
+                var lbl = new Label { Text = "服务器地址（例如 https://play.example.com）", Location = new Point(24, 22), AutoSize = true, ForeColor = Hb.Muted, Font = Hb.Body(12.5f) };
+                var tb = new TextBox { Location = new Point(24, 54), Width = 392, Font = Hb.Body(14.5f), Text = ServerConfig.Base };
+                var ok = new Button { Text = "保存并连接", Location = new Point(24, 116), Size = new Size(190, 46), FlatStyle = FlatStyle.Flat, BackColor = Hb.Pink, ForeColor = Color.White, Font = Hb.Body(14.5f, FontStyle.Bold), Cursor = Cursors.Hand };
+                ok.FlatAppearance.BorderSize = 0;
+                var cancel = new Button { Text = "取消", Location = new Point(230, 116), Size = new Size(120, 46), FlatStyle = FlatStyle.Flat, BackColor = Color.White, ForeColor = Hb.TextC, Font = Hb.Body(14f), Cursor = Cursors.Hand };
+                cancel.FlatAppearance.BorderColor = Hb.LinePink;
+                ok.Click += (s2, e2) =>
+                {
+                    var n = ServerConfig.Normalize(tb.Text);
+                    if (n == null) { MessageBox.Show(dlg, "地址格式不正确，例如 https://play.example.com", "岚桥 LANQIAO"); return; }
+                    if (n != ServerConfig.Base) { ServerConfig.Save(n); AutoLogin.ClearToken(); api.Token = null; }
+                    dlg.DialogResult = DialogResult.OK;
+                };
+                cancel.Click += (s2, e2) => dlg.Close();
+                dlg.Controls.AddRange(new Control[] { lbl, tb, ok, cancel });
+                dlg.AcceptButton = ok; dlg.CancelButton = cancel;
+                if (dlg.ShowDialog(this) == DialogResult.OK) { srvStatus = ""; _ = PingServerAsync(); if (authPanel != null) authPanel.Invalidate(); Invalidate(); }
+            }
         }
         Button Btn(string text, Point loc, Size size, Color bg, Color fg, Action onClick)
         {
