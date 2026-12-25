@@ -31,7 +31,8 @@ namespace LanqiaoPlay
         float uiScale = 1f, uiOx = 0f, uiOy = 0f, uiK = 1f;
         float VW { get { return ClientSize.Width / uiK; } }
         float VH { get { return ClientSize.Height / uiK; } }
-        object wmp; bool dragging; Bitmap mainBg; int mainBgW, mainBgH; int animTick; string authMode = "password"; string authHover = ""; string winHover = ""; bool musicPlaying; string musicNow = ""; int authFocus = -1; string srvStatus = ""; int srvMs = 0; bool pinging;
+        object wmp; bool dragging; Bitmap mainBg; int mainBgW, mainBgH; int pageAnimStart = -100000; int pageDir = 1; const int PageAnimMs = 260; readonly string[] PageOrder = { "overview", "frp", "rooms", "music", "bili", "profile" };
+        int animTick; string authMode = "password"; string authHover = ""; string winHover = ""; bool musicPlaying; string musicNow = ""; int authFocus = -1; string srvStatus = ""; int srvMs = 0; bool pinging;
         Panel authPanel; TextBox emailBox, passBox, codeBox; Label authMsg; Button loginBtn;
         Image igHero, igRoom, igChibi1, igChibi2;
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ReleaseCapture();
@@ -49,7 +50,7 @@ namespace LanqiaoPlay
             frp.Log += l => { InvokeIfNeeded(() => { logs.Add(l); if (logs.Count > 60) logs.RemoveAt(0); Invalidate(); }); };
             BuildAuth();
             UpdateLayout();
-            timer.Tick += (s, e) => { if (dragging) return; animTick++; if (animTick % 300 == 0 && authPanel != null && authPanel.Visible && !pinging) _ = PingServerAsync(); if (toast != "" && (DateTime.Now - toastAt).TotalSeconds > 3.5) toast = ""; if (authPanel != null && authPanel.Visible) { authPanel.Invalidate(); if (winHover != "") Invalidate(); } else if (musicPlaying || toast != "") Invalidate(); };
+            timer.Tick += (s, e) => { if (dragging) return; animTick++; if (animTick % 300 == 0 && authPanel != null && authPanel.Visible && !pinging) _ = PingServerAsync(); if (toast != "" && (DateTime.Now - toastAt).TotalSeconds > 3.5) toast = ""; if (authPanel != null && authPanel.Visible) { authPanel.Invalidate(); if (winHover != "") Invalidate(); } else if (musicPlaying || toast != "" || (Environment.TickCount - pageAnimStart) < PageAnimMs) Invalidate(); timer.Interval = (authPanel != null && authPanel.Visible) ? 33 : (((Environment.TickCount - pageAnimStart) < PageAnimMs || musicPlaying) ? 16 : 50); };
             timer.Start();
             AutoLogin.RegisterProtocol();
             _ = PingServerAsync();
@@ -335,7 +336,26 @@ namespace LanqiaoPlay
             hits.Clear();
             DrawTitlebar(g);
             DrawSidebar(g);
-            if (page=="overview") DrawOverview(g); else if (page=="frp") DrawTunnels(g); else if (page=="rooms") DrawRooms(g); else if (page=="music") DrawMusic(g); else if (page=="bili") DrawBili(g); else if (page=="profile") DrawProfile(g);
+            float pt = Math.Min(1f, (Environment.TickCount - pageAnimStart) / (float)PageAnimMs);
+            bool pageAnim = pt < 1f;
+            if (pageAnim)
+            {
+                float ee = 1f - (float)Math.Pow(1f - pt, 3);
+                float dx = (1f - ee) * 48f * pageDir;
+                var gsp = g.Save();
+                g.TranslateTransform(dx, 0);
+                if (page=="overview") DrawOverview(g); else if (page=="frp") DrawTunnels(g); else if (page=="rooms") DrawRooms(g); else if (page=="music") DrawMusic(g); else if (page=="bili") DrawBili(g); else if (page=="profile") DrawProfile(g);
+                g.Restore(gsp);
+                // 过渡时的小星星拖尾，让切换更轻盈
+                using (var sb = new SolidBrush(Color.FromArgb((int)(150 * (1f - pt)), 255, 143, 184)))
+                {
+                    for (int i = 0; i < 5; i++) { float sy = 130 + i * 88 + (float)Math.Sin(i * 1.7) * 18; float sx = (pageDir > 0 ? 268 : VW - 60) - dx * 1.6f - i * 26 * pageDir; g.FillEllipse(sb, sx, sy, 6 - i % 3, 6 - i % 3); }
+                }
+            }
+            else
+            {
+                if (page=="overview") DrawOverview(g); else if (page=="frp") DrawTunnels(g); else if (page=="rooms") DrawRooms(g); else if (page=="music") DrawMusic(g); else if (page=="bili") DrawBili(g); else if (page=="profile") DrawProfile(g);
+            }
             if (toast != "") { var r = new RectangleF((VW - 480) / 2f, VH - 66, 480, 36); Hb.FillStrokeRound(g, Color.FromArgb(240, 74, 63, 69), Color.White, r, 18, 1.5f); Hb.Text(g, toast, Hb.Body(12.5f), Color.White, r, StringAlignment.Center, StringAlignment.Center); }
             gbase.ResetTransform();
             DrawWindowChrome(gbase);
@@ -443,7 +463,7 @@ namespace LanqiaoPlay
                 else { using (var b = new SolidBrush(Hb.SoftPink)) g.FillEllipse(b, 38, y + 10, 22, 22); }
                 Hb.Text(g, it[1], Hb.Body(11f, FontStyle.Bold), on ? Color.White : Hb.PinkDeep, new RectangleF(38, y + 10, 22, 22), StringAlignment.Center, StringAlignment.Center);
                 Hb.Text(g, it[2], Hb.Body(13f, FontStyle.Bold), on ? Color.White : Hb.MintDeep, new RectangleF(68, y, 130, 42), StringAlignment.Near, StringAlignment.Center);
-                AddHit("nav:" + key, r, () => { page = key; Invalidate(); if (key == "rooms") _ = LoadRooms(); else if (key == "music") _ = LoadMusic(); else if (key == "bili") _ = LoadBili(); });
+                AddHit("nav:" + key, r, () => { if (page != key) { int a = Array.IndexOf(PageOrder, page), b = Array.IndexOf(PageOrder, key); pageDir = (b >= a) ? 1 : -1; page = key; pageAnimStart = Environment.TickCount; Invalidate(); } if (key == "rooms") _ = LoadRooms(); else if (key == "music") _ = LoadMusic(); else if (key == "bili") _ = LoadBili(); });
                 y += 50;
             }
             // 流量检测卡
