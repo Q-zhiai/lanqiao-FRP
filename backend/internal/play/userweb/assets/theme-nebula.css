@@ -250,3 +250,12 @@ input,textarea,select{border-radius:14px!important}
   .top-tpl-btn{display:none!important}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
+
+/* ===== v7：宽屏桌面恢复左侧手账拼贴，填满左栏空区（粉蓝化） ===== */
+@media(min-width:1500px){
+  .left-zone{display:block!important;opacity:.94!important;transform:scale(.96)!important;transform-origin:left top!important;filter:saturate(.9) hue-rotate(-10deg)!important}
+  .left-zone .lz-pola,.left-zone .lz-pola-static{border-radius:10px!important;box-shadow:0 10px 22px rgba(127,184,229,.25)!important}
+  .left-zone .lz-title{color:#D9638C!important;opacity:.85!important}
+  .c-layout{margin-left:auto!important;margin-right:auto!important;max-width:1380px!important}
+  #console::before{width:min(32vw,430px)!important}
+}
