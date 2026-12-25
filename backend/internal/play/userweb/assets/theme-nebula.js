@@ -11,7 +11,7 @@
     var marks = document.querySelectorAll('.brand .mark');
     for (var i = 0; i < marks.length; i++) {
       var m = marks[i];
-      if (!m.querySelector('svg')) { m.innerHTML = LOGO; }
+      if (!m.getAttribute('data-nf-logo')) { m.innerHTML = LOGO; m.setAttribute('data-nf-logo','1'); }
       if (!reduce) m.classList.add('nf-logo-float');
     }
     var subs = document.querySelectorAll('.brand .bname small');

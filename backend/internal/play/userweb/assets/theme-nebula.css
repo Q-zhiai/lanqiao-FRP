@@ -119,3 +119,40 @@ input,textarea,select{border-radius:14px!important}
   #console::before{display:none!important}
   .nebula-fx{opacity:.7}
 }
+
+/* ===== v2 实装修正：Logo 生效 / 去掉旧拼贴干扰 / 主区避让看板娘 / 导航不换行 ===== */
+.brand .mark,.c-top .brand .mark,.c-side .brand .mark,.auth-card .brand .mark{width:48px!important;height:48px!important;min-width:48px!important;max-width:48px!important;overflow:visible!important;background:none!important;border:none!important;box-shadow:none!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center!important;flex:0 0 48px!important}
+.brand .mark::before,.brand .mark::after,.c-top .brand .mark::before,.c-top .brand .mark::after{display:none!important;content:none!important}
+.brand .mark svg{width:48px!important;height:48px!important;max-width:none!important;display:block!important}
+.c-top .brand{gap:10px!important}
+.brand .bname{font-family:var(--font-title)!important;font-size:26px!important;line-height:1.05!important;color:#4A3B55!important;font-weight:400!important}
+.brand .bname small{font-family:"Microsoft YaHei UI",sans-serif!important;font-size:10px!important;letter-spacing:1.2px!important;color:#8A9AB5!important;margin-top:2px!important}
+.c-top{height:66px!important;padding:0 22px!important}
+/* 去掉与新主题冲突的旧固定拼贴（左侧双拍立得、右侧票据） */
+.bg-scrap{display:none!important}
+/* 主内容区为右侧看板娘让出干净的一列 */
+.c-layout{gap:16px!important;padding:16px 22px 0 22px!important;align-items:flex-start!important}
+@media(min-width:1120px){ .c-layout > #view, .c-layout > main{padding-right:300px!important} }
+@media(min-width:1500px){ .c-layout > #view, .c-layout > main{padding-right:330px!important} }
+/* 欢迎卡改粉蓝 */
+.ov-banner{height:auto!important;min-height:128px!important;border-radius:28px!important;background:linear-gradient(115deg,rgba(255,255,255,.95),rgba(255,238,246,.92) 45%,rgba(226,243,255,.92))!important;border:2.5px solid #fff!important;box-shadow:0 6px 0 rgba(244,143,172,.2),0 18px 36px rgba(127,184,229,.16)!important;overflow:hidden!important}
+.ov-banner h2{font-family:var(--font-title)!important;color:#4A3B55!important}
+.ov-banner p{color:#7D6E8F!important}
+/* 侧栏导航：不换行、更舒展 */
+.c-side{width:226px!important;flex:0 0 226px!important;padding:14px 12px!important}
+.c-nav{gap:7px!important;padding:10px!important}
+.c-nav button{white-space:nowrap!important;height:42px!important;min-height:42px!important;padding:8px 12px!important;font-size:12.8px!important;gap:7px!important;letter-spacing:.2px}
+.c-nav button .ic{width:15px!important;height:15px!important}
+/* 顶栏与链接按钮统一胶囊 */
+.c-top-right button,.c-top a,.c-top .btn{border-radius:99px!important}
+/* 旧装饰文字颜色过暖的地方压回粉蓝 */
+.side-ribbon,.c-side .side-mascot{color:#8A6B9C!important}
+
+/* ===== v3：隐藏旧左栏拼贴 / 收紧主区 / 统计卡四列 ===== */
+.left-zone{display:none!important}
+#console{padding-left:0!important}
+#console .c-layout{padding:16px 22px 0 18px!important}
+@media(min-width:1120px){ .c-layout > #view, .c-layout > main{padding-right:280px!important} .stats{grid-template-columns:repeat(4,minmax(0,1fr))!important} }
+.stats .stat{padding:12px 14px!important}
+.brand .mark svg.mark-light,.brand .mark svg.mark-dark{display:none!important}
+#console::before{top:66px!important}
