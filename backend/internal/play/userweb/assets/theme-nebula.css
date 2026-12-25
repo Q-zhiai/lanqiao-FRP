@@ -99,7 +99,7 @@ body{background:#FFF7FB;color:var(--ink)}
 .ghost-btn:hover{border-color:#F48FAC!important;color:#D9638C!important;transform:translateY(-2px) scale(1.03);box-shadow:0 4px 0 #FFE1EA}
 .link-btn{color:#4A8DCB!important}
 .pill{background:#FFE9F0!important;color:#D9638C!important}
-.hero,.auth-card,.modal-card,.music-panel{background:#fff!important;border:2px solid #fff!important;border-radius:30px!important;box-shadow:0 7px 0 rgba(244,143,172,.22),0 24px 48px rgba(127,184,229,.22)!important}
+.auth-card,.modal-card,.music-panel{background:#fff!important;border:2px solid #fff!important;border-radius:30px!important;box-shadow:0 7px 0 rgba(244,143,172,.22),0 24px 48px rgba(127,184,229,.22)!important}
 /* 顶部/卡片上的小按钮与链接圆滑化 */
 button{border-radius:999px}
 input,textarea,select{border-radius:14px!important}
@@ -115,8 +115,11 @@ input,textarea,select{border-radius:14px!important}
   .nf-cloud,.nf-petal,.nf-bubble,.nf-star,.nf-wave,.nf-logo-float,.card::after,.stat,.tunnel,.pill{animation:none!important}
   .card,.tunnel,.stat{transition:none!important}
 }
-@media (max-width:900px){
+@media (max-width:1119px){
+  /* 1025–1119 无右侧避让留白、≤1024 为单列布局：看板娘大图会压在文字卡片后面，统一隐藏，只留粉蓝底与动态云 */
   #console::before{display:none!important}
+}
+@media (max-width:900px){
   .nebula-fx{opacity:.7}
 }
 
@@ -253,16 +256,20 @@ input,textarea,select{border-radius:14px!important}
 
 /* ===== v7：宽屏桌面恢复左侧手账拼贴，填满左栏空区（粉蓝化） ===== */
 @media(min-width:1500px){
+  .c-layout{margin-left:auto!important;margin-right:auto!important;max-width:1380px!important}
+  #console::before{width:min(32vw,430px)!important}
+}
+/* v11：左栏拼贴只在真正放得下时出现（≥1700：居中后的左边距 ≥178px > 左栏 176px；1500–1699 时会压住侧栏，故隐藏） */
+@media(min-width:1700px){
   .left-zone{display:block!important;opacity:.94!important;transform:scale(.96)!important;transform-origin:left top!important;filter:saturate(.9) hue-rotate(-10deg)!important}
   .left-zone .lz-pola,.left-zone .lz-pola-static{border-radius:10px!important;box-shadow:0 10px 22px rgba(127,184,229,.25)!important}
   .left-zone .lz-title{color:#D9638C!important;opacity:.85!important}
-  .c-layout{margin-left:auto!important;margin-right:auto!important;max-width:1380px!important}
-  #console::before{width:min(32vw,430px)!important}
 }
 
 /* ===== v8：左下角「兔耳云朵音乐盒」（Kimi-K3.1-Pro 设计） ===== */
 .nf-musicbox{position:fixed;left:104px;bottom:96px;width:220px;height:160px;z-index:4;pointer-events:none;display:none}
-@media(min-width:1500px){.nf-musicbox{display:block}}
+/* v11：音乐盒只在 2.5K 级大屏（宽≥1760 且高≥1240）出现；1920×1080 会压住左栏印章，1536×864 会压住侧栏导航 */
+@media(min-width:1760px) and (min-height:1240px){.nf-musicbox{display:block}}
 .nf-musicbox *{box-sizing:border-box}
 .nf-mb-cloud{position:absolute;left:0;top:24px;width:170px;height:58px}
 .nf-mb-cloud i{position:absolute;bottom:0;background:#FFF6FA;border:2px solid #7FB8E5;border-radius:50%;box-shadow:0 6px 0 rgba(201,180,244,.22)}
@@ -367,3 +374,438 @@ input,textarea,select{border-radius:14px!important}
 .nf-no-collage .left-zone{display:none!important}
 .nf-no-musicbox .nf-musicbox{display:none!important}
 
+/* =====================================================================
+   v11：登录 / 注册 / 找回密码 落地页 —— 粉蓝云朵 · 手账星球
+   只作用于 body.on-landing 下的 #landing（控制台样式不受影响）。
+   覆盖旧版：白色大卡片包住 hero、薄荷绿 aurora / 标签 / 页签、绿色标题下划线、
+   右下角樱花绿发立绘、悬浮音乐球遮挡登录按钮、≤1024 时 pill 白字白底等。
+   ===================================================================== */
+body.on-landing{background:#FFF7FB!important;color:#4A3B55!important}
+#landing{
+  color:#4A3B55!important;
+  background:
+    radial-gradient(900px 640px at 4% 0%, rgba(255,200,223,.62), transparent 64%),
+    radial-gradient(860px 600px at 96% 2%, rgba(176,217,255,.62), transparent 66%),
+    radial-gradient(760px 560px at 74% 104%, rgba(214,200,250,.34), transparent 70%),
+    radial-gradient(rgba(127,184,229,.15) 1.4px, transparent 1.5px) 0 0/24px 24px,
+    linear-gradient(160deg,#FFF4F9 0%,#FFF8FB 32%,#F1F8FF 68%,#E3F1FF 100%)!important;
+  overflow-x:hidden!important;
+}
+/* 旧版右侧绿发立绘 → 粉色樱花看板娘（淡入背景、向右渐显，不抢表单） */
+#landing::before{
+  content:""!important;display:block!important;position:fixed!important;
+  right:0!important;top:0!important;width:min(37vw,540px)!important;height:100vh!important;
+  background:url("/assets/anime-bg12.jpg") 72% 12%/cover no-repeat!important;
+  opacity:.55!important;filter:saturate(.86) brightness(1.09) contrast(.9)!important;
+  -webkit-mask-image:linear-gradient(to right,transparent 0%,rgba(0,0,0,.28) 22%,rgba(0,0,0,.82) 58%,#000 100%),linear-gradient(to bottom,#000 0%,#000 60%,rgba(0,0,0,.55) 86%,transparent 100%)!important;
+  mask-image:linear-gradient(to right,transparent 0%,rgba(0,0,0,.28) 22%,rgba(0,0,0,.82) 58%,#000 100%),linear-gradient(to bottom,#000 0%,#000 60%,rgba(0,0,0,.55) 86%,transparent 100%)!important;
+  -webkit-mask-composite:source-in!important;mask-composite:intersect!important;
+  transform:none!important;z-index:0!important;pointer-events:none!important;
+}
+/* 去掉旧薄荷绿网点纸层（底色渐变里已自带淡蓝圆点） */
+#landing::after{display:none!important;content:none!important}
+/* 极光光斑改粉 / 蓝 / 淡紫 */
+#landing .aurora i{opacity:.55!important;filter:blur(70px)!important}
+#landing .aurora i:nth-child(1){background:#FFCFE3!important}
+#landing .aurora i:nth-child(2){background:#D6EBFF!important}
+#landing .aurora i:nth-child(3){background:#E7DCFF!important}
+/* 漂浮装饰：保留 🌸 ✨，把旧 🍀 💚 换成云朵与爱心 */
+#landing .deco{opacity:.92!important;font-size:30px!important;filter:drop-shadow(0 6px 10px rgba(127,184,229,.22))!important}
+#landing .deco-1{left:2.2%!important;top:24%!important}
+#landing .deco-2{right:4.4%!important;top:15%!important;font-size:24px!important}
+#landing .deco-3,#landing .deco-4{font-size:0!important;line-height:1!important}
+#landing .deco-3::before{content:"☁";display:inline-block;font-size:40px;line-height:1;color:#fff;text-shadow:0 4px 0 #DCEBFA,0 0 18px rgba(255,255,255,.9)}
+#landing .deco-4::before{content:"💗";display:inline-block;font-size:26px;line-height:1}
+#landing .deco-3{left:6%!important;bottom:12%!important}
+#landing .deco-4{right:11%!important;bottom:11%!important}
+
+/* ---------- 顶栏：新过桥小云 Logo + 副标 + 胶囊按钮 ---------- */
+body.on-landing #landing{font-family:"YouYuan","Microsoft YaHei UI","Segoe UI",system-ui,sans-serif}
+#landing .top{
+  max-width:1240px!important;margin:0 auto!important;gap:12px!important;
+  padding:18px clamp(16px,5vw,48px)!important;z-index:5!important;
+}
+#landing .brand{gap:10px!important;min-width:0!important;align-items:center!important}
+#landing .brand .mark{width:52px!important;height:52px!important;min-width:52px!important;max-width:52px!important;flex:0 0 52px!important;background:none!important;border:0!important;box-shadow:none!important}
+#landing .brand .mark svg{width:52px!important;height:52px!important;filter:drop-shadow(0 5px 9px rgba(244,143,172,.30))!important}
+#landing .brand .bname{
+  font-family:var(--font-title)!important;font-weight:400!important;color:#4A3B55!important;
+  font-size:27px!important;line-height:1.05!important;letter-spacing:1px!important;white-space:nowrap!important;
+}
+#landing .brand .bname small{
+  display:flex!important;align-items:center!important;gap:5px!important;
+  font-family:"Microsoft YaHei UI","Segoe UI",sans-serif!important;font-size:10.5px!important;font-weight:600!important;
+  letter-spacing:1.4px!important;color:#6685A8!important;margin-top:3px!important;white-space:nowrap!important;
+}
+#landing .brand .bname small::before{content:"";width:6px;height:6px;border-radius:50%;background:#F48FAC;box-shadow:0 0 0 2px #FFE1EA;flex:0 0 auto}
+#landing .top-actions{gap:8px!important;flex:0 0 auto!important}
+#landing .top .ghost-btn{
+  min-height:38px!important;padding:8px 16px!important;font-size:12.5px!important;font-weight:700!important;letter-spacing:.3px;
+  color:#2F6FAE!important;background:rgba(255,255,255,.92)!important;
+  border:1.5px solid #fff!important;border-radius:999px!important;
+  box-shadow:0 3px 0 #DCEBFA,0 8px 16px rgba(127,184,229,.16)!important;white-space:nowrap!important;gap:6px!important;
+  transition:transform .22s cubic-bezier(.34,1.56,.64,1),color .2s ease,border-color .2s ease,box-shadow .2s ease!important;
+}
+#landing .top .ghost-btn:hover{color:#C2477A!important;border-color:#F9C9DA!important;box-shadow:0 4px 0 #FFE1EA!important;transform:translateY(-2px)!important}
+#landing .top .ghost-btn:active{transform:translateY(1px)!important;box-shadow:0 1px 0 #FFE1EA!important}
+
+/* ---------- 主视觉：左文案 / 右表单卡（.hero 不再自带白卡） ---------- */
+#landing .hero{
+  display:grid!important;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr)!important;align-items:center!important;
+  gap:clamp(24px,3.2vw,48px)!important;max-width:1240px!important;margin:0 auto!important;
+  padding:clamp(10px,2.2vw,26px) clamp(16px,5vw,48px) 36px!important;
+  background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;backdrop-filter:none!important;
+  position:relative!important;z-index:2!important;
+}
+#landing .hero-copy{min-width:0!important;max-width:none!important;position:relative!important}
+#landing .hero-copy::before{
+  content:"✦ LANQIAO CLOUD DIARY";display:flex;align-items:center;width:max-content;max-width:100%;
+  font-family:"Segoe UI","Microsoft YaHei UI",sans-serif;font-size:10px;font-weight:700;letter-spacing:2.2px;line-height:1.4;
+  color:#7E729C;margin:0 0 12px 4px;text-shadow:0 1px 0 #fff;
+}
+#landing .pill{
+  display:inline-flex!important;align-items:center!important;gap:8px!important;
+  background:linear-gradient(90deg,#FFE4EF,#E4F1FF)!important;color:#A83666!important;
+  border:1.5px dashed #F3A6C2!important;border-radius:999px!important;padding:7px 16px!important;
+  font-size:12px!important;font-weight:700!important;letter-spacing:.6px!important;
+  box-shadow:0 2px 0 rgba(244,143,172,.20),0 6px 14px rgba(127,184,229,.14)!important;
+  animation:nfDot 3s ease-in-out infinite!important;
+}
+#landing .hero h1{
+  font-family:var(--font-title)!important;font-weight:400!important;
+  font-size:clamp(34px,3.55vw,54px)!important;line-height:1.22!important;letter-spacing:1px!important;
+  color:#4A3B55!important;margin:20px 0 18px!important;text-shadow:0 2px 0 rgba(255,255,255,.9);
+  overflow-wrap:break-word;
+}
+#landing .hero h1 em{
+  font-style:normal!important;color:#C2477A!important;
+  background:linear-gradient(180deg,transparent 64%,rgba(255,183,213,.82) 64%,rgba(196,224,255,.78) 95%,transparent 95%)!important;
+  padding:0 4px!important;border-radius:6px!important;
+  -webkit-box-decoration-break:clone!important;box-decoration-break:clone!important;
+}
+#landing .hero .hero-copy p{color:#6B5C80!important;font-size:14px!important;line-height:1.95!important;max-width:500px!important;margin:0!important}
+#landing .hero .hero-copy p b{color:#4A3B55!important;font-weight:800!important;padding:0 2px;background:linear-gradient(180deg,transparent 58%,rgba(255,214,229,.9) 58%);border-radius:4px}
+#landing .hero-feats{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;margin-top:26px!important;max-width:570px!important}
+#landing .feat{
+  display:flex!important;gap:10px!important;align-items:flex-start!important;min-width:0!important;
+  background:rgba(255,255,255,.86)!important;border:1.5px solid #fff!important;border-radius:18px!important;padding:11px 12px!important;
+  box-shadow:0 3px 0 rgba(244,143,172,.16),0 10px 20px rgba(127,184,229,.12)!important;backdrop-filter:blur(8px)!important;
+  transition:transform .22s cubic-bezier(.34,1.56,.64,1),box-shadow .22s ease,border-color .2s ease!important;
+}
+#landing .feat:hover{transform:translateY(-3px)!important;border-color:#FBD0DF!important;box-shadow:0 5px 0 rgba(244,143,172,.20),0 16px 28px rgba(127,184,229,.18)!important}
+#landing .feat>div{min-width:0!important}
+#landing .feat i{
+  font-style:normal!important;width:32px!important;height:32px!important;flex:0 0 32px!important;
+  border-radius:12px!important;display:grid!important;place-items:center!important;font-size:16px!important;
+  background:#FFE6EF!important;color:#C2477A!important;box-shadow:inset 0 -2px 0 rgba(244,143,172,.25)!important;
+}
+#landing .feat:nth-child(1) i{font-size:0!important}
+#landing .feat:nth-child(1) i::before{content:"☁";font-size:18px;line-height:1;color:#C2477A;font-family:"Segoe UI Symbol","Microsoft YaHei UI",sans-serif}
+#landing .feat:nth-child(2) i{background:#E3F2FF!important;color:#2F6FAE!important;box-shadow:inset 0 -2px 0 rgba(127,184,229,.30)!important}
+#landing .feat:nth-child(3) i{background:#F1E9FF!important;color:#7459C2!important;box-shadow:inset 0 -2px 0 rgba(180,155,236,.30)!important}
+#landing .feat:nth-child(4) i{background:#FFF1DC!important;color:#A0611C!important;box-shadow:inset 0 -2px 0 rgba(247,201,122,.45)!important}
+#landing .feat b{display:block!important;font-size:13px!important;font-weight:800!important;color:#4A3B55!important;margin-bottom:3px!important;letter-spacing:.2px}
+#landing .feat span{display:block!important;font-size:11px!important;line-height:1.62!important;color:#6E6285!important;letter-spacing:0}
+
+/* ---------- 登录 / 注册 / 验证码 / 找回密码 表单卡 ---------- */
+#landing .auth-card{
+  position:relative!important;width:100%!important;max-width:430px!important;justify-self:end!important;
+  margin:16px 0 0 auto!important;padding:30px 30px 24px!important;isolation:isolate;
+  background:linear-gradient(180deg,rgba(255,255,255,.975) 0%,rgba(255,249,252,.96) 55%,rgba(240,248,255,.975) 100%)!important;
+  border:2.5px solid #fff!important;border-radius:30px!important;
+  box-shadow:0 8px 0 rgba(244,143,172,.26),0 0 0 2px #FADCE8,0 28px 60px rgba(127,184,229,.30),0 6px 18px rgba(244,143,172,.14)!important;
+  backdrop-filter:blur(10px)!important;
+}
+/* 卡片顶部的粉色斜纹和纸胶带（替换旧版右上角琥珀色 ✦ 圆标） */
+#landing .auth-card::before{
+  content:""!important;display:block!important;position:absolute!important;
+  top:-13px!important;left:50%!important;right:auto!important;width:98px!important;height:24px!important;margin-left:-49px!important;
+  border-radius:4px!important;color:transparent!important;font-size:0!important;overflow:hidden!important;
+  background:repeating-linear-gradient(45deg,#FFB6D1 0 7px,rgba(255,255,255,.95) 7px 14px)!important;
+  box-shadow:0 3px 6px rgba(244,143,172,.22)!important;transform:rotate(-3deg)!important;z-index:3!important;
+}
+/* 卡片右下角的小云朵水印（很淡，不挡文字） */
+#landing .auth-card::after{
+  content:"☁"!important;position:absolute!important;right:20px!important;bottom:8px!important;
+  font-size:46px!important;line-height:1!important;color:#E2F0FF!important;
+  text-shadow:0 2px 0 #fff,0 0 12px rgba(127,184,229,.22);z-index:-1!important;pointer-events:none!important;
+}
+#landing .auth-card .chibi{
+  width:78px!important;height:78px!important;left:-18px!important;top:-38px!important;
+  border:4px solid #fff!important;border-radius:50%!important;object-fit:cover!important;background:#fff!important;
+  box-shadow:0 0 0 3px #FFD3E3,0 10px 20px rgba(127,184,229,.30)!important;
+  animation:chibiBob 4.8s ease-in-out infinite!important;z-index:4!important;
+}
+#landing .auth-card .mascot{
+  display:flex!important;align-items:center!important;gap:6px!important;
+  min-height:30px!important;padding-left:38px!important;margin:2px 0 12px!important;
+  font-size:12px!important;color:#8A7A9C!important;
+}
+#landing .auth-card .mascot span{
+  background:linear-gradient(90deg,#FFE4EF,#E6F2FF)!important;color:#A83666!important;
+  padding:5px 11px!important;border:1.5px solid #fff!important;border-radius:12px 12px 12px 3px!important;
+  font-size:11.5px!important;font-weight:700!important;white-space:nowrap!important;
+  box-shadow:0 2px 0 rgba(244,143,172,.18)!important;
+}
+#landing .auth-tabs{
+  display:flex!important;gap:5px!important;background:#FFE9F1!important;
+  border:2px dashed #F6D6E4!important;border-radius:999px!important;padding:4px!important;margin-bottom:16px!important;
+}
+#landing .auth-tabs button{
+  flex:1 1 0!important;min-width:0!important;min-height:38px!important;border:0!important;background:transparent!important;
+  padding:9px 8px!important;border-radius:999px!important;color:#5F7190!important;
+  font-family:var(--font-title)!important;font-size:13.5px!important;font-weight:700!important;letter-spacing:.6px!important;
+  cursor:pointer!important;box-shadow:none!important;
+  transition:background .2s ease,color .2s ease,box-shadow .2s ease!important;
+}
+#landing .auth-tabs button:hover{color:#C2477A!important;background:rgba(255,255,255,.7)!important;transform:none!important}
+#landing .auth-tabs button.on{
+  background:linear-gradient(120deg,#FFFFFF,#F1F8FF)!important;color:#C2477A!important;
+  box-shadow:0 2px 0 #F9CBD7,0 4px 10px rgba(244,143,172,.20)!important;
+}
+#landing .auth-card form{margin:0!important}
+#landing .auth-card label{
+  display:block!important;font-size:12.5px!important;font-weight:700!important;color:#5C4F72!important;
+  margin:13px 0 6px!important;letter-spacing:.3px!important;line-height:1.45!important;
+}
+#landing .auth-card form>label:first-child{margin-top:0!important}
+#landing .auth-card .hint{color:#6A7B9C!important;font-weight:500!important;font-size:11px!important;margin-left:4px!important;letter-spacing:0}
+#landing .auth-card .req{color:#D9537F!important}
+#landing .auth-card input{
+  display:block!important;width:100%!important;min-height:46px!important;
+  padding:12px 15px!important;font-size:14px!important;line-height:1.4!important;color:#4A3B55!important;
+  font-family:inherit!important;background:#FFFDFE!important;border:2px solid #E2EDFA!important;border-radius:16px!important;
+  box-shadow:inset 0 2px 4px rgba(127,184,229,.08)!important;outline:none!important;
+  -webkit-appearance:none;appearance:none;transition:border-color .18s ease,box-shadow .18s ease,background .18s ease!important;
+}
+#landing .auth-card input::placeholder{color:#7C7093!important;opacity:1!important}
+#landing .auth-card input:hover{border-color:#F3BED2!important}
+#landing .auth-card input:focus,#landing .auth-card input:focus-visible{
+  border-color:#F48FAC!important;background:#fff!important;outline:none!important;
+  box-shadow:0 0 0 4px rgba(244,143,172,.22),inset 0 2px 4px rgba(127,184,229,.06)!important;
+}
+#landing .auth-card input:disabled{background:#F5F9FE!important;color:#6E5E82!important;-webkit-text-fill-color:#6E5E82!important}
+#landing .code-row{display:flex!important;gap:8px!important;align-items:stretch!important;min-width:0!important}
+#landing .code-row input{flex:1 1 auto!important;min-width:0!important;width:auto!important}
+#landing .code-row .ghost-btn{
+  flex:0 0 auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  white-space:nowrap!important;min-height:46px!important;padding:0 14px!important;
+  font-size:12.5px!important;font-weight:700!important;color:#2F6FAE!important;
+  background:linear-gradient(180deg,#FFFFFF,#EEF6FF)!important;border:2px solid #D6E8FA!important;border-radius:14px!important;
+  box-shadow:0 3px 0 #DCEBFA!important;text-decoration:none!important;cursor:pointer!important;
+  transition:transform .2s cubic-bezier(.34,1.56,.64,1),color .2s ease,border-color .2s ease,box-shadow .2s ease!important;
+}
+#landing .code-row .ghost-btn:hover{color:#C2477A!important;border-color:#F9C9DA!important;background:#fff!important;box-shadow:0 4px 0 #FFE1EA!important;transform:translateY(-1px)!important}
+#landing .code-row .ghost-btn:active{transform:translateY(1px)!important;box-shadow:0 1px 0 #FFE1EA!important}
+#landing .code-row .ghost-btn:disabled{color:#6E7FA0!important;opacity:.8!important;cursor:progress!important;transform:none!important}
+/* 主按钮：深玫瑰 → 蓝紫（白字对比 ≥4.5:1，仍保留粉蓝渐变观感） */
+#landing .auth-card .primary-btn{
+  display:block!important;width:100%!important;min-height:50px!important;margin-top:18px!important;
+  padding:13px 18px!important;border-radius:999px!important;white-space:nowrap!important;
+  font-family:var(--font-title)!important;font-size:17px!important;font-weight:700!important;letter-spacing:2px!important;
+  color:#fff!important;text-shadow:0 1px 0 rgba(120,30,70,.35)!important;
+  background:linear-gradient(115deg,#C94B7C 0%,#BF4478 52%,#B74D8B 80%,#7BA5DC 100%)!important;
+  border:2px solid rgba(255,255,255,.92)!important;border-bottom:4px solid #963863!important;
+  box-shadow:0 9px 20px rgba(191,68,120,.32),inset 0 1px 0 rgba(255,255,255,.35)!important;
+  cursor:pointer!important;transition:transform .22s cubic-bezier(.34,1.56,.64,1),filter .2s ease,box-shadow .2s ease!important;
+}
+#landing .auth-card .primary-btn:hover{transform:translateY(-2px)!important;filter:brightness(1.06)!important;box-shadow:0 12px 24px rgba(191,68,120,.36)!important}
+#landing .auth-card .primary-btn:active{transform:translateY(1px) scale(.985)!important;border-bottom-width:2px!important;box-shadow:0 3px 8px rgba(191,68,120,.28)!important}
+#landing .auth-card .primary-btn:disabled{opacity:.78!important;cursor:progress!important;transform:none!important;filter:saturate(.8)}
+#landing .auth-card .primary-btn:focus-visible{outline:3px solid #F48FAC!important;outline-offset:3px!important}
+#landing .auth-links{display:flex!important;justify-content:space-between!important;align-items:center!important;gap:8px 14px!important;flex-wrap:wrap!important;margin-top:12px!important}
+#landing .auth-card .link-btn{
+  color:#2F6FAE!important;background:none!important;border:none!important;box-shadow:none!important;padding:3px 0!important;
+  font-family:inherit!important;font-size:13px!important;font-weight:700!important;letter-spacing:.2px!important;cursor:pointer!important;
+  border-radius:6px!important;text-decoration:underline!important;text-decoration-style:dashed!important;
+  text-decoration-thickness:1.5px!important;text-underline-offset:4px!important;text-decoration-color:#9CC3E8!important;
+  transition:color .18s ease,text-decoration-color .18s ease!important;
+}
+#landing .auth-card .link-btn:hover{color:#C2477A!important;background:none!important;transform:none!important;text-decoration-color:#F48FAC!important}
+#landing .auth-msg{min-height:20px!important;margin:10px 0 0!important;font-size:12.5px!important;line-height:1.6!important;font-weight:600!important;color:#C93B5E!important;text-align:center!important}
+#landing .auth-msg.ok{color:#1B7C70!important}
+
+/* ---------- 页脚 ---------- */
+#landing .landing-foot{
+  max-width:1240px!important;margin:0 auto!important;padding:10px clamp(16px,5vw,48px) 28px!important;
+  color:#6F6188!important;font-size:11.5px!important;line-height:1.9!important;letter-spacing:.2px!important;
+  text-align:center!important;position:relative!important;z-index:3!important;
+}
+#landing .landing-foot a{color:#2F6FAE!important;font-weight:700!important;text-decoration:underline!important;text-decoration-style:dashed!important;text-underline-offset:3px!important;border-radius:4px!important}
+#landing .landing-foot a:hover{color:#C2477A!important}
+#landing .credit{font-size:10.5px!important;color:#5F5475!important;line-height:1.75!important;margin-top:6px!important}
+#landing .credit a{font-weight:600!important;color:#2F6FAE!important}
+
+/* ---------- 登录页上的动态云 / 花瓣 / 波浪（.nebula-fx 由 JS 移到 #landing 内） ---------- */
+#landing .nebula-fx{z-index:0!important;pointer-events:none!important}
+#landing .nebula-fx .nf-cloud{opacity:.62!important}
+#landing .nebula-fx .nf-petal{opacity:.5!important}
+#landing .nebula-fx .nf-bubble{opacity:.55!important}
+#landing .nebula-fx .nf-wave.w1{opacity:.42!important}
+#landing .nebula-fx .nf-wave.w2{opacity:.46!important}
+body.on-landing .nf-musicbox{display:none!important}
+/* 只属于控制台的悬浮物（音乐球、迷你播放器）在登录页一律隐藏，避免遮挡按钮 */
+body.on-landing #musicBall,body.on-landing #musicPanel,body.on-landing #miniplayer{display:none!important}
+
+/* ---------- 登录页响应式 ---------- */
+@media (max-width:1024px){
+  #landing::before{display:none!important}
+  #landing .deco{display:none!important}
+  #landing .brand .mark.nf-logo-float{animation:nfLogoFloat 3.6s ease-in-out infinite!important}
+}
+/* 平板竖屏 / 手机：单列，文案在上、表单卡在下；隐藏旧的大图 mobile-art，首屏即可看到表单 */
+@media (max-width:900px){
+  #landing .top{padding:14px 16px!important}
+  #landing .hero{
+    display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;
+    gap:16px!important;max-width:640px!important;padding:6px 16px 24px!important;
+  }
+  #landing .hero-copy{order:1!important;width:100%!important;max-width:520px!important;text-align:left!important}
+  #landing .hero-copy::before{margin-left:2px}
+  #landing .mobile-art{display:none!important}
+  #landing .hero-feats{display:none!important}
+  #landing .hero h1{font-size:clamp(28px,7.6vw,40px)!important;line-height:1.26!important;margin:12px 0 10px!important;letter-spacing:.6px!important}
+  #landing .hero .hero-copy p{font-size:13px!important;line-height:1.85!important;max-width:none!important}
+  #landing .pill{font-size:11.5px!important;padding:6px 13px!important}
+  #landing .auth-card{
+    order:2!important;max-width:430px!important;width:100%!important;margin:26px auto 0!important;
+    padding:26px 22px 20px!important;border-radius:26px!important;justify-self:auto!important;
+  }
+  #landing .auth-card .chibi{width:68px!important;height:68px!important;left:-8px!important;top:-34px!important;border-width:3px!important}
+  #landing .auth-card .mascot{padding-left:44px!important;margin-top:0!important}
+  #landing .auth-card input{font-size:15px!important;padding:12px 14px!important}
+  #landing .landing-foot{padding:4px 16px 24px!important;font-size:11px!important}
+  #landing .credit{font-size:10px!important}
+}
+@media (max-width:480px){
+  #landing .top{padding:12px 14px!important;gap:8px!important}
+  #landing .brand{gap:8px!important}
+  #landing .brand .mark{width:40px!important;height:40px!important;min-width:40px!important;max-width:40px!important;flex:0 0 40px!important}
+  #landing .brand .mark svg{width:40px!important;height:40px!important}
+  #landing .brand .bname{font-size:22px!important;letter-spacing:.5px!important}
+  #landing .brand .bname small{font-size:9px!important;letter-spacing:.7px!important;margin-top:3px!important}
+  #landing .top .ghost-btn{min-height:34px!important;padding:6px 14px!important;font-size:12px!important}
+  #landing .hero{padding:4px 14px 22px!important;gap:14px!important}
+  #landing .hero-copy::before{display:none!important}
+  #landing .pill{font-size:11px!important;padding:5px 12px!important}
+  #landing .hero h1{font-size:clamp(27px,7.8vw,34px)!important;margin:11px 0 9px!important}
+  #landing .hero .hero-copy p{font-size:12.5px!important;line-height:1.8!important}
+  #landing .auth-card{padding:25px 18px 18px!important;border-radius:24px!important;margin-top:24px!important}
+  #landing .auth-card .chibi{width:64px!important;height:64px!important;left:-6px!important;top:-32px!important}
+  #landing .auth-card .mascot{padding-left:42px!important;margin-bottom:10px!important}
+  #landing .auth-tabs button{min-height:40px!important;font-size:13.5px!important}
+  #landing .auth-card input{font-size:16px!important;padding:12px 13px!important;border-radius:14px!important}
+  #landing .auth-card .primary-btn{font-size:16px!important;min-height:48px!important;letter-spacing:1.6px!important;margin-top:16px!important}
+  #landing .auth-card .link-btn{font-size:12.5px!important}
+  #landing .code-row .ghost-btn{padding:0 12px!important;font-size:12px!important;border-radius:13px!important}
+  #landing .landing-foot{padding:4px 14px 22px!important;text-align:left!important}
+}
+/* 320px 极窄屏：按钮不换行、不溢出，字号与内边距再收一档 */
+@media (max-width:360px){
+  #landing .top{padding:10px 12px!important;gap:6px!important}
+  #landing .brand .mark{width:36px!important;height:36px!important;min-width:36px!important;max-width:36px!important;flex:0 0 36px!important}
+  #landing .brand .mark svg{width:36px!important;height:36px!important}
+  #landing .brand .bname{font-size:20px!important}
+  #landing .brand .bname small{font-size:8.5px!important;letter-spacing:.25px!important}
+  #landing .brand .bname small::before{display:none!important}
+  #landing .top .ghost-btn{min-height:32px!important;padding:5px 11px!important;font-size:11.5px!important}
+  #landing .hero{padding:4px 12px 20px!important;gap:12px!important}
+  #landing .hero h1{font-size:27px!important;margin:10px 0 8px!important}
+  #landing .hero .hero-copy p{font-size:12px!important;line-height:1.78!important}
+  #landing .auth-card{padding:23px 14px 16px!important;border-radius:22px!important;margin-top:22px!important}
+  #landing .auth-card .chibi{width:58px!important;height:58px!important;left:-4px!important;top:-28px!important}
+  #landing .auth-card .mascot{padding-left:42px!important;gap:4px!important;margin-bottom:8px!important}
+  #landing .auth-card .mascot span{font-size:11px!important;padding:4px 9px!important}
+  #landing .auth-tabs{margin-bottom:12px!important}
+  #landing .auth-tabs button{min-height:38px!important;font-size:13px!important;padding:8px 6px!important}
+  #landing .auth-card label{font-size:12px!important;margin:11px 0 5px!important}
+  #landing .auth-card .hint{font-size:10px!important;margin-left:2px!important}
+  #landing .auth-card input{min-height:44px!important;padding:10px 11px!important;font-size:16px!important}
+  #landing .code-row{gap:6px!important}
+  #landing .code-row .ghost-btn{min-height:44px!important;padding:0 9px!important;font-size:11.5px!important}
+  #landing .auth-card .primary-btn{min-height:46px!important;font-size:15.5px!important;padding:11px 12px!important;margin-top:14px!important}
+  #landing .auth-links{gap:5px 10px!important;margin-top:10px!important}
+  #landing .auth-card .link-btn{font-size:12px!important}
+  #landing .auth-card::before{width:76px!important;margin-left:-38px!important;height:20px!important}
+  #landing .landing-foot{padding:4px 12px 20px!important;font-size:10.5px!important}
+  #landing .credit{font-size:9.5px!important}
+}
+/* 手机横屏 / 矮视口：单列太费高度时改两列紧凑布局（文案左、表单右可滚动） */
+@media (max-width:900px) and (max-height:520px) and (orientation:landscape){
+  #landing .top{padding:8px 16px!important}
+  #landing .brand .mark{width:38px!important;height:38px!important;min-width:38px!important;max-width:38px!important;flex:0 0 38px!important}
+  #landing .brand .mark svg{width:38px!important;height:38px!important}
+  #landing .brand .bname{font-size:21px!important}
+  #landing .hero{
+    display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,400px)!important;align-items:start!important;
+    gap:22px!important;max-width:860px!important;padding:4px 16px 20px!important;
+  }
+  #landing .hero-copy{max-width:none!important}
+  #landing .hero-copy::before{display:none!important}
+  #landing .hero h1{font-size:27px!important;margin:10px 0 8px!important}
+  #landing .hero .hero-copy p{font-size:12px!important;line-height:1.75!important}
+  #landing .auth-card{max-width:400px!important;margin:26px 0 0!important;padding:22px 20px 16px!important}
+  #landing .landing-foot{padding:4px 16px 18px!important;text-align:center!important}
+}
+
+/* =====================================================================
+   v12：控制台多机型收口（≤1024 手机/平板 & 手机横屏 & 320 极窄屏）
+   - 手机端恢复显示「手账星球 · LANQIAO HOME」副标（旧样式 ≤640 把它 display:none 了）
+   - 手机横屏：顶栏压矮、六项导航改成单行横向胶囊，把首屏高度让给内容
+   ===================================================================== */
+@media (max-width:1024px){
+  .c-top .brand .bname small{display:block!important}
+  .c-top .brand .bname{white-space:nowrap!important;overflow:visible!important;flex:0 0 auto!important}
+  .c-top .brand{flex:0 1 auto!important;overflow:visible!important}
+}
+@media (max-width:1024px) and (max-height:480px) and (orientation:landscape){
+  .c-top{min-height:46px!important;height:auto!important;padding:5px 12px!important;gap:6px!important}
+  .c-top .brand{gap:6px!important}
+  .c-top .brand .mark{width:32px!important;height:32px!important;min-width:32px!important;max-width:32px!important;flex:0 0 32px!important}
+  .c-top .brand .mark svg{width:32px!important;height:32px!important}
+  .c-top .brand .bname{font-size:19px!important;line-height:1!important}
+  .c-top .brand .bname small{font-size:8px!important;letter-spacing:.3px!important;margin-top:1px!important}
+  .c-top-right .ghost-btn{min-height:32px!important;padding:5px 11px!important;font-size:12px!important}
+  .m-nav{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:4px!important;padding:5px 8px!important}
+  .m-nav button{
+    flex-direction:row!important;align-items:center!important;justify-content:center!important;gap:4px!important;
+    height:36px!important;min-height:36px!important;padding:4px 2px!important;font-size:11px!important;border-radius:12px!important;
+  }
+  .m-nav button .ic{width:14px!important;height:14px!important}
+  .c-layout{padding:8px 10px 70px!important}
+  .ov-banner{min-height:0!important;margin-bottom:8px!important}
+  .stats{gap:8px!important;margin-bottom:8px!important}
+  .card{margin-bottom:8px!important;padding:12px 14px!important}
+  /* 高度只有 360–480px 时不再放左下角悬浮音乐球，避免盖住「今日流量」等统计文字；音乐仍可从「摸鱼电台」进入 */
+  .music-ball{display:none!important}
+}
+/* 320 极窄屏：顶栏与导航再收一档，保证「概览 / FRP 隧道 / 游戏房间 / 摸鱼电台 / 追番 B 站 / 个人资料」和「退出」都不换行、不溢出 */
+@media (max-width:360px){
+  /* 320 级极窄屏：收起左下角悬浮音乐球，避免首屏盖住「＋ 新建 FRP 隧道」按钮；音乐仍可从「摸鱼电台」进入 */
+  .music-ball{display:none!important}
+  .c-top{padding:7px 10px!important;gap:4px!important}
+  .c-top .brand{gap:6px!important}
+  .c-top .brand .mark{width:34px!important;height:34px!important;min-width:34px!important;max-width:34px!important;flex:0 0 34px!important}
+  .c-top .brand .mark svg{width:34px!important;height:34px!important}
+  .c-top .brand .bname{font-size:19px!important}
+  .c-top .brand .bname small{font-size:8px!important;letter-spacing:.15px!important;margin-top:2px!important}
+  .c-top-right{gap:4px!important}
+  .c-top-right .ghost-btn{min-height:32px!important;padding:5px 9px!important;font-size:11px!important}
+  .m-nav{padding:6px 8px!important;gap:5px!important}
+  .m-nav button{height:44px!important;min-height:44px!important;font-size:11px!important;padding:4px 2px!important;gap:2px!important}
+  .m-nav button .ic{width:16px!important;height:16px!important}
+  .c-layout{padding:8px 8px 84px!important}
+  .card{padding:12px 12px!important}
+  .ov-banner-copy{padding:12px 12px!important;padding-right:92px!important}
+  .ov-banner h2{font-size:19px!important}
+  .ov-banner p{font-size:11px!important;line-height:1.6!important}
+  .card .row{gap:6px!important}
+  .card .row .ghost-btn{padding:6px 10px!important;font-size:12px!important;min-height:36px!important}
+  .stat{padding:9px 10px!important}
+  .stat strong{font-size:19px!important}
+}
+
+/* ===== QA 修复（Kimi 多机型审计 P1）===== */
+@media(max-width:1024px){.music-ball{display:none!important}}
+.pill{background:#FFE3EF!important;color:#8E2552!important}
+.side-ribbon,.nb-mascot p,.side-ribbon small{color:#6B5D7D!important}

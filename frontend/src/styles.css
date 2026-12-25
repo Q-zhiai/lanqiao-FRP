@@ -26,14 +26,12 @@ svg { width: 20px; height: 20px; flex-shrink: 0; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .brand-mark { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); }
-.brand-symbol { width: 39px; height: 39px; fill: none; stroke: var(--green); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.brand-symbol circle { fill: var(--green); stroke: none; }
+/* 新云朵徽标是一张自带渐变与描边的彩色 SVG：旧皮肤不要再统一改写它的 fill / stroke，也不要用固定 flex-basis 压窄它 */
+.brand-symbol { width: 39px; height: 39px; flex: 0 0 auto; display: block; overflow: visible; }
 .brand-word { display: flex; align-items: baseline; gap: 8px; }
 .brand-word strong { font-size: 23px; letter-spacing: .1em; line-height: 1; }
 .brand-word span { font-size: 11px; font-weight: 700; letter-spacing: .16em; }
 .brand-mark-dark { color: #f5f4ec; }
-.brand-mark-dark .brand-symbol { stroke: var(--lime); }
-.brand-mark-dark .brand-symbol circle { fill: var(--lime); }
 
 .button { border: 1px solid transparent; min-height: 44px; padding: 0 18px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 13px; font-weight: 650; white-space: nowrap; transition: background .18s, border-color .18s, transform .18s, box-shadow .18s; }
 .button svg { width: 16px; height: 16px; stroke-width: 1.8; }

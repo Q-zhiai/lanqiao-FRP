@@ -1,0 +1,100 @@
+# 岚桥 · 粉蓝云朵主题迁移与设计工作室运维手册
+
+更新时间：2026-12-26。面向接手维护的工程师 / 运营。
+
+## 1. 拓扑与入口
+
+```
+浏览器
+  ├─ https://play.fmjj.top  → VPS Caddy → frps vhost :18080 → 家里 frpc → 127.0.0.1:18090 playd
+  └─ https://frp.fmjj.top   → VPS Caddy → frps vhost :18080 → 家里 frpc → 127.0.0.1:8088 lanqiao(admin)
+VPS 仍承担公网入口与节点角色：frps(:7000/:18080/:17500)、Caddy、nginx、lq-ask-proxy(127.0.0.1:8088→18080 供按需 TLS ask)。
+家里 Ubuntu（hostname jun / 192.168.9.103 / sshd :520）承载全部业务后端与静态网页，无公网。
+```
+
+VPS 旧 `/opt/lanqiao` 与新版本无关：旧 `lanqiao.service` 已 `disable --now`，仅作回滚备份保留。
+
+## 2. 家里 Ubuntu 文件布局
+
+| 路径 | 内容 | 归属 |
+|---|---|---|
+| `/opt/wwwroot/lanqiao-admin/` | 管理后台前端（Vite dist，含 `/nebula/*` 图片与 ZCOOL 字体）由 lanqiao `LQ_WEB_DIR` 直接提供 | `lanqiao:lanqiao`，可由工作室写入 `content.json` |
+| `/opt/wwwroot/lanqiao-user/` | 用户端静态站点（`index.html` + `assets/`），playd 通过 `PLAY_WEB_DIR` 优先读取磁盘，缺文件回退内嵌 | `lanqiao:lanqiao` |
+| `/opt/wwwroot/studio/` | 设计工作室：`sites/{user,admin}/{draft,published,history}.json`、`media/` 图片 | `lanqiao:lanqiao`，仅 lanqiao 进程可写 |
+| `/opt/lanqiao/bin/lanqiao` | 管理端 Go 二进制（含设计工作室 / MCP） | root 0755 |
+| `/opt/lanqiao/data/lanqiao.db` | 管理端 SQLite 业务库（节点/隧道/用户等完整迁自家） | `lanqiao` 0600 |
+| `/opt/lanqiao-play/` | playd 程序与数据（users/rooms/music 等，原本就在家里） | `lanqiao` |
+| `/etc/lanqiao/lanqiao.env` | 管理端环境变量（含密钥/token，不入库） | root 0600 |
+| `/etc/lanqiao-play/play.env` | playd 环境变量（含 QQ cookie 等，不入库） | root 0600 |
+| `/etc/lanqiao-client/frpc-play.toml` | home→VPS frpc：`play-web-home-1`(18090, subdomain play) + `lanqiao-admin-home`(8088, subdomain frp) | root 0600 |
+| `/opt/lanqiao-backups/` | 部署前备份、旧版二进制、`auto/` 每日自动备份 | root |
+
+关键 env：`LQ_WEB_DIR=/opt/wwwroot/lanqiao-admin`、`LQ_STUDIO_DIR=/opt/wwwroot/studio`、`LQ_MCP_TOKEN=<随机>`、`PLAY_WEB_DIR=/opt/wwwroot/lanqiao-user`。
+
+## 3. systemd 服务（home）
+
+- `lanqiao.service`：管理端 & 设计工作室 API & `/mcp`（`0.0.0.0:8088`）。
+- `lanqiao-vps-tunnel.service`：`ssh -N -L 127.0.0.1:17500:127.0.0.1:17500 root@47.238.190.59 -p 520 -i /root/.ssh/id_ed25519`，让家里控制面访问 VPS frps 管理 API；断线自动重连。
+- `lanqiao-play.service`：playd（`127.0.0.1:18090`）。
+- `lanqiao-frpc-play.service`：play/admin 网页反穿隧道。
+- 已有 `lanqiao-frpc.service` 等保持原样。
+- `lanqiao-auto-backup.timer` + `.service`（本轮新增）：每日 04:30 运行 `/usr/local/sbin/lanqiao-auto-backup.sh`，SQLite `.backup` 热备 `lanqiao.db`、`play.db`、studio、关键 env/配置到 `/opt/lanqiao-backups/auto/lanqiao-auto-<ts>.tgz`（root 0600，保留最近 14 份）。
+
+防火墙/SSH：root 仅密码登录已修复（fail2ban 白名单 `192.168.9.0/24` 与 `100.64.0.0/10` 加在 `/etc/fail2ban/jail.local`）；**上线后请改强 root 密码并改用密钥**，不要再把密码写进聊天/文档。
+
+## 4. 设计工作室 CMS（后台 `/studio`）
+
+- 入口：管理员登录 `https://frp.fmjj.top` 后，左侧栏「运营 · OPERATE → 设计工作室」。
+- 双站点：`user`（用户端 · 手账星球，18 字段）、`admin`（管理端 · 星云控制台，21 字段）。
+- 字段类型：text / textarea / csv / number / switch / color / image。
+- 工作流：编辑 → 保存草稿（`draft.json`）→ 发布上线（写 `published.json`、生成 `history/<ts>.json` 快照、同步 `wwwroot/lanqiao-{user,admin}/content.json`）→ 版本历史选择回滚并发布。
+- 媒体库：上传图片（≤12MB，jpg/jpeg/png/gif/webp）→ `/studio-media/<name>`（公开只读带 CORS）；可复制 URL 或填入图片字段；「裁剪」弹窗：在图上按住拖动框选，比例预设（自由/1:1/4:5/16:9/3:4/4:3），Canvas 导出 JPEG 上传为新图。
+- 运行时读取：
+  - 用户端 `theme-nebula.js` 读取 `/api/studio/public/user`（CORS `*`，no-store）应用品牌/副标、欢迎语/说明、欢迎卡图、照片便签标签与四句文案、音乐盒文字、主辅主题色、左侧拼贴/音乐盒显示开关。用户端静态页现由 `/opt/wwwroot/lanqiao-user` 磁盘提供，改 CSS/JS/HTML 直接生效（缺失回退内嵌）。`index.html` 以 `?v=` 防缓存。
+  - 管理端 `LoginPage.tsx`/`AppShell.tsx` 读取 `/api/studio/public/admin` 渲染登录页播报/按钮/徽章/气泡/便签/应援语与后台侧栏健康卡/便签/小云文案；主题色目前仅保存到内容，尚未绑定到全部 CSS 变量。
+- API 一览（除 public/媒体 GET 外均需管理员 session cookie）：
+  - `GET /api/studio/sites`、`GET /api/studio/content/{site}`、`PUT /api/studio/content/{site}`、`POST /api/studio/content/{site}/publish`、`POST /api/studio/content/{site}/rollback`
+  - `GET /api/studio/media`、`POST /api/studio/media/upload`（multipart `file`，可选 `name`）、`POST /api/studio/media/crop` `{name,x,y,width,height}`
+  - `GET /api/studio/public/{site}`、`GET /studio-media/{name}`
+  - `POST /mcp`（及 `GET /mcp` 说明；OPTIONS 预检）
+
+## 5. MCP（供 DSH / 智能体协作设计）
+
+- 端点：`https://frp.fmjj.top/mcp`，Streamable HTTP，JSON-RPC 2.0；鉴权 `Authorization: Bearer <LQ_MCP_TOKEN>`。token 在家里 `/etc/lanqiao/lanqiao.env`；开发机副本 `D:\服务器\_archive\lanqiao-dev\mcp-token.txt`（**不要入库/不要外发**）。
+- 工具：
+  - `studio_list_sites` — 站点/字段 schema/默认值/更新时间
+  - `studio_get_content {site}` — 草稿、已发布、历史版本
+  - `studio_update_content {site, patch}` — 深度合并到草稿（不发布）
+  - `studio_publish {site}` — 发布并生成历史
+  - `studio_rollback {site, version}` — 恢复到历史并发布
+  - `studio_list_media` — 媒体库
+  - `studio_crop_media {name,x,y,width,height}` — 服务端裁剪生成新 jpg
+- DSH 接入（已在本机 desktop profile 完成）：workspace bundle `@local/lanqiao-studio-mcp`（配置型，`serverName: lanqiao_studio`，headers 里用本地 token，**该 bundle 目录不提交仓库**），经 `plugin_manager install_bundle` 安装，`application: applied`；会话中已出现 `mcp__lanqiao_studio__studio_*` 工具并成功调用 `studio_list_sites`。其它机器/会话在「Plugins → Add plugin」选本地目录或按同一 `cordis.patch.yml` 配置即可。
+- 示例对话：「帮我把用户端欢迎语改成『晚上好呀』并发布」「把主题主色换成 #FF9DBB」「上传并裁一张 4:5 看板娘图填到欢迎卡」。模型应：先 get → update_content(patch) → 可选裁剪 → publish；写前可读 `history`，出错用 rollback。
+
+## 6. 开发与部署
+
+- Go（后端）：`cd backend; go build ./cmd/lanqiao`（管理端）/ `go build ./cmd/playd`；Linux amd64：`$env:GOOS='linux'; $env:GOARCH='amd64'; $env:CGO_ENABLED='0'; go build -trimpath -ldflags '-s -w' -o ../... ./cmd/lanqiao`。需把 `/opt/lanqiao/bin/lanqiao` 或 `/opt/lanqiao-play/bin/playd` 替换并 `systemctl restart lanqiao|lanqiao-play`。
+- 前端：`cd frontend; npm run build` → 同步 `dist/*` 到 `/opt/wwwroot/lanqiao-admin/`（保留目录属主 `lanqiao`）。
+- 用户端静态：源码 `backend/internal/play/userweb/`；同步到 `/opt/wwwroot/lanqiao-user/`（playd 磁盘优先读取；嵌入资源仍保留兜底）。
+- systemd 沙箱注意：`lanqiao.service` 有 `ProtectSystem=strict`，新目录写入需加 drop-in `ReadWritePaths`（已有 `studio.conf` 放行 studio 与两个 wwwroot）。
+- 回滚旧云上管理端：恢复 VPS `/etc/caddy/Caddyfile.bak-before-home-migration`、`systemctl enable --now lanqiao`（VPS）、停家里 `lanqiao`；数据备份在 VPS `/root/lanqiao-backup-202612260028.tgz`、家里 `/root/lanqiao-backup.tgz`、`/root/lq-data-final.tgz` 与每日自动备份。
+
+## 7. 主题与设计令牌（1A+2A+3A+4A）
+
+- 品牌：「过桥小云」粉蓝渐变圆底 + 兔耳白云 + 天蓝拱桥 + 蜜糖金四角星；字标站酷快乐体；用户端「岚桥 · 手账星球 LANQIAO HOME」，管理端「岚桥 · 星云控制台 NEBULA CONSOLE · ADMIN」。
+- 色板：纸底 `#FFF6FA/#FFF7FB`、柔粉 `#FFE4EF`、樱粉 `#F48FAC`（深 `#EE7EA4/#D9638C`）、薰衣草 `#C9B4F4`、浅天蓝 `#DCEFFE`、天蓝 `#7FB8E5`、深天蓝 `#4A8DCB`、蜜糖金 `#F7C97A`、深紫墨 `#4A3B55`、次字 `#8A7A9C`、薄荷状态 `#2FA98C`。
+- 用户端：`assets/theme-nebula.css` / `.js`（追加覆盖，旧 style.css 的 usamimi 预览块已移除）；管理端：`frontend/src/styles-nebula.css` + 组件改造；静态资源 `/nebula/*`。
+- 已有动效：用户端云漂移/花瓣/泡泡/星星/波浪、三层鼠标视差、卡片流光、按钮回弹、图片轮播、兔耳云朵音乐盒音符/唱盘；管理端云/星/花瓣漂浮、侧栏选中摆动、卡片 hover、LIVE 呼吸点；全部提供 `prefers-reduced-motion` 降级（部分仅用户端）。
+- 参考设计稿与实拍：`D:\服务器\_archive\lanqiao-dev\win-mockups-v5\`（A-brand-board、B-user-web-overview、D-admin-login、E-admin-overview 及 live-*、web-* 实拍）。
+
+## 8. 2026-12-26 02:00–02:50 多智能体完善记录
+
+- **DSH MCP 接入完成**：本机 desktop profile 已安装 workspace bundle `@local/lanqiao-studio-mcp`（`plugin_manager install_bundle` 返回 `application: applied`），会话内已实际调用 `mcp__lanqiao_studio__studio_list_sites` 成功。bundle 源目录 `D:\服务器\_archive\lanqiao-dev\dsh-bundle-lanqiao-studio\`（含本地 token，**不入库**）。
+- **自动备份**：home `lanqiao-auto-backup.timer`（active）每日 04:30 运行 `/usr/local/sbin/lanqiao-auto-backup.sh`，已立即执行一次生成 `/opt/lanqiao-backups/auto/lanqiao-auto-20261226-022009.tgz`（49KB，含 lanqiao SQLite 热备、play.db 热备、studio sites/media、关键 env/frpc 配置；root 0600，保留最近 14 份）。
+- **CSRF 同源修复（重要）**：`originOK` 原先依赖 `X-Forwarded-Proto`，经 Caddy→frps→home frpc 后被剥离导致 HTTPS 管理页面写操作（上传/裁剪/保存/发布、隧道新建等）被 403。现同主机名 http/https 均视为同源（跨站仍拒绝）。修复后实测真实浏览器：`/studio` 上传 PNG 成功 → 裁剪弹窗选 1:1/拖动框选 387×550 → 生成裁剪 JPEG 入库成功（测试图随后清理）。
+- **用户端落地页（ds-userweb, DeepSeek）**：`theme-nebula.css` 追加 v11 登录/注册/验证码/找回密码主题（粉蓝、右侧柔和人物、四功能卡、渐变胶带标题、16px 圆角输入框、深玫瑰主按钮、对比度修复），v12 控制台多机型收口；`theme-nebula.js` 让 `.nebula-fx` 与音乐盒跟随 `#landing`/`#console` 视图切换，登录页显示云/花瓣/星星动态；`index.html` 版本 `v=2226`。实测 11 个尺寸登录页 issues=0；登录/退出/错误密码/注册·验证码·忘记密码表单切换/CMS 接口失败均无 pageerror；66 次控制台 tab 巡检 sizesWithIssues=0/11。新增 `--demo` 无需真实验证的离线渲染留待客户端发布说明。
+- **管理端前端（ds-admin, DeepSeek）**：`styles.css`/`styles-nebula.css`/`NodesPage.tsx`/`StudioPage.tsx`：游戏管理 7 统计卡+标签页+搜索/表格/状态/上传/toast 统一粉蓝；节点管理底部新增「☁ 节点小贴士」三步引导卡（≤2 节点显示），旧 inline 深绿/米色改主题变量；修复 `.brand-symbol circle{fill:var(--green)}` 覆盖渐变与宽度压缩，登录页 logo 实测 112×112 彩色；Studio sticky 侧栏、busy spinner/aria-busy、toast 可关闭、字段「已改」徽标、字段数、label for/id、裁剪首帧尺寸正确、弹窗 role/aria/ESC 恢复滚动。构建通过，已部署 home `/opt/wwwroot/lanqiao-admin`（`index-Dw0tmKoh.css`/`index-CFO28cIl.js`，根智能体又追加 QA P1 CSS）。
+- **Windows 客户端（ds-client, DeepSeek）**：`apps/play-client/` 换粉蓝「星云手账」主题：新调色板/糖果硬阴影/白描边/粉蓝渐变胶囊/天空渐变+云朵背景；重绘兔耳云朵过桥 Logo 与新多尺寸 app.ico；重配 `DrawOnpu`、登录/主界面/More 各页/弹窗；`--demo` 改离线确定性渲染便于自检。`dotnet build -c Release` 0 error（3 个原有 warning），FileVersion 0.6.2.0；自检渲染图 `_archive/lanqiao-dev/win-mockups-v5/client-nebula-*.png`（logo/login/overview/dialog/frp/rooms/music/bili/profile）。**尚未上传 GitHub Release 资产/未替换 dist 旧 exe**，如需发布建议升 0.6.3 后重新打包。
+- **Kimi-K3.1-Pro 多机型视觉审计**：报告 `_archive/lanqiao-dev/qa-kimi/report.md`，14 机型 140 基本状态，P0=0。根智能体已修：用户端落地页换新（原 P1-1）、手机音乐球遮挡（≤1024 隐藏悬浮球，仍可从摸鱼电台进入）、管理端 320px `.wu-new` 裁切（≤380 隐藏该按钮，实测 / /studio /nodes 320/320 无溢出）、小字对比（`.metric-foot`→#6B5D7D、LIVE/quick/admin-online→#177A62、用户 `.pill`→#8E2552 on #FFE3EF）、移动触控目标（按钮≥44px、icon-button≥40、眼睛40、步骤按钮36、侧栏菜单44）。
+- **最终构建/部署**：管理端 `index-Dw0tmKoh.css`+`index-CFO28cIl.js`，用户端 `theme-nebula.css?v=2226`，playd 最新嵌入与 `/opt/wwwroot/lanqiao-user` 同步；五项 systemd（lanqiao/lanqiao-play/lanqiao-frpc-play/lanqiao-vps-tunnel/lanqiao-auto-backup.timer）全部 active。

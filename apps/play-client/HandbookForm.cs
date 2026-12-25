@@ -17,7 +17,7 @@ namespace LanqiaoPlay
     public class TrafficDto { public long today_in { get; set; } public long today_out { get; set; } public int online { get; set; } public int rules_total { get; set; } public int cur_conns { get; set; } }
     public class TunConfig { public string name { get; set; } public string config { get; set; } }
 
-    /// <summary>手账贴纸风 Windows 客户端主窗体（A8 定稿：过桥小云 Logo、贴纸导航、便签统计卡、车票隧道卡、幽幽 ONPU）。</summary>
+    /// <summary>星云手账风（粉蓝云朵）Windows 客户端主窗体：兔耳云朵 Logo、粉蓝渐变胶囊导航、糖果投影白卡片、渐变音符徽章、幽幽 ONPU。</summary>
     public partial class HandbookForm : Form
     {
         readonly ApiClient api = new ApiClient();
@@ -40,7 +40,7 @@ namespace LanqiaoPlay
 
         public HandbookForm()
         {
-            Text = "岚桥 LANQIAO · 手账工作台";
+            Text = "岚桥 · 手账星球";
             FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(1280, 800); MinimumSize = new Size(960, 600); DoubleBuffered = true; BackColor = Hb.Paper; Font = Hb.Body(13f);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
@@ -94,9 +94,9 @@ namespace LanqiaoPlay
 
         void BuildAuth()
         {
-            authPanel = new BufferedPanel { Size = new Size(600, 660), Location = new Point(340, 70), BackColor = Hb.Paper };
+            authPanel = new BufferedPanel { Size = new Size(600, 660), Location = new Point(340, 70), BackColor = Hb.Card };
             
-            authPanel.Paint += (s, e) => { try { var gg = e.Graphics; gg.SmoothingMode = SmoothingMode.AntiAlias; gg.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; gg.PixelOffsetMode = PixelOffsetMode.HighQuality; gg.ScaleTransform(uiScale, uiScale); Hb.BodyK = 1f; Hb.TitleK = 1f; DrawAuthCard(gg); } catch (Exception ex) { try { e.Graphics.Clear(Hb.Paper); Hb.Text(e.Graphics, "登录界面绘制出错：" + ex.Message, Hb.Body(13f), Color.FromArgb(190, 60, 60), new RectangleF(20, 20, 560, 60)); } catch { } } };
+            authPanel.Paint += (s, e) => { try { var gg = e.Graphics; gg.SmoothingMode = SmoothingMode.AntiAlias; gg.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; gg.PixelOffsetMode = PixelOffsetMode.HighQuality; gg.ScaleTransform(uiScale, uiScale); Hb.BodyK = 1f; Hb.TitleK = 1f; DrawAuthCard(gg); } catch (Exception ex) { try { e.Graphics.Clear(Hb.Paper); Hb.Text(e.Graphics, "登录界面绘制出错：" + ex.Message, Hb.Body(13f), Hb.PinkInk, new RectangleF(20, 20, 560, 60)); } catch { } } };
             emailBox = MkBox(70, 302, 460); passBox = MkBox(70, 388, 460); passBox.UseSystemPasswordChar = true; codeBox = MkBox(70, 388, 266);
             emailBox.Enter += (s, e) => { authFocus = 0; authPanel.Invalidate(); }; passBox.Enter += (s, e) => { authFocus = 1; authPanel.Invalidate(); }; codeBox.Enter += (s, e) => { authFocus = 1; authPanel.Invalidate(); };
             emailBox.Leave += (s, e) => { authFocus = -1; authPanel.Invalidate(); }; passBox.Leave += (s, e) => { authFocus = -1; authPanel.Invalidate(); }; codeBox.Leave += (s, e) => { authFocus = -1; authPanel.Invalidate(); };
@@ -149,91 +149,117 @@ namespace LanqiaoPlay
         void DrawAuthCard(Graphics g)
         {
             var cardR = new RectangleF(0.5f, 0.5f, 599, 659);
-            using (var gp = Hb.Round(cardR, 30)) using (var pen = new Pen(Hb.LinePink, 1.2f)) g.DrawPath(pen, gp);
-            var clip = g.Clip;
-            using (var cardPath = Hb.Round(new RectangleF(0, 0, 600, 660), 30)) g.SetClip(cardPath, System.Drawing.Drawing2D.CombineMode.Intersect);
-            // 顶部和纸胶带
-            var st = g.Save(); g.TranslateTransform(300, 4); g.RotateTransform(-4);
-            Hb.FillRound(g, Color.FromArgb(255, 227, 239), new RectangleF(-56, -15, 112, 28), 3);
-            using (var bb = new SolidBrush(Color.FromArgb(255, 172, 204))) for (int k = -2; k <= 2; k++) g.FillRectangle(bb, k * 21 - 3, -15, 6, 28);
+            using (var cardPath = Hb.Round(new RectangleF(0.5f, 0.5f, 599, 659), 30))
+            using (var fill = new LinearGradientBrush(new RectangleF(0, 0, 600, 660), Color.FromArgb(255, 255, 255, 255), Color.FromArgb(255, 249, 251, 255), 90f))
+                g.FillPath(fill, cardPath);
+            // 顶部和纸胶带（樱粉条纹）
+            var st = g.Save(); g.TranslateTransform(300, 3); g.RotateTransform(-3.5f);
+            Hb.FillRound(g, Color.FromArgb(252, 255, 222, 235), new RectangleF(-58, -15, 116, 28), 4);
+            using (var bb = new SolidBrush(Color.FromArgb(232, 244, 143, 172))) for (int k = -2; k <= 2; k++) g.FillRectangle(bb, k * 22 - 3, -15, 6, 28);
             g.Restore(st);
             float bob = (float)Math.Sin(animTick / 18.0) * 2.5f;
-            // 品牌区
-            Hb.DrawLogo(g, new RectangleF(44, 36, 64, 64));
-            Hb.Text(g, "岚桥", Hb.Title(38f), Hb.TextC, new RectangleF(120, 32, 170, 52));
-            using (var fEn = new Font("Microsoft YaHei UI", 12f, FontStyle.Bold, GraphicsUnit.Pixel)) Hb.Text(g, "L A N Q I A O", fEn, Hb.MintDeep, new RectangleF(126, 86, 200, 18));
-            Hb.Text(g, "手账工作台 · 与网页版同账号，登录后自动同步", Hb.Body(13.5f), Color.FromArgb(190, 74, 63, 69), new RectangleF(46, 128, 410, 24));
-            // 右上叠贴组（更紧凑，避开服务器栏）
-            var sp = g.Save(); g.TranslateTransform(510, 84 + bob); g.RotateTransform(5);
-            Hb.FillRound(g, Color.FromArgb(34, 74, 63, 69), new RectangleF(-45, -57, 96, 118), 6);
-            Hb.FillRound(g, Color.White, new RectangleF(-48, -59, 96, 118), 6);
+            // 品牌区：兔耳云朵 Logo + 岚桥 + 手账星球副标
+            Hb.DrawLogo(g, new RectangleF(42, 30, 70, 70));
+            Hb.Text(g, "岚桥", Hb.Title(38f), Hb.TextC, new RectangleF(124, 27, 180, 52));
+            using (var fEn = new Font("Microsoft YaHei UI", 12f, FontStyle.Bold, GraphicsUnit.Pixel)) Hb.Text(g, "手账星球 · LANQIAO HOME", fEn, Hb.SkyInk, new RectangleF(127, 81, 270, 18));
+            Hb.Text(g, "与网页版同账号 · 登录后自动同步手账与隧道", Hb.Body(13.5f), Hb.Muted, new RectangleF(48, 127, 380, 24));
+            // 右上叠贴组（更紧凑，避开服务器栏）：手账照片 + 圆形头像
+            var sp = g.Save(); g.TranslateTransform(510, 86 + bob); g.RotateTransform(5);
+            Hb.FillRound(g, Color.FromArgb(44, 244, 143, 172), new RectangleF(-46, -57, 96, 118), 9);
+            Hb.FillStrokeRound(g, Color.White, Hb.LinePink, new RectangleF(-48, -59, 96, 118), 9, 1.6f);
+            Hb.FillRound(g, Hb.SoftSky2, new RectangleF(-40, -51, 80, 82), 5);
             Hb.DrawCropped(g, igChibi1, new RectangleF(-40, -51, 80, 82), 0.5f, 0.45f);
-            Hb.Text(g, "今日もかわいい ♪", Hb.Body(9.5f, FontStyle.Bold), Color.FromArgb(184, 74, 122), new RectangleF(-44, 34, 88, 16), StringAlignment.Center);
+            Hb.Text(g, "今日もかわいい ♪", Hb.Body(9.5f, FontStyle.Bold), Hb.PinkText, new RectangleF(-44, 34, 88, 16), StringAlignment.Center);
+            Hb.WashiTape(g, 0, -59, 46, 14, -7, Color.FromArgb(238, 220, 239, 254), Color.FromArgb(160, 255, 255, 255), 5);
             g.Restore(sp);
             float ab = (float)Math.Sin(animTick / 18.0 + 1.2) * 2f;
+            using (var sb = new SolidBrush(Color.FromArgb(46, 244, 143, 172))) g.FillEllipse(sb, 414, 96 + ab, 66, 66);
             using (var wb = new SolidBrush(Color.White)) g.FillEllipse(wb, 413, 92 + ab, 66, 66);
-            using (var pen = new Pen(Hb.LinePink, 1.6f)) g.DrawEllipse(pen, 414.5f, 93.5f + ab, 63, 63);
+            using (var br = Hb.PinkSkyBrush(new RectangleF(414.5f, 93.5f + ab, 63, 63))) using (var pen = new Pen(br, 2.6f)) g.DrawEllipse(pen, 414.5f, 93.5f + ab, 63, 63);
             Hb.DrawCircleImage(g, igChibi2, new RectangleF(419, 98 + ab, 54, 54), 0.5f, 0.12f);
+            using (var bb = new SolidBrush(Color.White)) { g.FillEllipse(bb, 546, 102 + ab, 8, 8); g.FillEllipse(bb, 412, 146 + ab, 5, 5); }
+
             // 服务器选择 + 连接状态胶囊
             var sv = R(48, 164, 504, 42); bool svh = authHover == "server";
-            Hb.FillStrokeRound(g, Color.White, svh ? Hb.PinkDeep : Hb.LinePink, sv, 21, svh ? 2f : 1.5f);
+            Hb.SoftPill(g, sv, svh ? Hb.SoftSky2 : Color.White, svh ? Hb.Sky : Hb.LineSky, svh ? 2f : 1.5f, true);
             Color dot; string stat; Color statCol;
             if (srvStatus == "ok") { dot = Hb.Mint; stat = "● 已连接 · " + srvMs + "ms"; statCol = Hb.MintDeep; }
-            else if (srvStatus == "fail") { dot = Color.FromArgb(230, 96, 96); stat = "● 连接失败"; statCol = Color.FromArgb(200, 70, 70); }
-            else { dot = Color.FromArgb(243, 207, 133); stat = "● 检测中…"; statCol = Color.FromArgb(160, 120, 40); }
+            else if (srvStatus == "fail") { dot = Hb.Danger; stat = "● 连接失败"; statCol = Hb.Danger; }
+            else { dot = Hb.Honey; stat = "● 检测中…"; statCol = Hb.HoneyInk; }
             using (var b = new SolidBrush(dot)) g.FillEllipse(b, sv.X + 16, sv.Y + 16, 10, 10);
             Hb.Text(g, "服务器", Hb.Body(12.5f, FontStyle.Bold), Hb.Muted, new RectangleF(sv.X + 34, sv.Y, 60, sv.Height), StringAlignment.Near, StringAlignment.Center);
             string host = ServerConfig.Base.Replace("https://", "").Replace("http://", "");
             Hb.Text(g, host, Hb.Body(14.5f, FontStyle.Bold), Hb.TextC, new RectangleF(sv.X + 92, sv.Y, 210, sv.Height), StringAlignment.Near, StringAlignment.Center);
             Hb.Text(g, stat, Hb.Body(12.5f, FontStyle.Bold), statCol, new RectangleF(sv.X + 292, sv.Y, 150, sv.Height), StringAlignment.Far, StringAlignment.Center);
-            Hb.Text(g, "切换 ⌄", Hb.Body(12.5f, FontStyle.Bold), svh ? Hb.PinkDeep : Color.FromArgb(184, 74, 122), new RectangleF(sv.X + 448, sv.Y, 48, sv.Height), StringAlignment.Center, StringAlignment.Center);
-            // 登录方式切换标签
+            Hb.Text(g, "切换 ⌄", Hb.Body(12.5f, FontStyle.Bold), svh ? Hb.PinkInk : Hb.SkyInk, new RectangleF(sv.X + 448, sv.Y, 48, sv.Height), StringAlignment.Center, StringAlignment.Center);
+
+            // 登录方式切换标签（选中 = 樱粉→天蓝渐变胶囊）
             for (int k = 0; k < 2; k++)
             {
                 bool active = (k == 0 && authMode == "password") || (k == 1 && authMode == "code");
                 var tab = R(k == 0 ? 48 : 306, 218, 246, 46);
                 bool hov = (k == 0 && authHover == "tabPwd") || (k == 1 && authHover == "tabCode");
-                if (active) { Hb.FillRound(g, Color.FromArgb(255, 118, 168), new RectangleF(tab.X, tab.Y + 3, tab.Width, tab.Height), 23); Hb.FillRound(g, Hb.PinkDeep, tab, 23); Hb.Text(g, k == 0 ? "密码登录" : "验证码登录", Hb.Body(17f, FontStyle.Bold), Color.White, tab, StringAlignment.Center, StringAlignment.Center); }
-                else { Hb.FillStrokeRound(g, hov ? Color.FromArgb(255, 243, 248) : Color.White, Color.FromArgb(255, 158, 196), tab, 23, 1.6f); Hb.Text(g, k == 0 ? "密码登录" : "验证码登录", Hb.Body(16.5f, FontStyle.Bold), Color.FromArgb(184, 74, 122), tab, StringAlignment.Center, StringAlignment.Center); }
+                if (active) { Hb.GradientPill(g, tab, 23f, false, true, 4f); Hb.PillText(g, k == 0 ? "密码登录" : "验证码登录", Hb.Body(17f, FontStyle.Bold), tab); }
+                else { Hb.SoftPill(g, tab, hov ? Hb.SoftSky2 : Color.White, hov ? Hb.Sky : Hb.LineSky, 1.6f, false); Hb.Text(g, k == 0 ? "密码登录" : "验证码登录", Hb.Body(16.5f, FontStyle.Bold), hov ? Hb.SkyInk : Hb.PinkInk, tab, StringAlignment.Center, StringAlignment.Center); }
             }
-            // 输入框
-            Hb.Text(g, "邮箱", Hb.Body(13.5f, FontStyle.Bold), Hb.Muted, new RectangleF(56, 268, 200, 20));
-            Hb.FillStrokeRound(g, Color.White, authFocus == 0 ? Hb.Mint : Hb.LinePink, new RectangleF(48, 290, 504, 56), 16, authFocus == 0 ? 2.2f : 1.5f);
+
+            // 输入框（白底 + 粉蓝描边，聚焦时樱粉高亮）
+            bool f0 = authFocus == 0, f1 = authFocus == 1;
+            Hb.Text(g, "邮箱", Hb.Body(13.5f, FontStyle.Bold), f0 ? Hb.PinkInk : Hb.Muted, new RectangleF(56, 268, 200, 20));
+            if (f0) Hb.StrokeRound(g, Color.FromArgb(92, 244, 143, 172), new RectangleF(45, 287, 510, 62), 19, 1.4f);
+            Hb.FillStrokeRound(g, Color.White, f0 ? Hb.PinkDeep : Hb.LinePink, new RectangleF(48, 290, 504, 56), 16, f0 ? 2.2f : 1.5f);
             if (authMode == "password")
             {
-                Hb.Text(g, "密码", Hb.Body(13.5f, FontStyle.Bold), Hb.Muted, new RectangleF(56, 354, 200, 20));
-                Hb.FillStrokeRound(g, Color.White, authFocus == 1 ? Hb.Mint : Hb.LinePink, new RectangleF(48, 376, 504, 56), 16, authFocus == 1 ? 2.2f : 1.5f);
+                Hb.Text(g, "密码", Hb.Body(13.5f, FontStyle.Bold), f1 ? Hb.PinkInk : Hb.Muted, new RectangleF(56, 354, 200, 20));
+                if (f1) Hb.StrokeRound(g, Color.FromArgb(92, 244, 143, 172), new RectangleF(45, 373, 510, 62), 19, 1.4f);
+                Hb.FillStrokeRound(g, Color.White, f1 ? Hb.PinkDeep : Hb.LinePink, new RectangleF(48, 376, 504, 56), 16, f1 ? 2.2f : 1.5f);
             }
             else
             {
-                Hb.Text(g, "邮箱验证码", Hb.Body(13.5f, FontStyle.Bold), Hb.Muted, new RectangleF(56, 354, 240, 20));
-                Hb.FillStrokeRound(g, Color.White, authFocus == 1 ? Hb.Mint : Hb.LinePink, new RectangleF(48, 376, 330, 56), 16, authFocus == 1 ? 2.2f : 1.5f);
+                Hb.Text(g, "邮箱验证码", Hb.Body(13.5f, FontStyle.Bold), f1 ? Hb.PinkInk : Hb.Muted, new RectangleF(56, 354, 240, 20));
+                if (f1) Hb.StrokeRound(g, Color.FromArgb(92, 244, 143, 172), new RectangleF(45, 373, 336, 62), 19, 1.4f);
+                Hb.FillStrokeRound(g, Color.White, f1 ? Hb.PinkDeep : Hb.LinePink, new RectangleF(48, 376, 330, 56), 16, f1 ? 2.2f : 1.5f);
                 var send = R(392, 376, 160, 56);
-                Hb.FillRound(g, authHover == "send" ? Color.FromArgb(255, 211, 227) : Color.FromArgb(255, 227, 239), send, 16);
-                Hb.Text(g, "发送验证码", Hb.Body(15.5f, FontStyle.Bold), Hb.MintDeep, send, StringAlignment.Center, StringAlignment.Center);
+                Hb.SoftPill(g, send, authHover == "send" ? Color.FromArgb(255, 220, 239, 254) : Color.FromArgb(255, 238, 248, 255), authHover == "send" ? Hb.Sky : Color.FromArgb(190, 196, 225, 247), 1.6f, false);
+                Hb.Text(g, "发送验证码", Hb.Body(15.5f, FontStyle.Bold), Hb.SkyInk, send, StringAlignment.Center, StringAlignment.Center);
             }
-            // 主按钮
+
+            // 主按钮：樱粉 → 天蓝渐变胶囊 + 白描边 + 糖果投影
             var lb = R(48, 454, 504, 58);
             bool lh = authHover == "login";
-            Hb.FillRound(g, Color.FromArgb(lh ? 90 : 55, 247, 96, 154), new RectangleF(lb.X, lb.Y + 4, lb.Width, lb.Height), 22);
-            using (var br = new LinearGradientBrush(new RectangleF(lb.X, lb.Y, lb.Width, lb.Height), lh ? Color.FromArgb(255, 160, 197) : Color.FromArgb(255, 145, 188), lh ? Color.FromArgb(247, 88, 148) : Color.FromArgb(250, 104, 160), 0f))
-            using (var gp = Hb.Round(lb, 22)) g.FillPath(br, gp);
-            Hb.Text(g, "登  录", Hb.Body(19f, FontStyle.Bold), Color.White, lb, StringAlignment.Center, StringAlignment.Center);
+            Hb.GradientPill(g, lh ? new RectangleF(lb.X, lb.Y - 1, lb.Width, lb.Height) : lb, 29f, lh, true, lh ? 5f : 4f);
+            var lbt = lh ? new RectangleF(lb.X, lb.Y - 1, lb.Width, lb.Height) : lb;
+            using (var sb = new SolidBrush(Color.FromArgb(205, 255, 255, 255)))
+            {
+                Hb.DrawStar4Straight(g, lbt.X + 42, lbt.Y + lbt.Height / 2f, 6.2f, Color.FromArgb(215, 255, 255, 255));
+                Hb.DrawStar4Straight(g, lbt.X + 58, lbt.Y + lbt.Height / 2f + 12, 2.8f, Color.FromArgb(170, 255, 255, 255));
+                Hb.DrawStar4Straight(g, lbt.Right - 44, lbt.Y + lbt.Height / 2f, 4.6f, Color.FromArgb(190, 255, 255, 255));
+            }
+            Hb.PillText(g, "登  录", Hb.Body(19f, FontStyle.Bold), lbt);
+
             // 底部链接
-            Hb.Text(g, "注册账号", Hb.Body(14f, FontStyle.Bold), authHover == "reg" ? Hb.PinkDeep : Hb.MintDeep, R(48, 532, 150, 30), StringAlignment.Near, StringAlignment.Center);
-            Hb.Text(g, "忘记密码？", Hb.Body(14f, FontStyle.Bold), authHover == "forgot" ? Hb.PinkDeep : Hb.MintDeep, R(214, 532, 150, 30), StringAlignment.Center, StringAlignment.Center);
-            Hb.Text(g, "打开网页版 →", Hb.Body(14f, FontStyle.Bold), authHover == "web" ? Hb.PinkDeep : Hb.MintDeep, R(400, 532, 152, 30), StringAlignment.Far, StringAlignment.Center);
-            // 提示条
+            Hb.Text(g, "注册账号", Hb.Body(14f, FontStyle.Bold), authHover == "reg" ? Hb.PinkInk : Hb.SkyInk, R(48, 532, 150, 30), StringAlignment.Near, StringAlignment.Center);
+            Hb.Text(g, "忘记密码？", Hb.Body(14f, FontStyle.Bold), authHover == "forgot" ? Hb.PinkInk : Hb.SkyInk, R(214, 532, 150, 30), StringAlignment.Center, StringAlignment.Center);
+            Hb.Text(g, "打开网页版 →", Hb.Body(14f, FontStyle.Bold), authHover == "web" ? Hb.PinkInk : Hb.SkyInk, R(400, 532, 152, 30), StringAlignment.Far, StringAlignment.Center);
+
+            // 提示条（薰衣草便签 / 成功 = 柔和绿 / 失败 = 柔粉红）
             var tip = R(48, 584, 504, 36);
             string tmsg = (toast != "" && (DateTime.Now - toastAt).TotalSeconds <= 5) ? toast : "内置 frpc 引擎 · 自动登录已就绪 · 登录后点左下角小头像放歌 ♪";
             if (tmsg.Length > 42) tmsg = tmsg.Substring(0, 42) + "…";
             bool ok = tmsg.Contains("已发送");
-            Hb.FillRound(g, ok ? Color.FromArgb(58, 47, 211, 154) : Color.FromArgb(70, 243, 207, 133), tip, 18);
-            Hb.Text(g, tmsg, Hb.Body(12.5f, FontStyle.Bold), ok ? Hb.MintDeep : Hb.TextC, tip, StringAlignment.Center, StringAlignment.Center);
+            bool bad = tmsg.Contains("失败") || tmsg.Contains("不正确") || tmsg.Contains("不能为空") || tmsg.Contains("请填写") || tmsg.Contains("请先");
+            Color tipBg = ok ? Hb.SoftMint : (bad ? Hb.SoftDanger : Hb.SoftLavender);
+            Color tipFg = ok ? Hb.MintDeep : (bad ? Hb.Danger : Color.FromArgb(255, 92, 76, 138));
+            Hb.FillStrokeRound(g, tipBg, Color.White, tip, 18, 2f);
+            Hb.Text(g, tmsg, Hb.Body(12.5f, FontStyle.Bold), tipFg, tip, StringAlignment.Center, StringAlignment.Center);
+
+            // 一闪一闪的小星星（右下樱粉 / 左下天蓝）
             float tw = (float)(0.55 + 0.45 * Math.Sin(animTick / 9.0));
-            using (var b = new SolidBrush(Color.FromArgb((int)(200 * tw), 255, 158, 196))) { g.FillEllipse(b, 548, 196, 7, 7); g.FillEllipse(b, 38, 556, 6, 6); }
-            g.Clip = clip;
+            using (var b = new SolidBrush(Color.FromArgb((int)(225 * tw), Hb.PinkDeep))) Hb.DrawStar4Straight(g, 553, 199, 5.6f, Color.FromArgb((int)(225 * tw), Hb.PinkDeep));
+            using (var b = new SolidBrush(Color.FromArgb((int)(215 * tw), Hb.SkyDeep))) Hb.DrawStar4Straight(g, 40, 558, 4.6f, Color.FromArgb((int)(215 * tw), Hb.SkyDeep));
+            using (var pen = new Pen(Color.FromArgb(235, 243, 215, 227), 1.8f)) g.DrawPath(pen, Hb.Round(cardR, 30));
         }
+
         async Task PingServerAsync()
         {
             if (pinging) return; pinging = true; string baseUrl = ServerConfig.Base; srvStatus = "checking";
@@ -318,7 +344,7 @@ namespace LanqiaoPlay
             if (authPanel != null && authPanel.Visible)
             {
                 gbase.SmoothingMode = SmoothingMode.AntiAlias; gbase.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-                gbase.Clear(Color.FromArgb(255, 242, 247));
+                gbase.Clear(Hb.Paper);
                 gbase.TranslateTransform(uiOx, uiOy); gbase.ScaleTransform(uiScale, uiScale);
                 Hb.BodyK = 1f; Hb.TitleK = 1f;
                 DrawAuthBackdrop(gbase);
@@ -347,51 +373,115 @@ namespace LanqiaoPlay
                 if (page=="overview") DrawOverview(g); else if (page=="frp") DrawTunnels(g); else if (page=="rooms") DrawRooms(g); else if (page=="music") DrawMusic(g); else if (page=="bili") DrawBili(g); else if (page=="profile") DrawProfile(g);
                 g.Restore(gsp);
                 // 过渡时的小星星拖尾，让切换更轻盈
-                using (var sb = new SolidBrush(Color.FromArgb((int)(150 * (1f - pt)), 255, 143, 184)))
+                using (var sb = new SolidBrush(Color.FromArgb((int)(150 * (1f - pt)), 244, 143, 172)))
                 {
-                    for (int i = 0; i < 5; i++) { float sy = 130 + i * 88 + (float)Math.Sin(i * 1.7) * 18; float sx = (pageDir > 0 ? 268 : VW - 60) - dx * 1.6f - i * 26 * pageDir; g.FillEllipse(sb, sx, sy, 6 - i % 3, 6 - i % 3); }
+                    for (int i = 0; i < 5; i++) { float sy = 130 + i * 88 + (float)Math.Sin(i * 1.7) * 18; float sx = (pageDir > 0 ? 268 : VW - 60) - dx * 1.6f - i * 26 * pageDir; g.FillEllipse(sb, sx, sy, 6 - i % 3, 6 - i % 3); if (i % 2 == 1) Hb.DrawStar4Straight(g, sx + 2, sy + 2, 3.4f, Color.FromArgb((int)(150 * (1f - pt)), 127, 184, 229)); }
                 }
             }
             else
             {
                 if (page=="overview") DrawOverview(g); else if (page=="frp") DrawTunnels(g); else if (page=="rooms") DrawRooms(g); else if (page=="music") DrawMusic(g); else if (page=="bili") DrawBili(g); else if (page=="profile") DrawProfile(g);
             }
-            if (toast != "") { var r = new RectangleF((VW - 480) / 2f, VH - 66, 480, 36); Hb.FillStrokeRound(g, Color.FromArgb(240, 74, 63, 69), Color.White, r, 18, 1.5f); Hb.Text(g, toast, Hb.Body(12.5f), Color.White, r, StringAlignment.Center, StringAlignment.Center); }
+            if (toast != "") { var r = new RectangleF((VW - 480) / 2f, VH - 66, 480, 36); Hb.CandyShadow(g, r, 18f, 3f); Hb.FillStrokeRound(g, Color.FromArgb(246, 74, 59, 85), Color.White, r, 18, 2f); Hb.Text(g, toast, Hb.Body(12.5f, FontStyle.Bold), Color.White, r, StringAlignment.Center, StringAlignment.Center); }
             gbase.ResetTransform();
             DrawWindowChrome(gbase);
         }
 
         void DrawAuthBackdrop(Graphics g)
         {
-            using (var b = new LinearGradientBrush(ClientRectangle, Color.FromArgb(255, 238, 245), Color.FromArgb(226, 250, 240), 25f)) g.FillRectangle(b, ClientRectangle);
-            if (igRoom != null) { using (var attr = new System.Drawing.Imaging.ImageAttributes()) { attr.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = 0.55f }); g.DrawImage(igRoom, new Rectangle(-40, 0, 800, 800), 0, 0, igRoom.Width, igRoom.Height, GraphicsUnit.Pixel, attr); } }
-            if (igHero != null) { using (var attr = new System.Drawing.Imaging.ImageAttributes()) { attr.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = 0.55f }); g.DrawImage(igHero, new Rectangle(540, 0, 780, 800), 0, 0, igHero.Width, igHero.Height, GraphicsUnit.Pixel, attr); } }
-            using (var wb = new LinearGradientBrush(ClientRectangle, Color.FromArgb(150, 255, 253, 247), Color.FromArgb(95, 255, 253, 247), 90f)) g.FillRectangle(wb, ClientRectangle);
-            // 飘动花瓣 / 光点（动画）
-            for (int i = 0; i < 16; i++)
+            int W = Math.Max(1, ClientSize.Width), H = Math.Max(1, ClientSize.Height);
+            var full = new RectangleF(0, 0, W, H);
+            // 1) 粉蓝天空渐变：樱粉晨雾 → 奶粉 → 薰衣草薄雾 → 天蓝
+            using (var bg = new LinearGradientBrush(full, Color.FromArgb(255, 255, 226, 241), Color.FromArgb(255, 205, 233, 254), 30f))
+            {
+                bg.InterpolationColors = new ColorBlend
+                {
+                    Colors = new[] { Color.FromArgb(255, 255, 226, 241), Color.FromArgb(255, 255, 240, 249), Color.FromArgb(255, 244, 238, 255), Color.FromArgb(255, 223, 241, 255), Color.FromArgb(255, 203, 231, 253) },
+                    Positions = new[] { 0f, 0.28f, 0.50f, 0.76f, 1f }
+                };
+                g.FillRectangle(bg, full);
+            }
+            // 2) 星云柔光：左上樱粉、右侧天蓝、底部薰衣草
+            Hb.RadialGlow(g, new RectangleF(-W * 0.12f, -H * 0.22f, W * 0.70f, H * 0.86f), Color.FromArgb(120, 255, 170, 206), Color.FromArgb(0, 255, 170, 206));
+            Hb.RadialGlow(g, new RectangleF(W * 0.58f, H * 0.02f, W * 0.62f, H * 0.92f), Color.FromArgb(120, 146, 204, 248), Color.FromArgb(0, 146, 204, 248));
+            Hb.RadialGlow(g, new RectangleF(W * 0.20f, H * 0.60f, W * 0.60f, H * 0.52f), Color.FromArgb(72, 190, 168, 242), Color.FromArgb(0, 190, 168, 242));
+            Hb.RadialGlow(g, new RectangleF(W * 0.36f, -H * 0.26f, W * 0.28f, H * 0.50f), Color.FromArgb(85, 255, 228, 170), Color.FromArgb(0, 255, 228, 170));
+
+            // 3) 大朵软云（先淡蓝云影再白云，半透明不抢登录卡片）
+            AuthCloud(g, 26, 46, 250, 108, 155);
+            AuthCloud(g, 182, 28, 128, 58, 120);
+            AuthCloud(g, 4, 406, 292, 128, 140);
+            AuthCloud(g, 158, 372, 148, 74, 110);
+            AuthCloud(g, -18, 678, 372, 154, 178);
+            AuthCloud(g, 992, 58, 260, 114, 160);
+            AuthCloud(g, 1132, 152, 156, 74, 120);
+            AuthCloud(g, 1048, 346, 238, 106, 122);
+            AuthCloud(g, 920, 672, 352, 148, 182);
+            AuthCloud(g, 860, 730, 170, 76, 110);
+
+            DrawDots(g);
+
+            // 4) 飘动的花瓣与小星星（只在登录卡片之外可见）
+            for (int i = 0; i < 22; i++)
             {
                 float sp = 0.35f + (i % 4) * 0.17f;
-                float x = ((i * 173 + animTick * sp * 0.55f) % 1360) - 40;
-                float y = 60 + ((i * 131 + animTick * sp) % 700);
-                float px = (float)(Math.Sin(animTick / 22.0 + i) * 18);
-                int al = 90 + (i % 3) * 40;
-                Color c = i % 3 == 0 ? Color.FromArgb(al, 255, 143, 184) : (i % 3 == 1 ? Color.FromArgb(al, 255, 255, 255) : Color.FromArgb(al, 47, 211, 154));
-                var sv = g.Save(); g.TranslateTransform(x + px, y); g.RotateTransform((animTick * 1.2f + i * 37) % 360);
-                using (var b = new SolidBrush(c)) g.FillEllipse(b, -6, -3.2f, 12, 6.4f);
+                float x = ((i * 173 + animTick * sp * 0.55f) % 1420) - 40;
+                float y = 50 + ((i * 137 + animTick * sp) % 714);
+                float px = (float)(Math.Sin(animTick / 22.0 + i) * 20);
+                int al = 110 + (i % 3) * 36;
+                var sv = g.Save();
+                g.TranslateTransform(x + px, y);
+                g.RotateTransform((animTick * 1.2f + i * 37) % 360);
+                switch (i % 5)
+                {
+                    case 0:
+                        using (var b = new SolidBrush(Color.FromArgb(al, 255, 151, 190))) g.FillEllipse(b, -6.5f, -3.4f, 13, 6.8f);
+                        break;
+                    case 1:
+                        using (var b = new SolidBrush(Color.FromArgb(al, 127, 184, 229))) g.FillEllipse(b, -6f, -3f, 12, 6f);
+                        break;
+                    case 2:
+                        using (var b = new SolidBrush(Color.FromArgb(Math.Min(230, al + 50), 255, 255, 255))) g.FillEllipse(b, -5.5f, -2.8f, 11, 5.6f);
+                        break;
+                    case 3:
+                        using (var b = new SolidBrush(Color.FromArgb(al, 188, 164, 244))) g.FillEllipse(b, -5f, -2.6f, 10, 5.2f);
+                        break;
+                    default:
+                        g.RotateTransform(25);
+                        Hb.DrawStar4Straight(g, 0, 0, 4.2f, Color.FromArgb(Math.Min(235, al + 70), 247, 190, 104));
+                        break;
+                }
                 g.Restore(sv);
             }
-            DrawDots(g);
-            // 左下：简约薄荷音符徽章（无表情）+ 提示胶囊
+
+            // 5) 边缘和纸胶带（粉 / 蓝 / 薰衣草）
+            Hb.WashiTape(g, 62, 150, 98, 22, -35, Color.FromArgb(225, 255, 210, 228), Color.FromArgb(235, 255, 255, 255), 5);
+            Hb.WashiTape(g, 1228, 250, 104, 22, 35, Color.FromArgb(225, 214, 237, 252), Color.FromArgb(235, 255, 255, 255), 5);
+            Hb.WashiTape(g, 78, 600, 94, 21, -30, Color.FromArgb(220, 232, 220, 250), Color.FromArgb(230, 255, 255, 255), 5);
+
+            // 6) 左下：粉蓝渐变音符徽章 + 提示胶囊
             float bob = (float)Math.Sin(animTick / 16.0) * 3f;
             var badge = new RectangleF(128, 652 + bob, 60, 60);
-            using (var b = new SolidBrush(Color.FromArgb(60, 255, 118, 168))) g.FillEllipse(b, badge.X - 5, badge.Y - 3, badge.Width + 10, badge.Height + 10);
-            using (var wb = new SolidBrush(Color.White)) g.FillEllipse(wb, badge.X - 4, badge.Y - 4, badge.Width + 8, badge.Height + 8);
-            using (var b = new SolidBrush(Hb.Mint)) g.FillEllipse(b, badge.X, badge.Y, badge.Width, badge.Height);
-            Hb.DrawNoteIcon(g, badge.X + 33, badge.Y + 36, 1.55f, Color.White);
+            using (var sb = new SolidBrush(Color.FromArgb(26, 127, 184, 229))) g.FillEllipse(sb, badge.X - 6, badge.Y - 2 + 3, badge.Width + 12, badge.Height + 12);
+            using (var sb = new SolidBrush(Color.FromArgb(56, 244, 143, 172))) g.FillEllipse(sb, badge.X, badge.Y + 4, badge.Width, badge.Height);
+            using (var br = new LinearGradientBrush(new RectangleF(badge.X - 3, badge.Y - 3, badge.Width + 6, badge.Height + 6), Hb.Pink, Hb.Sky, 45f)) g.FillEllipse(br, badge.X - 3, badge.Y - 3, badge.Width + 6, badge.Height + 6);
+            using (var pen = new Pen(Color.White, 2.4f)) g.DrawEllipse(pen, badge.X - 2.4f, badge.Y - 2.4f, badge.Width + 4.8f, badge.Height + 4.8f);
+            Hb.DrawNoteIcon(g, badge.X + 33.5f, badge.Y + 36.5f, 1.55f, Color.White);
+            using (var sb = new SolidBrush(Color.White)) { g.FillEllipse(sb, badge.X + 46, badge.Y + 2, 15, 15); Hb.DrawStar4Straight(g, badge.X + 53.5f, badge.Y + 9.5f, 4.6f, Hb.Honey); }
             var pill = new RectangleF(200, 668 + bob, 128, 30);
-            Hb.FillRound(g, Color.FromArgb(240, 255, 253, 247), pill, 15);
-            using (var pen = new Pen(Hb.Pink, 1.2f) { DashPattern = new[] { 2f, 2f } }) using (var gp = Hb.Round(pill, 15)) g.DrawPath(pen, gp);
+            using (var sb = new SolidBrush(Color.FromArgb(40, 244, 143, 172))) g.FillEllipse(sb, pill.X, pill.Y + 3, pill.Width, pill.Height);
+            Hb.FillRound(g, Color.FromArgb(244, 255, 253, 255), pill, 15);
+            using (var pen = new Pen(Hb.Pink, 1.3f) { DashPattern = new[] { 2f, 2f } }) using (var gp = Hb.Round(pill, 15)) g.DrawPath(pen, gp);
             Hb.Text(g, "岚桥电台 ♪", Hb.Body(13f, FontStyle.Bold), Hb.TextC, pill, StringAlignment.Center, StringAlignment.Center);
+            Hb.DrawStar4Straight(g, pill.Right + 12, pill.Y + 4, 4.4f, Color.FromArgb(220, 127, 184, 229));
+            Hb.DrawStar4Straight(g, pill.X - 10, pill.Bottom - 3, 3.2f, Color.FromArgb(210, 247, 201, 122));
+        }
+
+        void AuthCloud(Graphics g, float x, float y, float w, float h, int alpha)
+        {
+            // 淡蓝云影 + 柔白云体
+            Hb.Cloud(g, new RectangleF(x - w * 0.02f, y + h * 0.10f, w * 1.04f, h), Color.FromArgb(alpha * 22 / 100, 164, 205, 245));
+            Hb.Cloud(g, new RectangleF(x, y, w, h), Color.FromArgb(alpha, 255, 255, 255));
         }
 
         Bitmap EnsureMainBg()
@@ -407,110 +497,182 @@ namespace LanqiaoPlay
             }
             catch { return null; }
         }
+
+        /// <summary>主界面背景：只在窗口尺寸变化时重绘进 mainBg 缓存位图，拖拽/动画帧只做一次 blit。</summary>
         void DrawBackground(Graphics g)
         {
-            g.Clear(Hb.Paper);
-            float W = VW, H = VH;
-            if (igHero != null)
+            int W = Math.Max(1, ClientSize.Width), H = Math.Max(1, ClientSize.Height);
+            var full = new RectangleF(0, 0, W, H);
+            // 1) 粉蓝天空渐变：樱粉纸底 → 奶粉 → 薰衣草 → 浅天蓝
+            using (var bg = new LinearGradientBrush(full, Color.FromArgb(255, 255, 242, 250), Color.FromArgb(255, 216, 237, 254), 28f))
             {
-                float rw = Math.Min(Math.Max(520, W * 0.46f), (H - 56) * (igHero.Width / (float)igHero.Height));
-                var dest = new RectangleF(W - rw, 56, rw, H - 56);
-                using (var attr = new System.Drawing.Imaging.ImageAttributes()) { attr.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = 0.84f }); g.DrawImage(igHero, Rectangle.Round(dest), 0, 0, igHero.Width, igHero.Height, GraphicsUnit.Pixel, attr); }
-                using (var lb = new LinearGradientBrush(new RectangleF(dest.X, 56, 120, H - 56), Hb.Paper, Color.FromArgb(0, 255, 253, 247), 0f)) { g.SetClip(new RectangleF(dest.X, 56, 120, H - 56)); g.FillRectangle(lb, dest.X, 56, 120, H - 56); g.ResetClip(); }
+                bg.InterpolationColors = new ColorBlend
+                {
+                    Colors = new[] { Color.FromArgb(255, 255, 242, 250), Color.FromArgb(255, 255, 231, 243), Color.FromArgb(255, 245, 240, 255), Color.FromArgb(255, 229, 244, 255), Color.FromArgb(255, 216, 237, 254) },
+                    Positions = new[] { 0f, 0.28f, 0.52f, 0.78f, 1f }
+                };
+                g.FillRectangle(bg, full);
             }
-            if (igRoom != null)
-            {
-                float lw = Math.Min(Math.Max(440, W * 0.40f) + 60, (H - 56) * (igRoom.Width / (float)igRoom.Height));
-                var dest = new RectangleF(0, 56, lw, H - 56);
-                using (var attr = new System.Drawing.Imaging.ImageAttributes()) { attr.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = 0.52f }); g.DrawImage(igRoom, Rectangle.Round(dest), 0, 0, igRoom.Width, igRoom.Height, GraphicsUnit.Pixel, attr); }
-                float fx = lw * 0.56f;
-                using (var lb = new LinearGradientBrush(new RectangleF(fx, 56, lw - fx, H - 56), Color.FromArgb(0, 255, 253, 247), Hb.Paper, 0f)) { g.SetClip(new RectangleF(fx, 56, lw - fx, H - 56)); g.FillRectangle(lb, fx, 56, lw - fx, H - 56); g.ResetClip(); }
-            }
+            // 2) 星云柔光团
+            Hb.RadialGlow(g, new RectangleF(-W * 0.10f, -H * 0.20f, W * 0.60f, H * 0.86f), Color.FromArgb(94, 255, 186, 215), Color.FromArgb(0, 255, 186, 215));
+            Hb.RadialGlow(g, new RectangleF(W * 0.56f, -H * 0.06f, W * 0.62f, H * 0.98f), Color.FromArgb(100, 157, 211, 248), Color.FromArgb(0, 157, 211, 248));
+            Hb.RadialGlow(g, new RectangleF(W * 0.22f, H * 0.62f, W * 0.56f, H * 0.50f), Color.FromArgb(64, 196, 174, 244), Color.FromArgb(0, 196, 174, 244));
+
+            // 3) 背景云朵与静态小星点（内容卡片都以不透明糖纸覆盖其上，这里只做氛围）
+            AuthCloud(g, W * 0.545f, 68, W * 0.30f, H * 0.13f, 165);
+            AuthCloud(g, W * 0.535f, 112, W * 0.12f, H * 0.07f, 130);
+            AuthCloud(g, W * 0.775f, 54, W * 0.11f, H * 0.055f, 135);
+            AuthCloud(g, W * 0.90f, H - 142, W * 0.16f, H * 0.115f, 168);
+            AuthCloud(g, W * 0.26f, H - 126, W * 0.17f, H * 0.085f, 128);
+            AuthCloud(g, W * 0.405f, H - 96, W * 0.10f, H * 0.058f, 140);
+            AuthCloud(g, W * 0.60f, 226, W * 0.065f, H * 0.045f, 110);
+
             DrawDots(g);
-            using (var b = new SolidBrush(Color.FromArgb(56, 255, 255, 255))) { g.FillEllipse(b, 200, 120, 92, 34); g.FillEllipse(b, 224, 100, 44, 40); g.FillEllipse(b, W - 320, 70, 70, 26); g.FillEllipse(b, W - 302, 54, 32, 30); }
+            // 静态闪星（樱粉 / 天蓝 / 薰衣草 / 蜜糖金）
+            Hb.DrawStar4Straight(g, W * 0.585f, 88, 5.2f, Color.FromArgb(210, 244, 143, 172));
+            Hb.DrawStar4Straight(g, W * 0.905f, 92, 6.2f, Color.FromArgb(235, 247, 192, 106));
+            Hb.DrawStar4Straight(g, W * 0.955f, 104, 3.0f, Color.FromArgb(220, 127, 184, 229));
+            Hb.DrawStar4Straight(g, W * 0.968f, H - 34, 5.4f, Color.FromArgb(215, 238, 145, 178));
+            Hb.DrawStar4Straight(g, W * 0.47f, H - 26, 4.2f, Color.FromArgb(205, 145, 178, 231));
+            Hb.DrawStar4Straight(g, W * 0.865f, H - 62, 3.2f, Color.FromArgb(205, 127, 184, 229));
+            Hb.DrawStar4Straight(g, W * 0.532f, H - 44, 2.8f, Color.FromArgb(215, 247, 190, 104));
+            using (var b = new SolidBrush(Color.FromArgb(180, 255, 255, 255)))
+            {
+                g.FillEllipse(b, W * 0.572f, 100, 3.2f, 3.2f); g.FillEllipse(b, W * 0.922f, H - 58, 3.6f, 3.6f); g.FillEllipse(b, W * 0.345f, H - 40, 3f, 3f);
+            }
         }
+
         void DrawDots(Graphics g)
         {
-            using (var p = new Pen(Color.FromArgb(50, 255, 180, 205), 1f))
-                for (int x = 8; x < VW; x += 22) for (int y = 64; y < VH; y += 22) g.DrawEllipse(p, x, y, 1.6f, 1.6f);
+            int W = Math.Max(1, ClientSize.Width), H = Math.Max(1, ClientSize.Height);
+            using (var pink = new SolidBrush(Color.FromArgb(62, 244, 143, 172)))
+            using (var blue = new SolidBrush(Color.FromArgb(54, 127, 184, 229)))
+            {
+                int ix = 0;
+                for (int x = 8; x < W; x += 22, ix++)
+                {
+                    int iy = 0;
+                    for (int y = 64; y < H; y += 22, iy++)
+                    {
+                        if (((ix + iy) & 1) == 0) g.FillEllipse(pink, x, y, 1.8f, 1.8f);
+                        else if (ix % 3 == 0) g.FillEllipse(blue, x + 1, y + 1, 1.5f, 1.5f);
+                    }
+                }
+            }
         }
 
         void DrawTitlebar(Graphics g)
         {
-            using (var b = new SolidBrush(Color.FromArgb(235, 255, 253, 247))) g.FillRectangle(b, 0, 0, VW, 58);
-            using (var p = new Pen(Color.FromArgb(160, 255, 158, 196), 1.5f) { DashStyle = DashStyle.Dash }) g.DrawLine(p, 0, 58, ClientSize.Width, 58);
-            Hb.DrawLogo(g, new RectangleF(20, 9, 40, 40));
-            Hb.Text(g, "岚桥", Hb.Title(23f), Hb.TextC, new RectangleF(68, 10, 90, 30));
-            Hb.Text(g, "LANQIAO PLAY · 手账工作台", Hb.Body(9.5f), Color.FromArgb(184, 169, 178), new RectangleF(70, 38, 220, 16));
-            // 右侧：自动登录徽章 + 用户 + 窗口键
-            var badge = new RectangleF(VW - 344, 14, 206, 30); Hb.FillStrokeRound(g, Color.FromArgb(255, 243, 221), Color.FromArgb(243, 207, 133), badge, 15, 1.4f);
-            Hb.Text(g, "♡ 已与网页版自动登录 · " + (user != null ? (user.nickname ?? "我") : ""), Hb.Body(11f, FontStyle.Bold), Color.FromArgb(138, 106, 31), badge, StringAlignment.Center, StringAlignment.Center);
-            using (var p = new Pen(Color.FromArgb(60, 74, 63, 69), 1.2f) { DashStyle = DashStyle.Dash }) g.DrawLine(p, VW - 364, 12, VW - 364, 46);
+            // 奶白 → 淡天蓝的半透明胶带标题条 + 粉蓝渐变虚线
+            using (var tb = new LinearGradientBrush(new RectangleF(0, 0, Math.Max(1, VW), 58), Color.FromArgb(236, 255, 246, 252), Color.FromArgb(228, 238, 248, 255), 0f)) g.FillRectangle(tb, 0, 0, VW, 58);
+            using (var br = Hb.PinkSkyBrush(new RectangleF(0, 57, Math.Max(1, VW), 2), 0f))
+            using (var p = new Pen(br, 1.6f) { DashStyle = DashStyle.Dash }) g.DrawLine(p, 0, 58, VW, 58);
+            Hb.DrawLogo(g, new RectangleF(20, 8, 42, 42));
+            Hb.Text(g, "岚桥", Hb.Title(23f), Hb.TextC, new RectangleF(68, 9, 90, 30));
+            Hb.Text(g, "手账星球 · LANQIAO HOME", Hb.Body(9.5f, FontStyle.Bold), Hb.SkyInk, new RectangleF(70, 37, 260, 16));
+            Hb.DrawStar4Straight(g, 264, 45, 3.2f, Color.FromArgb(220, 247, 190, 104));
+
+            // 右侧：自动登录徽章（粉→蓝柔光胶囊）+ 分隔虚线；窗口键由 DrawWindowChrome 负责
+            var badge = new RectangleF(VW - 352, 13, 214, 32);
+            using (var sb = new SolidBrush(Color.FromArgb(44, 244, 143, 172))) g.FillEllipse(sb, badge.X, badge.Y + 3, badge.Width, badge.Height);
+            using (var br = new LinearGradientBrush(badge, Color.FromArgb(255, 255, 228, 239), Color.FromArgb(255, 220, 239, 254), 0f))
+            using (var gp = Hb.Round(badge, 16)) g.FillPath(br, gp);
+            Hb.StrokeRound(g, Color.White, badge, 16, 2f);
+            string nick = user != null ? (user.nickname ?? "我") : "";
+            Hb.Text(g, "♡ 已与网页版自动登录 · " + nick, Hb.Body(11f, FontStyle.Bold), Color.FromArgb(255, 156, 65, 101), badge, StringAlignment.Center, StringAlignment.Center);
+            using (var p = new Pen(Color.FromArgb(110, 244, 143, 172), 1.3f) { DashStyle = DashStyle.Dash }) g.DrawLine(p, VW - 364, 13, VW - 364, 45);
         }
+
         void AddHit(string key, RectangleF r, Action a) { hits[key] = r; hitActions[key] = a; }
         readonly Dictionary<string, Action> hitActions = new Dictionary<string, Action>();
 
         void DrawSidebar(Graphics g)
         {
             var items = new[] { new[] { "overview", "◈", "概览" }, new[] { "frp", "◎", "我的 FRP 隧道" }, new[] { "rooms", "✿", "游戏房间" }, new[] { "music", "♪", "摸鱼电台" }, new[] { "bili", "▣", "追番 / B 站" }, new[] { "profile", "♡", "个人资料" } };
-            float y = 74;
+            Color[] tint = { Color.FromArgb(255, 255, 228, 239), Color.FromArgb(255, 220, 239, 254), Color.FromArgb(255, 240, 234, 255), Color.FromArgb(255, 255, 228, 239), Color.FromArgb(255, 220, 239, 254), Color.FromArgb(255, 240, 234, 255) };
+            Color[] ink = { Hb.PinkInk, Hb.SkyInk, Hb.LavenderInk, Hb.PinkInk, Hb.SkyInk, Hb.LavenderInk };
+            float y = 74; int idx = 0;
             foreach (var it in items)
             {
                 var key = it[0]; var r = new RectangleF(28, y, 182, 42);
                 bool on = page == key;
-                if (on) Hb.FillStrokeRound(g, Hb.Pink, Hb.PinkDeep, r, 21, 2.2f); else Hb.FillStrokeRound(g, Color.FromArgb(245, 255, 255, 255), Hb.Pink, r, 21, 2f);
-                if (on) { using (var b = new SolidBrush(Color.FromArgb(255, 255, 255, 80))) g.FillEllipse(b, 38, y + 10, 22, 22); }
-                else { using (var b = new SolidBrush(Hb.SoftPink)) g.FillEllipse(b, 38, y + 10, 22, 22); }
-                Hb.Text(g, it[1], Hb.Body(11f, FontStyle.Bold), on ? Color.White : Hb.PinkDeep, new RectangleF(38, y + 10, 22, 22), StringAlignment.Center, StringAlignment.Center);
-                Hb.Text(g, it[2], Hb.Body(13f, FontStyle.Bold), on ? Color.White : Hb.MintDeep, new RectangleF(68, y, 130, 42), StringAlignment.Near, StringAlignment.Center);
+                if (on) Hb.GradientPill(g, r, 21f, false, true, 3.5f);
+                else Hb.SoftPill(g, r, Color.FromArgb(246, 255, 255, 255), Hb.LinePink, 1.8f, true);
+                if (on) { using (var b = new SolidBrush(Color.FromArgb(232, 255, 255, 255))) g.FillEllipse(b, 38, y + 10, 22, 22); }
+                else { using (var b = new SolidBrush(tint[idx])) g.FillEllipse(b, 38, y + 10, 22, 22); }
+                Hb.Text(g, it[1], Hb.Body(11f, FontStyle.Bold), on ? Hb.PinkInk : ink[idx], new RectangleF(38, y + 10, 22, 22), StringAlignment.Center, StringAlignment.Center);
+                if (on) Hb.PillText(g, it[2], Hb.Body(13f, FontStyle.Bold), new RectangleF(68, y, 130, 42), Hb.TextC);
+                else Hb.Text(g, it[2], Hb.Body(13f, FontStyle.Bold), Hb.TextC, new RectangleF(68, y, 130, 42), StringAlignment.Near, StringAlignment.Center);
                 AddHit("nav:" + key, r, () => { if (page != key) { int a = Array.IndexOf(PageOrder, page), b = Array.IndexOf(PageOrder, key); pageDir = (b >= a) ? 1 : -1; page = key; pageAnimStart = Environment.TickCount; Invalidate(); } if (key == "rooms") _ = LoadRooms(); else if (key == "music") _ = LoadMusic(); else if (key == "bili") _ = LoadBili(); });
-                y += 50;
+                y += 50; idx++;
             }
-            // 流量检测卡
+
+            // 流量检测卡：粉蓝渐变糖纸卡片（白描边 + 糖果投影）
             var tc = new RectangleF(28, y + 6, 182, 96);
-            Hb.FillStrokeRound(g, Color.FromArgb(235, 255, 251, 244), Color.FromArgb(189, 235, 217), tc, 16, 1.5f);
-            Hb.Text(g, "◈ 流量检测", Hb.Title(13f), Hb.MintDeep, new RectangleF(40, y + 14, 140, 20));
-            Hb.Text(g, "今日上行  " + FmtBytes(traffic != null ? traffic.today_in : 0), Hb.Body(11f), Color.FromArgb(60, 107, 92), new RectangleF(40, y + 38, 170, 18));
-            Hb.Text(g, "今日下行  " + FmtBytes(traffic != null ? traffic.today_out : 0), Hb.Body(11f), Color.FromArgb(60, 107, 92), new RectangleF(40, y + 56, 170, 18));
-            Hb.Text(g, "在线映射  " + (traffic != null ? traffic.online : 0), Hb.Body(11f), Color.FromArgb(60, 107, 92), new RectangleF(40, y + 74, 170, 18));
-            // 和纸胶带贴纸
-            var tape = new RectangleF(20, VH - 88, 62, 15);
-var gsTape = g.Save();             g.TranslateTransform(tape.X + tape.Width / 2, tape.Y + tape.Height / 2); g.RotateTransform(-14);
-            for (int i = -3; i < 4; i++) { using (var b = new SolidBrush(i % 2 == 0 ? Color.FromArgb(255, 182, 209) : Color.White)) g.FillRectangle(b, i * 10, -8, 10, 16); }
-g.Restore(gsTape);
-            // 便签：今日の予定
-            var note = new RectangleF(110, VH - 164, 104, 92);
-var gsNote = g.Save();             g.TranslateTransform(note.X + note.Width / 2, note.Y + note.Height / 2); g.RotateTransform(3);
-            Hb.FillStrokeRound(g, Color.FromArgb(255, 246, 216), Hb.Yellow, new RectangleF(-52, -46, 104, 92), 3, 1.5f);
-            Hb.Text(g, "今日の予定", Hb.Title(12f), Color.FromArgb(183, 121, 31), new RectangleF(-46, -40, 92, 18));
-            Hb.Text(g, "☑ 挂上隧道 ✓\n☐ 摸鱼听歌\n☐ 刷会儿 B 站\n☐ 早点睡", Hb.Body(10.5f), Color.FromArgb(138, 106, 31), new RectangleF(-46, -20, 96, 72));
-g.Restore(gsNote);
-            // 左下：二次元小头像 = 音乐按钮（点击放歌，有反馈）
+            Hb.CandyShadow(g, tc, 22f, 4f);
+            using (var tbr = new LinearGradientBrush(tc, Color.FromArgb(255, 255, 243, 250), Color.FromArgb(255, 234, 246, 255), 90f))
+            using (var tp = Hb.Round(tc, 22f)) g.FillPath(tbr, tp);
+            Hb.StrokeRound(g, Color.White, tc, 22f, 2f);
+            Hb.Text(g, "◈ 流量检测", Hb.Title(13f), Hb.PinkInk, new RectangleF(42, y + 15, 140, 20));
+            Hb.DrawStar4Straight(g, tc.Right - 24, tc.Y + 24, 5.6f, Hb.Honey);
+            Color tcInk = Color.FromArgb(255, 84, 71, 108);
+            Hb.Text(g, "今日上行  " + FmtBytes(traffic != null ? traffic.today_in : 0), Hb.Body(11f), tcInk, new RectangleF(42, y + 38, 164, 18));
+            Hb.Text(g, "今日下行  " + FmtBytes(traffic != null ? traffic.today_out : 0), Hb.Body(11f), tcInk, new RectangleF(42, y + 56, 164, 18));
+            Hb.Text(g, "在线映射  " + (traffic != null ? traffic.online : 0), Hb.Body(11f), tcInk, new RectangleF(42, y + 74, 164, 18));
+            using (var b = new SolidBrush(Color.FromArgb(210, 127, 184, 229))) g.FillEllipse(b, tc.Right - 36, tc.Y + 46, 3.2f, 3.2f);
+            using (var b = new SolidBrush(Color.FromArgb(210, 244, 143, 172))) { g.FillEllipse(b, tc.Right - 31, tc.Y + 56, 2.4f, 2.4f); g.FillEllipse(b, tc.Right - 40, tc.Y + 66, 2.4f, 2.4f); }
+
+            // 和纸胶带贴纸（樱粉斜纹）
+            Hb.WashiTape(g, 51, VH - 80, 68, 18, -14, Color.FromArgb(236, 255, 214, 230), Color.FromArgb(236, 255, 255, 255), 5);
+            // 便签：今日の予定（薰衣草 → 天蓝渐变便签）
+            var note = new RectangleF(110, VH - 171, 104, 92);
+            var gsNote = g.Save(); g.TranslateTransform(note.X + note.Width / 2, note.Y + note.Height / 2); g.RotateTransform(3);
+            Hb.FillRound(g, Color.FromArgb(52, 244, 143, 172), new RectangleF(-52, -42, 104, 92), 13);
+            using (var nbr = new LinearGradientBrush(new RectangleF(-52, -46, 104, 92), Color.FromArgb(255, 246, 240, 255), Color.FromArgb(255, 232, 244, 255), 90f))
+            using (var np = Hb.Round(new RectangleF(-52, -46, 104, 92), 13f)) g.FillPath(nbr, np);
+            Hb.StrokeRound(g, Color.White, new RectangleF(-52, -46, 104, 92), 13f, 2f);
+            Hb.DrawStar4Straight(g, 35, -36, 4.2f, Color.FromArgb(225, 247, 190, 104));
+            Hb.Text(g, "今日の予定", Hb.Title(12f), Hb.LavenderInk, new RectangleF(-44, -38, 84, 18));
+            Hb.Text(g, "☑ 挂上隧道 ✓\n☐ 摸鱼听歌\n☐ 刷会儿 B 站\n☐ 早点睡", Hb.Body(10.5f), Color.FromArgb(255, 78, 66, 102), new RectangleF(-44, -19, 94, 70));
+            g.Restore(gsNote);
+
+            // 左下：二次元小头像 = 音乐按钮（点击放歌，有反馈）；粉蓝渐变圆环 + 糖果投影
             float mbob = musicPlaying ? (float)(Math.Sin(animTick / 9.0) * 3) : (float)(Math.Sin(animTick / 26.0) * 1.5);
             var avR = new RectangleF(24, VH - 94 + mbob, 66, 66);
             if (musicPlaying)
             {
                 float ph = (animTick % 18) / 18f;
-                using (var pen = new Pen(Color.FromArgb((int)(150 * (1 - ph)), 255, 118, 168), 2f)) g.DrawEllipse(pen, avR.X - 4 - ph * 9, avR.Y - 4 - ph * 9, avR.Width + 8 + ph * 18, avR.Height + 8 + ph * 18);
+                using (var pen = new Pen(Color.FromArgb((int)(160 * (1 - ph)), 238, 126, 164), 2.2f)) g.DrawEllipse(pen, avR.X - 4 - ph * 9, avR.Y - 4 - ph * 9, avR.Width + 8 + ph * 18, avR.Height + 8 + ph * 18);
             }
+            using (var sb = new SolidBrush(Color.FromArgb(26, 127, 184, 229))) g.FillEllipse(sb, avR.X - 5, avR.Y + 2, avR.Width + 10, avR.Height + 10);
+            using (var sb = new SolidBrush(Color.FromArgb(56, 244, 143, 172))) g.FillEllipse(sb, avR.X - 4, avR.Y + 2, avR.Width + 8, avR.Height + 8);
             using (var wb = new SolidBrush(Color.White)) g.FillEllipse(wb, avR.X - 4, avR.Y - 4, avR.Width + 8, avR.Height + 8);
-            using (var pen = new Pen(musicPlaying ? Hb.Mint : Hb.Pink, 2.4f)) g.DrawEllipse(pen, avR.X - 3.5f, avR.Y - 3.5f, avR.Width + 7, avR.Height + 7);
+            using (var br = Hb.PinkSkyBrush(new RectangleF(avR.X - 3.5f, avR.Y - 3.5f, avR.Width + 7, avR.Height + 7), 45f))
+            using (var pen = new Pen(br, 2.8f)) g.DrawEllipse(pen, avR.X - 3.5f, avR.Y - 3.5f, avR.Width + 7, avR.Height + 7);
             Hb.DrawCircleImage(g, igChibi2, avR, 0.5f, 0.12f);
-            var nb = new RectangleF(avR.X + 46, avR.Y + 42, 26, 26); Hb.FillRound(g, Hb.Mint, nb, 13f); Hb.DrawNoteIcon(g, nb.X + 13, nb.Y + 13, 0.66f, Color.White);
+            var nb = new RectangleF(avR.X + 46, avR.Y + 42, 26, 26);
+            Hb.FillRound(g, Color.FromArgb(56, 244, 143, 172), new RectangleF(nb.X, nb.Y + 2, nb.Width, nb.Height), 13f);
+            using (var nbr = new LinearGradientBrush(nb, Hb.PinkDeep, Hb.SkyDeep, 45f)) g.FillEllipse(nbr, nb);
+            using (var pen = new Pen(Color.White, 1.8f)) g.DrawEllipse(pen, nb.X + 1f, nb.Y + 1f, nb.Width - 2f, nb.Height - 2f);
+            Hb.DrawNoteIcon(g, nb.X + 13, nb.Y + 13, 0.66f, Color.White);
             string label = musicPlaying ? "正在播放 ♪" : "点我放歌 ♪";
             var pill = new RectangleF(100, VH - 70 + mbob * 0.5f, 110, 30);
-            Hb.FillRound(g, Color.FromArgb(245, 255, 253, 247), pill, 15);
-            using (var pen = new Pen(Hb.Pink, 1.2f) { DashPattern = new[] { 2f, 2f } }) using (var gp = Hb.Round(pill, 15)) g.DrawPath(pen, gp);
+            using (var sb = new SolidBrush(Color.FromArgb(40, 244, 143, 172))) g.FillEllipse(sb, pill.X, pill.Y + 3, pill.Width, pill.Height);
+            Hb.FillRound(g, Color.FromArgb(246, 255, 253, 255), pill, 15);
+            using (var pen = new Pen(musicPlaying ? Hb.Sky : Hb.Pink, 1.3f) { DashPattern = new[] { 2f, 2f } }) using (var gp = Hb.Round(pill, 15)) g.DrawPath(pen, gp);
             Hb.Text(g, label, Hb.Body(12.5f, FontStyle.Bold), Hb.TextC, pill, StringAlignment.Center, StringAlignment.Center);
             AddHit("musicav", new RectangleF(18, VH - 104, 84, 84), () => { _ = PlayFromMascot(); });
-            // 左下拍立得贴纸（用 chibi 图如果可用）
+
+            // 左下拍立得贴纸（白边 + 粉硬阴影 + 樱粉手写小字）
             var pol = new RectangleF(32, VH - 196, 64, 82);
-var gsPol = g.Save();             g.TranslateTransform(pol.X + 32, pol.Y + 41); g.RotateTransform(-5);
-            Hb.FillRound(g, Color.White, new RectangleF(-34, -42, 68, 84), 6);
-            if (igChibi1 != null) Hb.DrawCropped(g, igChibi1, new RectangleF(-29, -37, 58, 62), 0.5f, 0.45f); else Hb.FillRound(g, Hb.SoftPink, new RectangleF(-29, -37, 58, 62), 4);
-            Hb.Text(g, "今日も元気 ♪", Hb.Title(9f), Color.FromArgb(184, 74, 122), new RectangleF(-32, 26, 64, 12), StringAlignment.Center);
-g.Restore(gsPol);
+            var gsPol = g.Save(); g.TranslateTransform(pol.X + 32, pol.Y + 41); g.RotateTransform(-5);
+            Hb.FillRound(g, Color.FromArgb(52, 244, 143, 172), new RectangleF(-34, -38, 68, 84), 9);
+            Hb.FillStrokeRound(g, Color.White, Hb.LinePink, new RectangleF(-34, -42, 68, 84), 9, 1.6f);
+            if (igChibi1 != null) { Hb.FillRound(g, Hb.SoftSky2, new RectangleF(-29, -37, 58, 62), 5); Hb.DrawCropped(g, igChibi1, new RectangleF(-29, -37, 58, 62), 0.5f, 0.45f); } else Hb.FillRound(g, Hb.SoftPink, new RectangleF(-29, -37, 58, 62), 5);
+            Hb.Text(g, "今日も元気 ♪", Hb.Title(9f), Hb.PinkText, new RectangleF(-32, 26, 64, 12), StringAlignment.Center);
+            g.Restore(gsPol);
         }
+
         static string FmtBytes(long n) { if (n <= 0) return "0 B"; string[] u = { "B", "KB", "MB", "GB", "TB" }; double v = n; int i = 0; while (v >= 1024 && i < 4) { v /= 1024; i++; } return v.ToString("0.##") + " " + u[i]; }
 
         void DrawMainHeader(Graphics g, string h1, string sub)
@@ -518,33 +680,48 @@ g.Restore(gsPol);
             Hb.Text(g, h1, Hb.Title(26f), Hb.TextC, new RectangleF(232, 68, 500, 34));
             Hb.Text(g, sub, Hb.Body(12f), Hb.Muted, new RectangleF(232, 102, 800, 20));
         }
-        void DrawStatCard(Graphics g, RectangleF r, string label, string val)
+
+        void DrawStatCard(Graphics g, RectangleF r, string label, string val, int accent = 0)
         {
-            Hb.Shadow(g, r, 15, Color.FromArgb(255, 246, 225, 234), 4, 4);
-            Hb.FillStrokeRound(g, Color.White, Color.FromArgb(245, 220, 231), r, 15, 1.5f);
-            Hb.Text(g, label, Hb.Body(11f), Color.FromArgb(123, 140, 132), new RectangleF(r.X + 14, r.Y + 10, r.Width - 40, 16));
-            Hb.Text(g, val, Hb.Title(25f), Color.FromArgb(18, 58, 46), new RectangleF(r.X + 14, r.Y + 28, r.Width - 24, 36));
-            using (var b = new SolidBrush(Hb.Pink)) g.FillEllipse(b, r.Right - 22, r.Y + 12, 8, 8);
+            Color[] accents = { Hb.Pink, Hb.Sky, Hb.Lavender, Hb.Honey };
+            Color ac = accents[((accent % accents.Length) + accents.Length) % accents.Length];
+            Hb.CardPanel(g, r, 22f, 4f);
+            // 右上角同色系柔光斑 + 四角星角标（不压文字）
+            using (var gp = Hb.Round(r, 22f))
+            {
+                var st = g.Save();
+                g.SetClip(gp, CombineMode.Intersect);
+                using (var b = new SolidBrush(Color.FromArgb(56, ac))) g.FillEllipse(b, r.Right - 72, r.Y - 24, 98, 82);
+                using (var b = new SolidBrush(Color.FromArgb(70, 255, 255, 255))) g.FillEllipse(b, r.Right - 48, r.Y - 12, 52, 48);
+                g.Restore(st);
+            }
+            Hb.StrokeRound(g, Color.White, r, 22f, 2f);
+            Hb.Text(g, label, Hb.Body(11f), Hb.Muted, new RectangleF(r.X + 16, r.Y + 10, r.Width - 54, 16));
+            Hb.Text(g, val, Hb.Title(25f), Hb.TextC, new RectangleF(r.X + 16, r.Y + 28, r.Width - 30, 36));
+            Hb.DrawStar4Straight(g, r.Right - 25, r.Y + 20, accent == 3 ? 6.6f : 6f, ac);
+            using (var b = new SolidBrush(Color.FromArgb(200, 255, 255, 255))) g.FillEllipse(b, r.Right - 30, r.Y + 15, 2.2f, 2.2f);
         }
         string RuleText(TunRule t) { return t.type == "http" ? (t.domain ?? "") : ((t.remote_port > 0 ? (t.remote_port.ToString() + "/") : "") + (t.type ?? "").ToUpperInvariant()); }
 
         void DrawOverview(Graphics g)
         {
-            DrawMainHeader(g, "你好，" + (user != null ? (user.nickname ?? "朋友") : "朋友"), "手账工作台 · 内置 frpc 引擎，建完隧道点一下 ▶ 就能用，不用再下载 frp 文件");
+            DrawMainHeader(g, "你好，" + (user != null ? (user.nickname ?? "朋友") : "朋友"), "手账星球 · 内置 frpc 引擎，建完隧道点一下 ▶ 就能用，不用再下载 frp 文件");
             float cw = VW - 232 - 32;
             int tunCount = tunData.tunnels != null ? tunData.tunnels.Count : 0; int ruleCount = 0; foreach (var t in tunData.tunnels ?? new List<Tun>()) ruleCount += t.rules != null ? t.rules.Count : 0;
             long tr = traffic != null ? traffic.today_in + traffic.today_out : 0;
             float w = (cw - 3 * 12) / 4f;
-            DrawStatCard(g, new RectangleF(232, 132, w, 70), "我的隧道", tunCount + " / 2");
-            DrawStatCard(g, new RectangleF(232 + (w + 12), 132, w, 70), "映射总数", ruleCount + " / 20");
-            DrawStatCard(g, new RectangleF(232 + 2 * (w + 12), 132, w, 70), "今日流量", FmtBytes(tr));
-            DrawStatCard(g, new RectangleF(232 + 3 * (w + 12), 132, w, 70), "状态", frp.Running ? "运行中" : "空闲");
-            Hb.Text(g, "我的 FRP 隧道", Hb.Title(19f), Hb.MintDeep, new RectangleF(232, 216, 300, 24));
+            DrawStatCard(g, new RectangleF(232, 132, w, 70), "我的隧道", tunCount + " / 2", 0);
+            DrawStatCard(g, new RectangleF(232 + (w + 12), 132, w, 70), "映射总数", ruleCount + " / 20", 1);
+            DrawStatCard(g, new RectangleF(232 + 2 * (w + 12), 132, w, 70), "今日流量", FmtBytes(tr), 2);
+            DrawStatCard(g, new RectangleF(232 + 3 * (w + 12), 132, w, 70), "状态", frp.Running ? "运行中" : "空闲", 3);
+            Hb.Text(g, "我的 FRP 隧道", Hb.Title(19f), Hb.PinkInk, new RectangleF(232, 216, 300, 24));
             Hb.Text(g, "运行状态实时显示 · 点映射地址可复制 / 打开", Hb.Body(11f), Hb.Muted, new RectangleF(390, 222, 420, 18));
             float y = 246;
             if (tunData.tunnels == null || tunData.tunnels.Count == 0)
             {
-                Hb.FillStrokeRound(g, Color.White, Color.FromArgb(245, 220, 231), new RectangleF(232, y, cw, 90), 16, 1.5f);
+                var emptyR = new RectangleF(232, y, cw, 90);
+                Hb.CardPanel(g, emptyR, 22f, 4f);
+                Hb.DrawStar4Straight(g, emptyR.X + 26, emptyR.Y + 28, 5.2f, Color.FromArgb(215, 244, 143, 172));
                 Hb.Text(g, "还没有隧道～ 请到网页版「我的 FRP 隧道」新建一条，然后回到客户端一键启动。", Hb.Body(12.5f), Hb.Muted, new RectangleF(256, y + 32, 960, 24));
                 return;
             }
@@ -553,38 +730,41 @@ g.Restore(gsPol);
                 if (y > VH - 96) break;
                 bool running = frp.Running && activeTun == t.id;
                 var card = new RectangleF(232, y, cw, 132);
-                Hb.Shadow(g, card, 16, Color.FromArgb(255, 246, 225, 234), 4, 4);
-                Hb.FillStrokeRound(g, Color.White, Color.FromArgb(245, 220, 231), card, 16, 1.5f);
-                using (var b = new SolidBrush(running ? Hb.Mint : Color.FromArgb(185, 198, 192))) g.FillEllipse(b, card.X + 22, card.Y + 20, 9, 9);
-                Hb.Text(g, t.name ?? "隧道", Hb.Title(18f), Hb.InkDeep, new RectangleF(card.X + 38, card.Y + 10, 220, 26));
+                Hb.CardPanel(g, card, 24f, 4f);
+                // 运行中 = 柔和绿（状态语义色）；空闲 = 淡薰衣草
+                using (var b = new SolidBrush(running ? Hb.Mint : Color.FromArgb(255, 198, 182, 219))) g.FillEllipse(b, card.X + 22, card.Y + 20, 9, 9);
+                if (running) using (var pen = new Pen(Color.FromArgb(80, 47, 169, 140), 1.4f)) g.DrawEllipse(pen, card.X + 18, card.Y + 16, 17, 17);
+                Hb.Text(g, t.name ?? "隧道", Hb.Title(18f), Hb.TextC, new RectangleF(card.X + 38, card.Y + 10, 220, 26));
                 var tag = new RectangleF(card.X + 38 + 150, card.Y + 14, 92, 22);
-                if (running) { Hb.FillRound(g, Color.FromArgb(227, 251, 241), tag, 11); Hb.Text(g, "● 运行中", Hb.Body(10.5f, FontStyle.Bold), Hb.MintDeep, tag, StringAlignment.Center, StringAlignment.Center); }
-                else { Hb.FillRound(g, Color.FromArgb(241, 243, 242), tag, 11); Hb.Text(g, "已停止", Hb.Body(10.5f, FontStyle.Bold), Color.FromArgb(124, 139, 132), tag, StringAlignment.Center, StringAlignment.Center); }
+                if (running) { Hb.FillRound(g, Hb.SoftMint, tag, 11); Hb.Text(g, "● 运行中", Hb.Body(10.5f, FontStyle.Bold), Hb.MintDeep, tag, StringAlignment.Center, StringAlignment.Center); }
+                else { Hb.FillRound(g, Color.FromArgb(255, 241, 237, 251), tag, 11); Hb.Text(g, "已停止", Hb.Body(10.5f, FontStyle.Bold), Color.FromArgb(255, 118, 104, 144), tag, StringAlignment.Center, StringAlignment.Center); }
                 Hb.Text(g, "内置 frpc v" + FrpEngine.FrpVersion + " · 配置自动生成（无需手动下载 frp）", Hb.Body(11f), Hb.Muted, new RectangleF(card.X + 38, card.Y + 36, 560, 18));
-                float ry = card.Y + 60; int shown = 0;
+                float ry = card.Y + 58; int shown = 0;
                 foreach (var ru in t.rules ?? new List<TunRule>())
                 {
                     if (shown >= 2 || ry > card.Bottom - 22) break;
                     string rt = RuleText(ru);
+                    bool http = ru.type == "http";
                     var chip = new RectangleF(card.X + 38, ry, 560, 24);
-                    Hb.FillStrokeRound(g, Color.FromArgb(250, 253, 252), Color.FromArgb(227, 240, 234), chip, 8, 1f);
-                    Hb.FillRound(g, ru.type == "http" ? Hb.Mint : Color.FromArgb(124, 140, 255), new RectangleF(chip.X + 4, chip.Y + 4, 42, 16), 5);
-                    Hb.Text(g, (ru.type ?? "").ToUpperInvariant(), Hb.Body(9f, FontStyle.Bold), Color.White, new RectangleF(chip.X + 4, chip.Y + 4, 42, 16), StringAlignment.Center, StringAlignment.Center);
-                    Hb.Text(g, rt + (ru.type == "http" ? "  → 打开链接" : ""), Hb.Body(11.5f), Hb.MintDeep, new RectangleF(chip.X + 52, chip.Y, 330, 24), StringAlignment.Near, StringAlignment.Center);
-                    Hb.Text(g, ru.type == "http" ? "复制 / 打开" : "复制", Hb.Body(10f, FontStyle.Bold), Hb.PinkDeep, new RectangleF(chip.Right - 86, chip.Y, 80, 24), StringAlignment.Far, StringAlignment.Center);
-                    if (ru.type == "http" && !string.IsNullOrEmpty(ru.domain)) { var url = "https://" + ru.domain; AddHit("open:" + t.id + ":" + rt, new RectangleF(chip.X + 52, chip.Y, 300, 24), () => OpenWebUrl(url)); }
-                    AddHit("copy:" + t.id + ":" + rt, new RectangleF(chip.Right - 90, chip.Y, 86, 24), () => CopyText(ru.type == "http" ? ("https://" + ru.domain) : ((tunData.server ?? ServerConfig.Base) + ":" + ru.remote_port)));
+                    Hb.FillStrokeRound(g, Color.FromArgb(255, 252, 250, 254), http ? Hb.LineSky : Hb.LinePink, chip, 12, 1.1f);
+                    var badge = new RectangleF(chip.X + 4, chip.Y + 4, 42, 16);
+                    Hb.FillRound(g, http ? Hb.SoftSky : Hb.SoftPink, badge, 8);
+                    Hb.Text(g, (ru.type ?? "").ToUpperInvariant(), Hb.Body(9f, FontStyle.Bold), http ? Hb.SkyInk : Hb.PinkInk, badge, StringAlignment.Center, StringAlignment.Center);
+                    Hb.Text(g, rt + (http ? "  → 打开链接" : ""), Hb.Body(11.5f), http ? Hb.SkyInk : Hb.TextC, new RectangleF(chip.X + 52, chip.Y, 330, 24), StringAlignment.Near, StringAlignment.Center);
+                    Hb.Text(g, http ? "复制 / 打开" : "复制", Hb.Body(10f, FontStyle.Bold), Hb.PinkInk, new RectangleF(chip.Right - 86, chip.Y, 80, 24), StringAlignment.Far, StringAlignment.Center);
+                    if (http && !string.IsNullOrEmpty(ru.domain)) { var url = "https://" + ru.domain; AddHit("open:" + t.id + ":" + rt, new RectangleF(chip.X + 52, chip.Y, 300, 24), () => OpenWebUrl(url)); }
+                    AddHit("copy:" + t.id + ":" + rt, new RectangleF(chip.Right - 90, chip.Y, 86, 24), () => CopyText(http ? ("https://" + ru.domain) : ((tunData.server ?? ServerConfig.Base) + ":" + ru.remote_port)));
                     ry += 27; shown++;
                 }
-                // 启动/停止按钮
+                // 启动/停止按钮（全胶囊）：启动 = 樱粉→天蓝渐变；运行中停止 = 软粉描边胶囊
                 var btn = new RectangleF(card.Right - 158, card.Y + 44, 136, 46);
                 bool can = !busy && (running || frpExe != null || !string.IsNullOrEmpty(engineMsg) || true);
-                if (running) Hb.FillStrokeRound(g, Hb.Pink, Hb.PinkDeep, btn, 15, 2f); else Hb.FillStrokeRound(g, Hb.Mint, Hb.MintDeep, btn, 15, 2f);
-                Hb.Text(g, running ? "■ 停止隧道" : "▶ 启动隧道", Hb.Title(17f), Color.White, btn, StringAlignment.Center, StringAlignment.Center);
+                if (running) { Hb.SoftPill(g, btn, Color.FromArgb(255, 255, 234, 242), Hb.Pink, 2f, true); Hb.Text(g, "■ 停止隧道", Hb.Title(17f), Hb.PinkInk, btn, StringAlignment.Center, StringAlignment.Center); }
+                else { Hb.GradientPill(g, btn, btn.Height / 2f, false, true, 4f); Hb.PillText(g, "▶ 启动隧道", Hb.Title(17f), btn); }
                 AddHit("toggle:" + t.id, btn, () => { if (running) { StopTunnel(); } else _ = StartTunnel(t); });
-                Hb.Text(g, running ? "内置 frpc 运行中" : "自动准备 frpc · 就绪", Hb.Body(10.5f), Hb.Muted, new RectangleF(card.Right - 166, card.Y + 96, 154, 16), StringAlignment.Center);
+                Hb.Text(g, running ? "内置 frpc 运行中" : "自动准备 frpc · 就绪", Hb.Body(10.5f), running ? Hb.MintDeep : Hb.Muted, new RectangleF(card.Right - 166, card.Y + 96, 154, 16), StringAlignment.Center);
                 // 日志
-                Hb.Text(g, "日志 ▸ " + (logs.Count > 0 ? logs[logs.Count - 1] : (running ? "start proxy success" : (engineMsg != "" ? engineMsg : "已停止 · 点击 ▶ 启动（自动拉起内置 frpc）"))), Hb.Body(10.5f), Color.FromArgb(123, 140, 132), new RectangleF(card.X + 38, card.Y + 100, card.Width - 240, 16));
+                Hb.Text(g, "日志 ▸ " + (logs.Count > 0 ? logs[logs.Count - 1] : (running ? "start proxy success" : (engineMsg != "" ? engineMsg : "已停止 · 点击 ▶ 启动（自动拉起内置 frpc）"))), Hb.Body(10.5f), running ? Hb.MintDeep : Hb.Muted, new RectangleF(card.X + 38, card.Y + 112, card.Width - 240, 16));
                 y += 142;
             }
         }
@@ -592,43 +772,65 @@ g.Restore(gsPol);
         {
             DrawMainHeader(g, "我的 FRP 隧道", "客户端内直接新建隧道 / 添加映射 / 删除，再一键 ▶ 启动内置 frpc（无需网页）");
             float cw = VW - 232 - 32;
-            var nb = R(232 + cw - 150, 78, 150, 40); Hb.FillStrokeRound(g, Hb.Pink, Hb.PinkDeep, nb, 15, 2f); Hb.Text(g, "＋ 新建隧道", Hb.Body(14f, FontStyle.Bold), Color.White, nb, StringAlignment.Center, StringAlignment.Center); AddHit("newtun", nb, CreateTunnelDialog);
+            var nb = R(232 + cw - 150, 78, 150, 40);
+            Hb.GradientPill(g, nb, 20f, false, true, 4f);
+            Hb.PillText(g, "＋ 新建隧道", Hb.Body(14f, FontStyle.Bold), nb);
+            AddHit("newtun", nb, CreateTunnelDialog);
             float y = 148;
-            if (tunData.tunnels == null || tunData.tunnels.Count == 0) { Hb.FillStrokeRound(g, Color.White, Color.FromArgb(245, 220, 231), new RectangleF(232, y, cw, 96), 16, 1.5f); Hb.Text(g, "还没有隧道～ 点右上角「＋ 新建隧道」，或到网页版新建，然后在这里一键启动。", Hb.Body(14f), Hb.Muted, new RectangleF(256, y + 34, cw - 40, 26)); return; }
+            if (tunData.tunnels == null || tunData.tunnels.Count == 0)
+            {
+                var emptyR = new RectangleF(232, y, cw, 96);
+                Hb.CardPanel(g, emptyR, 24f, 4f);
+                Hb.DrawStar4Straight(g, emptyR.X + 26, emptyR.Y + 30, 5.2f, Color.FromArgb(215, 244, 143, 172));
+                Hb.Text(g, "还没有隧道～ 点右上角「＋ 新建隧道」，或到网页版新建，然后在这里一键启动。", Hb.Body(14f), Hb.Muted, new RectangleF(256, y + 34, cw - 40, 26));
+                return;
+            }
             foreach (var t in tunData.tunnels)
             {
                 bool running = frp.Running && activeTun == t.id;
                 var card = new RectangleF(232, y, cw, 268);
-                Hb.Shadow(g, card, 16, Color.FromArgb(255, 246, 225, 234), 4, 4); Hb.FillStrokeRound(g, Color.White, Color.FromArgb(245, 220, 231), card, 16, 1.5f);
-                Hb.Text(g, t.name ?? "隧道", Hb.Title(20f), Hb.InkDeep, new RectangleF(card.X + 22, card.Y + 12, 300, 28));
-                Hb.Text(g, running ? "● 运行中 · 节点 " + (t.node ?? "主节点") : "已停止 · 点右侧 ▶ 启动，自动拉起内置 frpc", Hb.Body(12.5f), running ? Hb.MintDeep : Hb.Muted, new RectangleF(card.X + 22, card.Y + 42, cw - 480, 20));
+                Hb.CardPanel(g, card, 26f, 5f);
+                using (var b = new SolidBrush(running ? Hb.Mint : Color.FromArgb(255, 198, 182, 219))) g.FillEllipse(b, card.X + 24, card.Y + 42 + 5, 9, 9);
+                Hb.Text(g, t.name ?? "隧道", Hb.Title(20f), Hb.TextC, new RectangleF(card.X + 40, card.Y + 12, 300, 28));
+                Hb.Text(g, running ? "运行中 · 节点 " + (t.node ?? "主节点") : "已停止 · 点右侧 ▶ 启动，自动拉起内置 frpc", Hb.Body(12.5f), running ? Hb.MintDeep : Hb.Muted, new RectangleF(card.X + 40, card.Y + 42, cw - 480, 20));
+                // 全胶囊按钮：启动 = 渐变大按钮；运行中停止 = 软粉描边
                 var btn = new RectangleF(card.Right - 158, card.Y + 16, 136, 42);
-                if (running) Hb.FillStrokeRound(g, Hb.Pink, Hb.PinkDeep, btn, 14, 2f); else Hb.FillStrokeRound(g, Hb.Mint, Hb.MintDeep, btn, 14, 2f);
-                Hb.Text(g, running ? "■ 停止" : "▶ 启动", Hb.Title(16f), Color.White, btn, StringAlignment.Center, StringAlignment.Center);
+                if (running) { Hb.SoftPill(g, btn, Color.FromArgb(255, 255, 234, 242), Hb.Pink, 2f, true); Hb.Text(g, "■ 停止", Hb.Title(16f), Hb.PinkInk, btn, StringAlignment.Center, StringAlignment.Center); }
+                else { Hb.GradientPill(g, btn, btn.Height / 2f, false, true, 4f); Hb.PillText(g, "▶ 启动", Hb.Title(16f), btn); }
                 AddHit("toggle2:" + t.id, btn, () => { if (running) StopTunnel(); else _ = StartTunnel(t); });
-                var addrb = R(btn.X - 134, card.Y + 20, 122, 36); Hb.FillStrokeRound(g, Color.FromArgb(255, 240, 247), Hb.Pink, addrb, 14, 1.8f); Hb.Text(g, "＋ 添加映射", Hb.Body(13f, FontStyle.Bold), Hb.PinkDeep, addrb, StringAlignment.Center, StringAlignment.Center); AddHit("addrule:" + t.id, addrb, () => AddRuleDialog(t));
-                var deltb = R(btn.X - 230, card.Y + 20, 86, 36); Hb.FillStrokeRound(g, Color.White, Hb.LinePink, deltb, 14, 1.5f); Hb.Text(g, "删除隧道", Hb.Body(12.5f, FontStyle.Bold), Hb.Muted, deltb, StringAlignment.Center, StringAlignment.Center); AddHit("deltun:" + t.id, deltb, () => DeleteTunnelDialog(t));
+                var addrb = R(btn.X - 134, card.Y + 20, 122, 36);
+                Hb.SoftPill(g, addrb, Color.FromArgb(255, 255, 234, 242), Hb.Pink, 1.8f, true);
+                Hb.Text(g, "＋ 添加映射", Hb.Body(13f, FontStyle.Bold), Hb.PinkInk, addrb, StringAlignment.Center, StringAlignment.Center);
+                AddHit("addrule:" + t.id, addrb, () => AddRuleDialog(t));
+                var deltb = R(btn.X - 230, card.Y + 20, 86, 36);
+                Hb.SoftPill(g, deltb, Color.White, Hb.LinePink, 1.6f, true);
+                Hb.Text(g, "删除隧道", Hb.Body(12.5f, FontStyle.Bold), Hb.Muted, deltb, StringAlignment.Center, StringAlignment.Center);
+                AddHit("deltun:" + t.id, deltb, () => DeleteTunnelDialog(t));
                 float ry = card.Y + 70; int cnt = 0;
                 var rules = t.rules ?? new List<TunRule>();
                 if (rules.Count == 0) Hb.Text(g, "还没有映射～ 点「＋ 添加映射」加一条 HTTP / TCP / UDP 吧", Hb.Body(13f), Hb.Muted, new RectangleF(card.X + 22, ry + 6, cw - 50, 24));
                 foreach (var ru in rules)
                 {
                     if (ry > card.Y + 168) break;
+                    bool http = ru.type == "http";
                     var chip = new RectangleF(card.X + 22, ry, cw - 200, 28);
-                    Hb.FillStrokeRound(g, Color.FromArgb(250, 253, 252), Color.FromArgb(227, 240, 234), chip, 9, 1f);
-                    Hb.FillRound(g, ru.type == "http" ? Hb.Mint : Color.FromArgb(124, 140, 255), new RectangleF(chip.X + 5, chip.Y + 5, 48, 18), 6);
-                    Hb.Text(g, (ru.type ?? "").ToUpperInvariant(), Hb.Body(10f, FontStyle.Bold), Color.White, new RectangleF(chip.X + 5, chip.Y + 5, 48, 18), StringAlignment.Center, StringAlignment.Center);
-                    Hb.Text(g, RuleText(ru), Hb.Body(13f), Hb.MintDeep, new RectangleF(chip.X + 62, chip.Y, chip.Width - 180, 28), StringAlignment.Near, StringAlignment.Center);
-                    var cpb = R(chip.Right - 112, chip.Y + 2, 54, 24); Hb.FillRound(g, Color.FromArgb(255, 236, 243), cpb, 12); Hb.Text(g, "复制", Hb.Body(11.5f, FontStyle.Bold), Hb.PinkDeep, cpb, StringAlignment.Center, StringAlignment.Center);
-                    AddHit("copy2:" + t.id + ":" + RuleText(ru), cpb, () => CopyText(ru.type == "http" ? ("https://" + ru.domain) : ((tunData.server ?? ServerConfig.Base) + ":" + ru.remote_port)));
-                    var rmb = R(chip.Right - 52, chip.Y + 2, 50, 24); Hb.Text(g, "删除", Hb.Body(11.5f, FontStyle.Bold), Color.FromArgb(200, 96, 96), rmb, StringAlignment.Center, StringAlignment.Center);
+                    Hb.FillStrokeRound(g, Color.FromArgb(255, 252, 250, 254), http ? Hb.LineSky : Hb.LinePink, chip, 14, 1.1f);
+                    var badge = new RectangleF(chip.X + 5, chip.Y + 5, 48, 18);
+                    Hb.FillRound(g, http ? Hb.SoftSky : Hb.SoftPink, badge, 9);
+                    Hb.Text(g, (ru.type ?? "").ToUpperInvariant(), Hb.Body(10f, FontStyle.Bold), http ? Hb.SkyInk : Hb.PinkInk, badge, StringAlignment.Center, StringAlignment.Center);
+                    Hb.Text(g, RuleText(ru), Hb.Body(13f), http ? Hb.SkyInk : Hb.TextC, new RectangleF(chip.X + 62, chip.Y, chip.Width - 180, 28), StringAlignment.Near, StringAlignment.Center);
+                    var cpb = R(chip.Right - 112, chip.Y + 2, 54, 24);
+                    Hb.FillRound(g, Hb.SoftSky2, cpb, 12); Hb.Text(g, "复制", Hb.Body(11.5f, FontStyle.Bold), Hb.SkyInk, cpb, StringAlignment.Center, StringAlignment.Center);
+                    AddHit("copy2:" + t.id + ":" + RuleText(ru), cpb, () => CopyText(http ? ("https://" + ru.domain) : ((tunData.server ?? ServerConfig.Base) + ":" + ru.remote_port)));
+                    var rmb = R(chip.Right - 52, chip.Y + 2, 50, 24); Hb.Text(g, "删除", Hb.Body(11.5f, FontStyle.Bold), Hb.Danger, rmb, StringAlignment.Center, StringAlignment.Center);
                     AddHit("delrule:" + t.id + ":" + (ru.id ?? RuleText(ru)), rmb, () => DeleteRuleDialog(t, ru));
                     ry += 32; cnt++;
                 }
                 var logRect = new RectangleF(card.X + 22, card.Y + 174, card.Width - 44, 80);
-                Hb.FillRound(g, Color.FromArgb(246, 250, 248), logRect, 10);
+                Hb.FillStrokeRound(g, Color.FromArgb(255, 246, 248, 255), Hb.LineSky, logRect, 14f, 1.2f);
+                using (var lb = new LinearGradientBrush(logRect, Color.FromArgb(255, 250, 244, 255), Color.FromArgb(255, 238, 248, 255), 0f)) using (var lp = Hb.Round(new RectangleF(logRect.X + 1.5f, logRect.Y + 1.5f, logRect.Width - 3, logRect.Height - 3), 13f)) g.FillPath(lb, lp);
                 string lt = logs.Count > 0 ? string.Join("\n", logs.GetRange(Math.Max(0, logs.Count - 3), Math.Min(3, logs.Count))) : (running ? "start proxy success ..." : (engineMsg != "" ? engineMsg : "日志：已停止（点 ▶ 启动后这里显示内置 frpc 实时日志）"));
-                Hb.Text(g, lt, new Font("Consolas", 10f), Color.FromArgb(90, 110, 100), new RectangleF(logRect.X + 10, logRect.Y + 6, logRect.Width - 20, logRect.Height - 10), StringAlignment.Near, StringAlignment.Near, true);
+                Hb.Text(g, lt, new Font("Consolas", 10f), Color.FromArgb(255, 94, 82, 122), new RectangleF(logRect.X + 12, logRect.Y + 7, logRect.Width - 24, logRect.Height - 12), StringAlignment.Near, StringAlignment.Near, true);
                 y += 280; if (y + 272 > VH) break;
             }
         }
@@ -637,17 +839,18 @@ g.Restore(gsPol);
             string title = page == "rooms" ? "游戏房间" : page == "music" ? "摸鱼电台" : page == "bili" ? "追番 / B 站" : "个人资料";
             DrawMainHeader(g, title, "该页面客户端版正在接入（当前先完成概览 + 我的 FRP 隧道）· 点下面按钮可先用网页版");
             var card = new RectangleF(232, 150, 1010, 200);
-            Hb.Shadow(g, card, 16, Color.FromArgb(255, 246, 225, 234), 4, 4); Hb.FillStrokeRound(g, Color.White, Color.FromArgb(245, 220, 231), card, 16, 1.5f);
+            Hb.CardPanel(g, card, 26f, 5f);
             Hb.Text(g, "「" + title + "」在网页版已经可用（与客户端同一账号，已自动登录）", Hb.Body(13f), Hb.TextC, new RectangleF(card.X + 24, card.Y + 24, 900, 24));
             var btn = new RectangleF(card.X + 24, card.Y + 70, 220, 46);
-            Hb.FillStrokeRound(g, Hb.Pink, Hb.PinkDeep, btn, 16, 2f);
-            Hb.Text(g, "在网页版打开 →", Hb.Title(16f), Color.White, btn, StringAlignment.Center, StringAlignment.Center);
+            Hb.GradientPill(g, btn, btn.Height / 2f, false, true, 4f);
+            Hb.PillText(g, "在网页版打开 →", Hb.Title(16f), btn);
             AddHit("web:" + page, btn, async () => { await OpenWebLoggedIn("/"); });
             var btn2 = new RectangleF(card.X + 264, card.Y + 70, 220, 46);
-            Hb.FillStrokeRound(g, Hb.Mint, Hb.MintDeep, btn2, 16, 2f);
-            Hb.Text(g, "退出登录", Hb.Title(16f), Color.White, btn2, StringAlignment.Center, StringAlignment.Center);
+            Hb.SoftPill(g, btn2, Color.FromArgb(255, 238, 248, 255), Hb.Sky, 1.8f, true);
+            Hb.Text(g, "退出登录", Hb.Title(16f), Hb.SkyInk, btn2, StringAlignment.Center, StringAlignment.Center);
             AddHit("logout", btn2, () => { try { api.PostAsync<OkResp>("/api/auth/logout", new { }); } catch { } AutoLogin.ClearToken(); api.Token = null; user = null; ShowAuth(); });
         }
+
         async Task OpenWebLoggedIn(string path)
         {
             try
@@ -684,9 +887,13 @@ g.Restore(gsPol);
             for (int i = 0; i < 3; i++)
             {
                 var r = WinRect(i); bool h = winHover == keys[i];
-                Color fill = i == 2 && h ? Hb.Pink : (h ? Color.FromArgb(255, 244, 248) : Color.FromArgb(240, 255, 255, 255));
-                Hb.FillStrokeRound(g, fill, Color.FromArgb(h ? 255 : 70, 255, 158, 196), r, 11, 1.4f);
-                Color ic = (i == 2 && h) ? Color.White : (h ? Hb.PinkDeep : Hb.TextC);
+                float rad = r.Height / 2f;
+                Color fill, border, ic;
+                if (i == 2 && h) { fill = Hb.PinkDeep; border = Color.White; ic = Color.White; }
+                else if (h) { fill = i == 2 ? Hb.SoftPink : Hb.SoftSky2; border = i == 1 ? Hb.Sky : Hb.Pink; ic = Hb.PinkInk; }
+                else { fill = Color.FromArgb(242, 255, 253, 254); border = Hb.LinePink; ic = Hb.TextC; }
+                Hb.FillRound(g, Color.FromArgb(h ? 46 : 26, 244, 143, 172), new RectangleF(r.X, r.Y + (h ? 2.4f : 1.8f), r.Width, r.Height), rad);
+                Hb.FillStrokeRound(g, fill, border, r, rad, h ? 1.8f : 1.3f);
                 if (i == 0) { using (var pen = new Pen(ic, 1.9f)) g.DrawLine(pen, r.X + 10, r.Y + 18, r.Right - 10, r.Y + 18); }
                 else if (i == 1) { using (var pen = new Pen(ic, 1.8f)) g.DrawRectangle(pen, r.X + 11, r.Y + 11, 13, 12); }
                 else { using (var pen = new Pen(ic, 1.9f)) { g.DrawLine(pen, r.X + 12, r.Y + 11, r.Right - 12, r.Y + 23); g.DrawLine(pen, r.Right - 12, r.Y + 11, r.X + 12, r.Y + 23); } }

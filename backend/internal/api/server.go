@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -291,7 +292,16 @@ func (s *Server) originOK(r *http.Request) bool {
 		scheme = "https"
 	}
 	expected := scheme + "://" + r.Host
-	return strings.EqualFold(origin, expected)
+	if strings.EqualFold(origin, expected) {
+		return true
+	}
+	// 经 Caddy → frps vhost → 家里反穿隧道时，X-Forwarded-Proto 可能被中间层剥离，
+	// 导致 HTTPS 页面发起的同源写请求被误判。这里以浏览器 Origin 的 Host 与请求 Host
+	// 完全一致作为同源判据（跨站请求无法伪造 Origin Host），同时仍拒绝其它来源。
+	if u, err := url.Parse(origin); err == nil && (u.Scheme == "http" || u.Scheme == "https") && strings.EqualFold(u.Host, r.Host) {
+		return true
+	}
+	return false
 }
 
 // ---- static ----

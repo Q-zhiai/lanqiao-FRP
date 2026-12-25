@@ -18,6 +18,7 @@
     var title = studioVal('brand.title', ''), sub = studioVal('brand.subtitle', '');
     var topName = document.querySelector('.c-top .brand .bname strong'); if (topName && title) topName.textContent = title;
     if (sub) { var ts = document.querySelector('.c-top .brand .bname small'); if (ts) ts.textContent = sub; }
+    if (sub) { var ls = document.querySelector('#landing .brand .bname small'); if (ls) ls.textContent = sub; }
     var h2 = document.querySelector('.ov-banner h2');
     if (h2) { var cur = h2.textContent || ''; var m = cur.match(/[，,](.*)$/); var namePart = m ? m[0] : ''; var g = studioVal('hero.greeting', ''); if (g) h2.textContent = g + namePart; }
     var hp = document.querySelector('.ov-banner p'); var hs = studioVal('hero.subtitle', ''); if (hp && hs) hp.textContent = hs;
@@ -46,13 +47,31 @@
       var s = subs[j], card = s.closest ? s.closest('.c-top') : null;
       if (card) { if (s.textContent.indexOf('手账星球') < 0) s.textContent = '手账星球 · LANQIAO HOME'; }
       else if (s.closest && s.closest('.c-side')) { if (s.textContent.indexOf('手账星球') < 0) s.textContent = '手账星球 · MY DIARY'; }
+      else if (s.closest && s.closest('#landing')) { if (s.textContent.indexOf('手账星球') < 0) s.textContent = '手账星球 · LANQIAO HOME'; }
     }
+    var pill = document.querySelector('#landing .hero .pill');
+    if (pill && pill.textContent.indexOf('翠绿') >= 0) pill.textContent = '☁ 粉蓝云朵 · 一个平台，两种连接';
   }
 
+  /* 动态层跟着当前视图走：未登录时挂到 #landing（登录页也要有云/花瓣/星星/波浪），登录后挂回 #console */
+  function fxHost() {
+    if (document.body && document.body.classList.contains('on-landing')) return document.getElementById('landing') || document.body;
+    return document.getElementById('console') || document.body;
+  }
   function buildFx() {
-    if (document.querySelector('.nebula-fx')) return;
-    var host = document.getElementById('console') || document.body;
+    var host = fxHost();
     if (!host) return;
+    var old = document.querySelector('.nebula-fx');
+    if (old) {
+      if (old.parentNode !== host) {
+        try {
+          host.insertBefore(old, host.firstChild);
+          var mbx = document.querySelector('.nf-musicbox'); // 音乐盒是 fx 的兄弟节点，跟着一起搬家
+          if (mbx && mbx.parentNode !== host) host.appendChild(mbx);
+        } catch (e) { }
+      }
+      return;
+    }
     var fx = document.createElement('div');
     fx.className = 'nebula-fx'; fx.setAttribute('aria-hidden', 'true');
     var far = document.createElement('div'); far.className = 'far';
@@ -171,5 +190,10 @@
   try {
     var mo = new MutationObserver(function () { schedule(); });
     mo.observe(document.documentElement, { childList: true, subtree: true });
+    // 登录 / 退出只切换 body.on-landing 与 #landing/#console 的 hidden 类，不产生 childList 变化，单独监听这几个节点的 class
+    var moCls = new MutationObserver(function () { schedule(); });
+    [document.body, document.getElementById('landing'), document.getElementById('console')].forEach(function (el) {
+      if (el) moCls.observe(el, { attributes: true, attributeFilter: ['class'] });
+    });
   } catch (e) { setInterval(boot, 1800); }
 })();

@@ -54,6 +54,9 @@ namespace LanqiaoPlay
             }
             if (args.Length >= 2 && args[0] == "--demo")
             {
+                // 自检截图专用：离线运行，不读取/覆盖本机真实登录态，也不请求线上服务器，保证画面由下方演示数据决定。
+                string demoPrevBase = ServerConfig.Base, demoPrevSource = ServerConfig.Source; string demoBackupToken = AutoLogin.LoadToken(); AutoLogin.ClearToken();
+                ServerConfig.Base = "http://127.0.0.1:9"; ServerConfig.Source = "自检离线";
                 try
                 {
                     using (var f = new HandbookForm())
@@ -73,6 +76,11 @@ namespace LanqiaoPlay
                         }
                         f.Show(); Application.DoEvents();
                         var t0 = DateTime.Now; while ((DateTime.Now - t0).TotalMilliseconds < 700) { Application.DoEvents(); System.Threading.Thread.Sleep(40); }
+                        // Shown 事件里的自动登录在离线状态下会切回登录页，这里重新回到演示主界面并保持演示数据。
+                        f.ShowMain();
+                        f.ApplyDemoFixtures();
+                        // 演示截图里用示例地址展示，不再发起任何线上请求。
+                        ServerConfig.Base = "https://play.example.com"; ServerConfig.Source = "自检演示";
                         if (args.Length >= 3) { f.page = args[2]; f.Invalidate(); }
                         Application.DoEvents();
                         var t1 = DateTime.Now; while ((DateTime.Now - t1).TotalMilliseconds < 7000) { Application.DoEvents(); System.Threading.Thread.Sleep(40); }
@@ -85,6 +93,7 @@ namespace LanqiaoPlay
                     }
                 }
                 catch (Exception ex) { try { File.WriteAllText(args[1] + ".err.txt", ex.ToString()); } catch { } }
+                finally { ServerConfig.Base = demoPrevBase; ServerConfig.Source = demoPrevSource; if (demoBackupToken != "") AutoLogin.SaveToken(demoBackupToken); }
                 return;
             }
             if (args.Length >= 2 && args[0] == "--render")
