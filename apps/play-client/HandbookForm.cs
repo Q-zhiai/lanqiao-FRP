@@ -23,9 +23,9 @@ namespace LanqiaoPlay
         readonly ApiClient api = new ApiClient();
         readonly FrpEngine frp = new FrpEngine();
         string frpExe; string activeTun; readonly List<string> logs = new List<string>();
-        UserDto user; string page = "overview"; string toast = ""; DateTime toastAt = DateTime.MinValue;
-        TunList tunData = new TunList { tunnels = new List<Tun>() };
-        TrafficDto traffic; bool busy; string engineMsg = "";
+        public UserDto user; public string page = "overview"; string toast = ""; DateTime toastAt = DateTime.MinValue;
+        public TunList tunData = new TunList { tunnels = new List<Tun>() };
+        public TrafficDto traffic; bool busy; string engineMsg = "";
         readonly Dictionary<string, RectangleF> hits = new Dictionary<string, RectangleF>();
         readonly Timer timer = new Timer { Interval = 50 };
         float uiScale = 1f, uiOx = 0f, uiOy = 0f;
@@ -87,7 +87,7 @@ namespace LanqiaoPlay
             catch { api.Token = null; ShowAuth(); }
         }
         void ShowAuth() { authPanel.Visible = true; authPanel.BringToFront(); Invalidate(); }
-        void ShowMain() { authPanel.Visible = false; page = "overview"; Invalidate(); }
+        public void ShowMain() { authPanel.Visible = false; page = "overview"; Invalidate(); }
 
         void BuildAuth()
         {
@@ -334,7 +334,6 @@ namespace LanqiaoPlay
             }
             gbase.Clear(Hb.Paper);
             gbase.SmoothingMode = SmoothingMode.AntiAlias; gbase.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
-            gbase.TranslateTransform(uiOx, uiOy); gbase.ScaleTransform(uiScale, uiScale);
             Hb.BodyK = 1.22f; Hb.TitleK = 1.08f;
             var g = gbase;
             hits.Clear();
@@ -342,7 +341,7 @@ namespace LanqiaoPlay
             DrawTitlebar(g);
             DrawSidebar(g);
             if (page=="overview") DrawOverview(g); else if (page=="frp") DrawTunnels(g); else if (page=="rooms") DrawRooms(g); else if (page=="music") DrawMusic(g); else if (page=="bili") DrawBili(g); else if (page=="profile") DrawProfile(g);
-            if (toast != "") { var r = new RectangleF(400, 740, 480, 36); Hb.FillStrokeRound(g, Color.FromArgb(240, 74, 63, 69), Color.White, r, 18, 1.5f); Hb.Text(g, toast, Hb.Body(12.5f), Color.White, r, StringAlignment.Center, StringAlignment.Center); }
+            if (toast != "") { var r = new RectangleF((ClientSize.Width - 480) / 2f, ClientSize.Height - 66, 480, 36); Hb.FillStrokeRound(g, Color.FromArgb(240, 74, 63, 69), Color.White, r, 18, 1.5f); Hb.Text(g, toast, Hb.Body(12.5f), Color.White, r, StringAlignment.Center, StringAlignment.Center); }
             gbase.ResetTransform();
             DrawWindowChrome(gbase);
         }
@@ -383,22 +382,24 @@ namespace LanqiaoPlay
         void DrawBackground(Graphics g)
         {
             g.Clear(Hb.Paper);
-            // 右侧人物（柔化）
+            float W = ClientSize.Width, H = ClientSize.Height;
             if (igHero != null)
             {
-                var dest = new RectangleF(690, 56, 590, 744);
+                float rw = Math.Min(Math.Max(520, W * 0.46f), (H - 56) * (igHero.Width / (float)igHero.Height));
+                var dest = new RectangleF(W - rw, 56, rw, H - 56);
                 using (var attr = new System.Drawing.Imaging.ImageAttributes()) { attr.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = 0.84f }); g.DrawImage(igHero, Rectangle.Round(dest), 0, 0, igHero.Width, igHero.Height, GraphicsUnit.Pixel, attr); }
-                using (var lb = new LinearGradientBrush(new RectangleF(680, 56, 120, 744), Hb.Paper, Color.FromArgb(0, 255, 253, 247), 0f)) { g.SetClip(new RectangleF(680, 56, 120, 744)); g.FillRectangle(lb, 680, 56, 120, 744); g.ResetClip(); }
+                using (var lb = new LinearGradientBrush(new RectangleF(dest.X, 56, 120, H - 56), Hb.Paper, Color.FromArgb(0, 255, 253, 247), 0f)) { g.SetClip(new RectangleF(dest.X, 56, 120, H - 56)); g.FillRectangle(lb, dest.X, 56, 120, H - 56); g.ResetClip(); }
             }
             if (igRoom != null)
             {
-                var dest = new RectangleF(0, 56, 560, 744);
-                using (var attr = new System.Drawing.Imaging.ImageAttributes()) { attr.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = 0.50f }); g.DrawImage(igRoom, Rectangle.Round(dest), 0, 0, igRoom.Width, igRoom.Height, GraphicsUnit.Pixel, attr); }
-                using (var lb = new LinearGradientBrush(new RectangleF(300, 56, 262, 744), Color.FromArgb(0, 255, 253, 247), Hb.Paper, 0f)) { g.SetClip(new RectangleF(300, 56, 262, 744)); g.FillRectangle(lb, 300, 56, 262, 744); g.ResetClip(); }
+                float lw = Math.Min(Math.Max(440, W * 0.40f) + 60, (H - 56) * (igRoom.Width / (float)igRoom.Height));
+                var dest = new RectangleF(0, 56, lw, H - 56);
+                using (var attr = new System.Drawing.Imaging.ImageAttributes()) { attr.SetColorMatrix(new System.Drawing.Imaging.ColorMatrix { Matrix33 = 0.52f }); g.DrawImage(igRoom, Rectangle.Round(dest), 0, 0, igRoom.Width, igRoom.Height, GraphicsUnit.Pixel, attr); }
+                float fx = lw * 0.56f;
+                using (var lb = new LinearGradientBrush(new RectangleF(fx, 56, lw - fx, H - 56), Color.FromArgb(0, 255, 253, 247), Hb.Paper, 0f)) { g.SetClip(new RectangleF(fx, 56, lw - fx, H - 56)); g.FillRectangle(lb, fx, 56, lw - fx, H - 56); g.ResetClip(); }
             }
             DrawDots(g);
-            // 云朵（淡）
-            using (var b = new SolidBrush(Color.FromArgb(56, 255, 255, 255))) { g.FillEllipse(b, 200, 120, 92, 34); g.FillEllipse(b, 224, 100, 44, 40); g.FillEllipse(b, 960, 70, 70, 26); g.FillEllipse(b, 978, 54, 32, 30); }
+            using (var b = new SolidBrush(Color.FromArgb(56, 255, 255, 255))) { g.FillEllipse(b, 200, 120, 92, 34); g.FillEllipse(b, 224, 100, 44, 40); g.FillEllipse(b, W - 320, 70, 70, 26); g.FillEllipse(b, W - 302, 54, 32, 30); }
         }
         void DrawDots(Graphics g)
         {
@@ -414,9 +415,9 @@ namespace LanqiaoPlay
             Hb.Text(g, "岚桥", Hb.Title(23f), Hb.TextC, new RectangleF(68, 10, 90, 30));
             Hb.Text(g, "LANQIAO PLAY · 手账工作台", Hb.Body(9.5f), Color.FromArgb(184, 169, 178), new RectangleF(70, 38, 220, 16));
             // 右侧：自动登录徽章 + 用户 + 窗口键
-            var badge = new RectangleF(922, 14, 206, 30); Hb.FillStrokeRound(g, Color.FromArgb(255, 243, 221), Color.FromArgb(243, 207, 133), badge, 15, 1.4f);
+            var badge = new RectangleF(ClientSize.Width - 344, 14, 206, 30); Hb.FillStrokeRound(g, Color.FromArgb(255, 243, 221), Color.FromArgb(243, 207, 133), badge, 15, 1.4f);
             Hb.Text(g, "♡ 已与网页版自动登录 · " + (user != null ? (user.nickname ?? "我") : ""), Hb.Body(11f, FontStyle.Bold), Color.FromArgb(138, 106, 31), badge, StringAlignment.Center, StringAlignment.Center);
-            using (var p = new Pen(Color.FromArgb(60, 74, 63, 69), 1.2f) { DashStyle = DashStyle.Dash }) g.DrawLine(p, 900, 12, 900, 46);
+            using (var p = new Pen(Color.FromArgb(60, 74, 63, 69), 1.2f) { DashStyle = DashStyle.Dash }) g.DrawLine(p, ClientSize.Width - 364, 12, ClientSize.Width - 364, 46);
         }
         void AddHit(string key, RectangleF r, Action a) { hits[key] = r; hitActions[key] = a; }
         readonly Dictionary<string, Action> hitActions = new Dictionary<string, Action>();
@@ -445,12 +446,12 @@ namespace LanqiaoPlay
             Hb.Text(g, "今日下行  " + FmtBytes(traffic != null ? traffic.today_out : 0), Hb.Body(11f), Color.FromArgb(60, 107, 92), new RectangleF(40, y + 56, 170, 18));
             Hb.Text(g, "在线映射  " + (traffic != null ? traffic.online : 0), Hb.Body(11f), Color.FromArgb(60, 107, 92), new RectangleF(40, y + 74, 170, 18));
             // 和纸胶带贴纸
-            var tape = new RectangleF(20, 712, 62, 15);
+            var tape = new RectangleF(20, ClientSize.Height - 88, 62, 15);
             g.TranslateTransform(tape.X + tape.Width / 2, tape.Y + tape.Height / 2); g.RotateTransform(-14);
             for (int i = -3; i < 4; i++) { using (var b = new SolidBrush(i % 2 == 0 ? Color.FromArgb(255, 182, 209) : Color.White)) g.FillRectangle(b, i * 10, -8, 10, 16); }
             g.ResetTransform();
             // 便签：今日の予定
-            var note = new RectangleF(110, 636, 104, 92);
+            var note = new RectangleF(110, ClientSize.Height - 164, 104, 92);
             g.TranslateTransform(note.X + note.Width / 2, note.Y + note.Height / 2); g.RotateTransform(3);
             Hb.FillStrokeRound(g, Color.FromArgb(255, 246, 216), Hb.Yellow, new RectangleF(-52, -46, 104, 92), 3, 1.5f);
             Hb.Text(g, "今日の予定", Hb.Title(12f), Color.FromArgb(183, 121, 31), new RectangleF(-46, -40, 92, 18));
@@ -458,7 +459,7 @@ namespace LanqiaoPlay
             g.ResetTransform();
             // 左下：二次元小头像 = 音乐按钮（点击放歌，有反馈）
             float mbob = musicPlaying ? (float)(Math.Sin(animTick / 9.0) * 3) : (float)(Math.Sin(animTick / 26.0) * 1.5);
-            var avR = new RectangleF(24, 706 + mbob, 66, 66);
+            var avR = new RectangleF(24, ClientSize.Height - 94 + mbob, 66, 66);
             if (musicPlaying)
             {
                 float ph = (animTick % 18) / 18f;
@@ -469,16 +470,16 @@ namespace LanqiaoPlay
             Hb.DrawCircleImage(g, igChibi2, avR, 0.5f, 0.12f);
             var nb = new RectangleF(avR.X + 46, avR.Y + 42, 26, 26); Hb.FillRound(g, Hb.Mint, nb, 13f); Hb.DrawNoteIcon(g, nb.X + 13, nb.Y + 13, 0.66f, Color.White);
             string label = musicPlaying ? "正在播放 ♪" : "点我放歌 ♪";
-            var pill = new RectangleF(100, 730 + mbob * 0.5f, 110, 30);
+            var pill = new RectangleF(100, ClientSize.Height - 70 + mbob * 0.5f, 110, 30);
             Hb.FillRound(g, Color.FromArgb(245, 255, 253, 247), pill, 15);
             using (var pen = new Pen(Hb.Pink, 1.2f) { DashPattern = new[] { 2f, 2f } }) using (var gp = Hb.Round(pill, 15)) g.DrawPath(pen, gp);
             Hb.Text(g, label, Hb.Body(12.5f, FontStyle.Bold), Hb.TextC, pill, StringAlignment.Center, StringAlignment.Center);
-            AddHit("musicav", new RectangleF(18, 698, 84, 84), () => { _ = PlayFromMascot(); });
+            AddHit("musicav", new RectangleF(18, ClientSize.Height - 104, 84, 84), () => { _ = PlayFromMascot(); });
             // 左下拍立得贴纸（用 chibi 图如果可用）
-            var pol = new RectangleF(32, 604, 64, 82);
+            var pol = new RectangleF(32, ClientSize.Height - 196, 64, 82);
             g.TranslateTransform(pol.X + 32, pol.Y + 41); g.RotateTransform(-5);
             Hb.FillRound(g, Color.White, new RectangleF(-34, -42, 68, 84), 6);
-            if (igChibi1 != null) { using (var tb = new TextureBrush(igChibi1)) { g.SetClip(new RectangleF(-29, -37, 58, 62)); g.FillRectangle(tb, -29, -37, 58, 62); g.ResetClip(); } } else Hb.FillRound(g, Hb.SoftPink, new RectangleF(-29, -37, 58, 62), 4);
+            if (igChibi1 != null) Hb.DrawCropped(g, igChibi1, new RectangleF(-29, -37, 58, 62), 0.5f, 0.45f); else Hb.FillRound(g, Hb.SoftPink, new RectangleF(-29, -37, 58, 62), 4);
             Hb.Text(g, "今日も元気 ♪", Hb.Title(9f), Color.FromArgb(184, 74, 122), new RectangleF(-32, 26, 64, 12), StringAlignment.Center);
             g.ResetTransform();
         }
@@ -502,9 +503,10 @@ namespace LanqiaoPlay
         void DrawOverview(Graphics g)
         {
             DrawMainHeader(g, "你好，" + (user != null ? (user.nickname ?? "朋友") : "朋友"), "手账工作台 · 内置 frpc 引擎，建完隧道点一下 ▶ 就能用，不用再下载 frp 文件");
+            float cw = ClientSize.Width - 232 - 32;
             int tunCount = tunData.tunnels != null ? tunData.tunnels.Count : 0; int ruleCount = 0; foreach (var t in tunData.tunnels ?? new List<Tun>()) ruleCount += t.rules != null ? t.rules.Count : 0;
             long tr = traffic != null ? traffic.today_in + traffic.today_out : 0;
-            float w = (1010 - 3 * 12) / 4f;
+            float w = (cw - 3 * 12) / 4f;
             DrawStatCard(g, new RectangleF(232, 132, w, 70), "我的隧道", tunCount + " / 2");
             DrawStatCard(g, new RectangleF(232 + (w + 12), 132, w, 70), "映射总数", ruleCount + " / 20");
             DrawStatCard(g, new RectangleF(232 + 2 * (w + 12), 132, w, 70), "今日流量", FmtBytes(tr));
@@ -514,15 +516,15 @@ namespace LanqiaoPlay
             float y = 246;
             if (tunData.tunnels == null || tunData.tunnels.Count == 0)
             {
-                Hb.FillStrokeRound(g, Color.White, Color.FromArgb(245, 220, 231), new RectangleF(232, y, 1010, 90), 16, 1.5f);
+                Hb.FillStrokeRound(g, Color.White, Color.FromArgb(245, 220, 231), new RectangleF(232, y, cw, 90), 16, 1.5f);
                 Hb.Text(g, "还没有隧道～ 请到网页版「我的 FRP 隧道」新建一条，然后回到客户端一键启动。", Hb.Body(12.5f), Hb.Muted, new RectangleF(256, y + 32, 960, 24));
                 return;
             }
             foreach (var t in tunData.tunnels)
             {
-                if (y > 700) break;
+                if (y > ClientSize.Height - 96) break;
                 bool running = frp.Running && activeTun == t.id;
-                var card = new RectangleF(232, y, 1010, 132);
+                var card = new RectangleF(232, y, cw, 132);
                 Hb.Shadow(g, card, 16, Color.FromArgb(255, 246, 225, 234), 4, 4);
                 Hb.FillStrokeRound(g, Color.White, Color.FromArgb(245, 220, 231), card, 16, 1.5f);
                 using (var b = new SolidBrush(running ? Hb.Mint : Color.FromArgb(185, 198, 192))) g.FillEllipse(b, card.X + 22, card.Y + 20, 9, 9);
@@ -561,11 +563,12 @@ namespace LanqiaoPlay
         void DrawTunnels(Graphics g)
         {
             DrawMainHeader(g, "我的 FRP 隧道", "内置 frpc 引擎 · ▶ 一键启动 / ■ 停止 · 日志实时显示 · 不用自己下载 frp 文件");
-            float y = 140; if (tunData.tunnels == null || tunData.tunnels.Count == 0) { Hb.FillStrokeRound(g, Color.White, Color.FromArgb(245, 220, 231), new RectangleF(232, 140, 1010, 90), 16, 1.5f); Hb.Text(g, "还没有隧道～ 到网页版新建一条，再回来这里一键启动。", Hb.Body(13f), Hb.Muted, new RectangleF(256, 172, 900, 24)); return; }
+            float cw = ClientSize.Width - 232 - 32;
+            float y = 140; if (tunData.tunnels == null || tunData.tunnels.Count == 0) { Hb.FillStrokeRound(g, Color.White, Color.FromArgb(245, 220, 231), new RectangleF(232, 140, cw, 90), 16, 1.5f); Hb.Text(g, "还没有隧道～ 到网页版新建一条，再回来这里一键启动。", Hb.Body(13f), Hb.Muted, new RectangleF(256, 172, 900, 24)); return; }
             foreach (var t in tunData.tunnels)
             {
                 bool running = frp.Running && activeTun == t.id;
-                var card = new RectangleF(232, y, 1010, 260);
+                var card = new RectangleF(232, y, cw, 260);
                 Hb.Shadow(g, card, 16, Color.FromArgb(255, 246, 225, 234), 4, 4); Hb.FillStrokeRound(g, Color.White, Color.FromArgb(245, 220, 231), card, 16, 1.5f);
                 Hb.Text(g, t.name ?? "隧道", Hb.Title(19f), Hb.InkDeep, new RectangleF(card.X + 20, card.Y + 12, 240, 26));
                 Hb.Text(g, running ? "● 运行中 · 节点 " + (t.node ?? "主节点") : "已停止 · 点击右侧 ▶ 启动，自动拉起内置 frpc", Hb.Body(11f), running ? Hb.MintDeep : Hb.Muted, new RectangleF(card.X + 20, card.Y + 40, 640, 18));
@@ -590,7 +593,7 @@ namespace LanqiaoPlay
                 Hb.FillRound(g, Color.FromArgb(246, 250, 248), logRect, 10);
                 string lt = logs.Count > 0 ? string.Join("\n", logs.GetRange(Math.Max(0, logs.Count - 5), Math.Min(5, logs.Count))) : (running ? "start proxy success ..." : (engineMsg != "" ? engineMsg : "日志：已停止"));
                 Hb.Text(g, lt, new Font("Consolas", 9.5f), Color.FromArgb(90, 110, 100), new RectangleF(logRect.X + 10, logRect.Y + 6, logRect.Width - 20, logRect.Height - 10), StringAlignment.Near, StringAlignment.Near, true);
-                y += 272; if (y > 560) break;
+                y += 272; if (y + 270 > ClientSize.Height) break;
             }
         }
         void DrawPlaceholder(Graphics g)
@@ -666,7 +669,7 @@ namespace LanqiaoPlay
         {
             try
             {
-                float sc = Math.Min(ClientSize.Width / 1280f, ClientSize.Height / 800f); if (sc <= 0) sc = 1f;
+                float sc = Math.Min(1f, Math.Min(ClientSize.Width / 1280f, ClientSize.Height / 800f)); if (sc <= 0) sc = 1f;
                 uiScale = sc; uiOx = (ClientSize.Width - 1280f * sc) / 2f; uiOy = (ClientSize.Height - 800f * sc) / 2f;
                 if (authPanel != null)
                 {
@@ -687,7 +690,7 @@ namespace LanqiaoPlay
         {
             base.OnMouseDown(e);
             var devPt = new PointF(e.X, e.Y);
-            var pt = ToVirtual(e.X, e.Y);
+            var pt = (authPanel != null && authPanel.Visible) ? ToVirtual(e.X, e.Y) : new PointF(e.X, e.Y);
             for (int i = 0; i < 3; i++)
             {
                 if (WinRect(i).Contains(devPt))
@@ -718,7 +721,7 @@ namespace LanqiaoPlay
         {
             base.OnMouseMove(e);
             var devP = new PointF(e.X, e.Y);
-            var p = ToVirtual(e.X, e.Y); string wh = "";
+            var p = (authPanel != null && authPanel.Visible) ? ToVirtual(e.X, e.Y) : devP; string wh = "";
             string[] keys = { "min", "max", "close" };
             for (int i = 0; i < 3; i++) if (WinRect(i).Contains(devP)) wh = keys[i];
             if (wh != winHover) { winHover = wh; Invalidate(); if (authPanel != null && authPanel.Visible) { try { authPanel.Invalidate(); } catch { } } }

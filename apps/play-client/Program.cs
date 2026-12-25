@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Windows.Forms;
 
@@ -26,6 +27,38 @@ namespace LanqiaoPlay
                         g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
                         Hb.DrawLogo(g, new System.Drawing.RectangleF(40, 56, 432, 432));
                         bmp.Save(args[1], System.Drawing.Imaging.ImageFormat.Png);
+                    }
+                }
+                catch (Exception ex) { try { File.WriteAllText(args[1] + ".err.txt", ex.ToString()); } catch { } }
+                return;
+            }
+            if (args.Length >= 2 && args[0] == "--demo")
+            {
+                try
+                {
+                    using (var f = new HandbookForm())
+                    {
+                        f.StartPosition = FormStartPosition.Manual; f.Location = new System.Drawing.Point(-3000, -3000);
+                        f.user = new UserDto { id = 1, email = "junyu@example.com", nickname = "junyu", friend_code = "LQ-8K2M" };
+                        f.tunData = new TunList { tunnels = new List<Tun> {
+                            new Tun { id = "1", name = "书房 NAS", node = "主节点", rules = new List<TunRule> { new TunRule { type = "http", domain = "nas.example.com" }, new TunRule { type = "http", domain = "mc.example.com" }, new TunRule { type = "tcp", remote_port = 25566 } } },
+                            new Tun { id = "2", name = "宿舍台式机", node = "主节点", rules = new List<TunRule> { new TunRule { type = "http", domain = "mygame.example.com" } } } } };
+                        f.traffic = new TrafficDto { today_in = 1331439861, today_out = 4080218931, online = 1, rules_total = 3 };
+                        f.ShowMain();
+                        if (args.Length >= 3) f.page = args[2];
+                        if (args.Length >= 4)
+                        {
+                            var wh = args[3].Split('x');
+                            f.ClientSize = new System.Drawing.Size(int.Parse(wh[0]), int.Parse(wh[1]));
+                        }
+                        f.Show(); Application.DoEvents();
+                        var t0 = DateTime.Now; while ((DateTime.Now - t0).TotalMilliseconds < 900) { Application.DoEvents(); System.Threading.Thread.Sleep(40); }
+                        using (var bmp = new System.Drawing.Bitmap(f.ClientSize.Width, f.ClientSize.Height))
+                        {
+                            f.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, f.ClientSize.Width, f.ClientSize.Height));
+                            bmp.Save(args[1], System.Drawing.Imaging.ImageFormat.Png);
+                        }
+                        f.Close();
                     }
                 }
                 catch (Exception ex) { try { File.WriteAllText(args[1] + ".err.txt", ex.ToString()); } catch { } }
