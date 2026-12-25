@@ -52,7 +52,10 @@ namespace LanqiaoPlay
                             f.ClientSize = new System.Drawing.Size(int.Parse(wh[0]), int.Parse(wh[1]));
                         }
                         f.Show(); Application.DoEvents();
-                        var t0 = DateTime.Now; while ((DateTime.Now - t0).TotalMilliseconds < 900) { Application.DoEvents(); System.Threading.Thread.Sleep(40); }
+                        var t0 = DateTime.Now; while ((DateTime.Now - t0).TotalMilliseconds < 700) { Application.DoEvents(); System.Threading.Thread.Sleep(40); }
+                        if (args.Length >= 3) { f.page = args[2]; f.Invalidate(); }
+                        Application.DoEvents();
+                        var t1 = DateTime.Now; while ((DateTime.Now - t1).TotalMilliseconds < 7000) { Application.DoEvents(); System.Threading.Thread.Sleep(40); }
                         using (var bmp = new System.Drawing.Bitmap(f.ClientSize.Width, f.ClientSize.Height))
                         {
                             f.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, f.ClientSize.Width, f.ClientSize.Height));

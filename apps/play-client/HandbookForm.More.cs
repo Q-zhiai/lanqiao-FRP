@@ -17,8 +17,11 @@ namespace LanqiaoPlay
         static List<Dictionary<string, object>> Arr(Dictionary<string, object> d, string k)
         {
             var outl = new List<Dictionary<string, object>>(); object v;
-            if (d != null && d.TryGetValue(k, out v) && v is object[])
-                foreach (var it in (object[])v) { var dd = it as Dictionary<string, object>; if (dd != null) outl.Add(dd); }
+            if (d != null && d.TryGetValue(k, out v) && v != null && !(v is string))
+            {
+                var en = v as System.Collections.IEnumerable;
+                if (en != null) foreach (var it in en) { var dd = it as Dictionary<string, object>; if (dd != null) outl.Add(dd); }
+            }
             return outl;
         }
 
@@ -38,7 +41,7 @@ namespace LanqiaoPlay
         {
             if (!roomsLoaded) { _ = LoadRooms(); }
             DrawMainHeader(g, "游戏房间", "与网页版同账号 · 房间码 / 好友（建房、加房在网页版或客户端网页打开）");
-            float cw = ClientSize.Width - 232 - 32;
+            float cw = VW - 232 - 32;
             var card = new RectangleF(232, 132, cw, 190);
             Hb.Shadow(g, card, 16, Color.FromArgb(255, 246, 225, 234), 4, 4); Hb.FillStrokeRound(g, Color.White, Color.FromArgb(245, 220, 231), card, 16, 1.5f);
             Hb.Text(g, "我的房间", Hb.Title(18f), Hb.MintDeep, new RectangleF(card.X + 20, card.Y + 12, 200, 26));
@@ -53,7 +56,7 @@ namespace LanqiaoPlay
             if (roomFriends.Count == 0) Hb.Text(g, "还没有好友～ 在网页版「个人资料」里用好友码互相添加", Hb.Body(12.5f), Hb.Muted, new RectangleF(236, y + 6, 800, 22));
             foreach (var f in roomFriends)
             {
-                if (y > ClientSize.Height - 100) break;
+                if (y > VH - 100) break;
                 var r = new RectangleF(232, y, cw, 50); Hb.FillStrokeRound(g, Color.White, Color.FromArgb(245, 220, 231), r, 14, 1.5f);
                 bool on = S(f, "online") == "True" || S(f, "online").ToLower() == "true";
                 using (var br = new SolidBrush(on ? Hb.Mint : Color.FromArgb(190, 200, 196))) g.FillEllipse(br, r.X + 18, r.Y + 20, 9, 9);
@@ -100,12 +103,12 @@ namespace LanqiaoPlay
         {
             if (!musicLoading && musicItems.Count == 0 && musicMsg == "") { _ = LoadMusic(); }
             DrawMainHeader(g, "摸鱼电台", "随机歌单（QQ 音乐源）· 点歌曲 → 用系统播放器 / 浏览器播放 · 完整播放列表在网页版/幽幽");
-            float cw = ClientSize.Width - 232 - 32;
+            float cw = VW - 232 - 32;
             var b = new RectangleF(232, 120, 150, 38); Hb.FillStrokeRound(g, Hb.Mint, Hb.MintDeep, b, 15, 2f); Hb.Text(g, "♪ 随机听歌", Hb.Title(15f), Color.White, b, StringAlignment.Center, StringAlignment.Center);
             AddHit("musrand", b, () => { if (!musicLoading) _ = LoadMusic(); });
             Hb.Text(g, musicMsg, Hb.Body(12f), Hb.Muted, new RectangleF(396, 126, 600, 26));
             float y = 168;
-            for (int i = 0; i < musicItems.Count && y < ClientSize.Height - 64; i++)
+            for (int i = 0; i < musicItems.Count && y < VH - 64; i++)
             {
                 var m = musicItems[i]; bool on = false;
                 var r = new RectangleF(232, y, cw, 46); Hb.FillStrokeRound(g, Color.White, Color.FromArgb(245, 220, 231), r, 13, 1.5f);
@@ -133,7 +136,7 @@ namespace LanqiaoPlay
         {
             if (!biliLoading && biliItems.Count == 0 && biliMsg == "") { _ = LoadBili(); }
             DrawMainHeader(g, "追番 / B 站", "热门视频（与网页版同源）· 点击条目 → 浏览器打开 B 站播放页 · 搜索 / 分页在网页版");
-            float cw = ClientSize.Width - 232 - 32;
+            float cw = VW - 232 - 32;
             var b = new RectangleF(232, 120, 150, 38); Hb.FillStrokeRound(g, Hb.Mint, Hb.MintDeep, b, 15, 2f); Hb.Text(g, "↻ 刷新热门", Hb.Title(15f), Color.White, b, StringAlignment.Center, StringAlignment.Center);
             AddHit("bilireload", b, () => { if (!biliLoading) _ = LoadBili(); });
             var w = new RectangleF(396, 120, 200, 38); Hb.FillStrokeRound(g, Hb.Pink, Hb.PinkDeep, w, 15, 2f); Hb.Text(g, "在网页版搜索 / 追番 →", Hb.Title(14f), Color.White, w, StringAlignment.Center, StringAlignment.Center);
@@ -142,7 +145,7 @@ namespace LanqiaoPlay
             float y = 168; int shown = 0;
             foreach (var v in biliItems)
             {
-                if (y > ClientSize.Height - 64) break;
+                if (y > VH - 64) break;
                 var r = new RectangleF(232, y, cw, 46); Hb.FillStrokeRound(g, Color.White, Color.FromArgb(245, 220, 231), r, 13, 1.5f);
                 Hb.Text(g, (shown + 1).ToString("00"), Hb.Body(11f, FontStyle.Bold), Hb.PinkDeep, new RectangleF(r.X + 12, r.Y, 26, 46), StringAlignment.Center, StringAlignment.Center);
                 Hb.Text(g, S(v, "title"), Hb.Body(13f, FontStyle.Bold), Hb.InkDeep, new RectangleF(r.X + 46, r.Y, 580, 46), StringAlignment.Near, StringAlignment.Center);
@@ -158,7 +161,7 @@ namespace LanqiaoPlay
         void DrawProfile(Graphics g)
         {
             DrawMainHeader(g, "个人资料", "头像 / 昵称 / 简介可在网页版修改，客户端与网页同一账号");
-            float cw = ClientSize.Width - 232 - 32;
+            float cw = VW - 232 - 32;
             var card = new RectangleF(232, 132, cw, 230);
             Hb.Shadow(g, card, 16, Color.FromArgb(255, 246, 225, 234), 4, 4); Hb.FillStrokeRound(g, Color.White, Color.FromArgb(245, 220, 231), card, 16, 1.5f);
             var nick = user != null ? (user.nickname ?? "") : "";
