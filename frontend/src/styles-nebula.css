@@ -560,3 +560,24 @@ input[type="checkbox"],input[type="radio"]{accent-color:#F48FAC}
 
 .st-tip{display:block!important}.st-tip svg{vertical-align:-2px;margin-right:3px}
 
+
+/* 活动日志：粉蓝分类胶囊 + 分页加载 + 卡片统一 */
+.activity-more{display:flex;justify-content:center;padding:10px 0 24px}
+.chip-filter{gap:6px!important;flex-wrap:wrap}
+.chip-filter button{border-radius:99px!important;font-size:11.5px!important;font-weight:700!important;padding:5px 13px!important;border:1.5px solid #E2EEFA!important;background:#fff!important;color:#7D8FA9!important;box-shadow:0 2px 0 #EAF3FC!important}
+.chip-filter button:hover{border-color:#F9C9DA!important;color:#D9638C!important}
+.chip-filter button.active{background:linear-gradient(135deg,#F9A8C2,#EE7EA4)!important;border-color:#fff!important;color:#fff!important;box-shadow:0 2px 0 #DB9DB9!important}
+.activity-tools{border-bottom:1.5px dashed #F3D7E3!important;gap:10px!important;flex-wrap:wrap}
+.activity-meta{color:#9B8AA9!important;font-size:11px!important}
+.activity-card{background:#fff!important;border:2px solid #fff!important;border-radius:20px!important;box-shadow:0 3px 0 rgba(244,143,172,.14),0 8px 18px rgba(127,184,229,.08)!important;min-height:76px;align-content:center;padding:12px 16px!important}
+.activity-card h2{font-family:var(--font-title)!important;font-weight:400!important;font-size:16px!important;color:#4A3B55!important}
+.activity-card strong{color:#7D6E8F!important;font-weight:600!important}
+.activity-card p{color:#9B8AA9!important}
+.activity-entry{min-height:88px!important}
+.activity-time time{color:#4A3B55!important;font-weight:700}
+.activity-time span{color:#A99BB8!important;font-size:10px!important}
+.category-tag{border-radius:99px!important;padding:2px 8px!important;font-size:9.5px!important;font-weight:700!important;background:#FFF1F6!important;color:#D9638C!important}
+.category-tag.category-gateway{background:#EEF8FF!important;color:#4A8DCB!important}
+.category-tag.category-auth{background:#F4F0FE!important;color:#8666C4!important}
+.category-tag.category-system{background:#FFF8EA!important;color:#B88A2C!important}
+.activity-toolbar,.search-box input{color:#4A3B55!important}

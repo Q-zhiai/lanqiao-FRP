@@ -41,7 +41,20 @@ func (s *Server) serveUserWeb(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) serveWebFile(w http.ResponseWriter, r *http.Request, name string) {
-	data, err := userWebFS.ReadFile("userweb/" + name)
+	// 优先从磁盘上的 wwwroot/lanqiao-user 读取（PLAY_WEB_DIR 可配置），
+	// 方便后台设计工作室与运营直接修改文案/图片后即时生效；磁盘缺失时回退到内嵌资源。
+	var data []byte
+	var err error
+	webDir := strings.TrimSpace(os.Getenv("PLAY_WEB_DIR"))
+	if webDir != "" && !strings.Contains(name, "..") {
+		clean := filepath.Clean(filepath.FromSlash(name))
+		if !filepath.IsAbs(clean) {
+			data, err = os.ReadFile(filepath.Join(webDir, clean))
+		}
+	}
+	if len(data) == 0 {
+		data, err = userWebFS.ReadFile("userweb/" + name)
+	}
 	if err != nil {
 		http.NotFound(w, r)
 		return
@@ -56,6 +69,12 @@ func (s *Server) serveWebFile(w http.ResponseWriter, r *http.Request, name strin
 		ct = "image/svg+xml"
 	case strings.HasSuffix(name, ".png"):
 		ct = "image/png"
+	case strings.HasSuffix(name, ".jpg"), strings.HasSuffix(name, ".jpeg"):
+		ct = "image/jpeg"
+	case strings.HasSuffix(name, ".ttf"):
+		ct = "font/ttf"
+	case strings.HasSuffix(name, ".woff2"):
+		ct = "font/woff2"
 	}
 	w.Header().Set("Content-Type", ct)
 	if strings.HasSuffix(name, ".html") {
