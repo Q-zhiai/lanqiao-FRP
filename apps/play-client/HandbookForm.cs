@@ -11,7 +11,7 @@ using System.Windows.Forms;
 namespace LanqiaoPlay
 {
     // ================= 数据契约 =================
-    public class TunRule { public string type { get; set; } public string domain { get; set; } public int remote_port { get; set; } }
+    public class TunRule { public string id { get; set; } public string type { get; set; } public string name { get; set; } public string domain { get; set; } public string local_ip { get; set; } public int local_port { get; set; } public int remote_port { get; set; } }
     public class Tun { public string id { get; set; } public string name { get; set; } public string node { get; set; } public List<TunRule> rules { get; set; } }
     public class TunList { public List<Tun> tunnels { get; set; } public string server { get; set; } }
     public class TrafficDto { public long today_in { get; set; } public long today_out { get; set; } public int online { get; set; } public int rules_total { get; set; } public int cur_conns { get; set; } }
@@ -136,7 +136,9 @@ namespace LanqiaoPlay
             else if (R(48, 454, 504, 58).Contains(p)) { if (authMode == "code") _ = DoCodeLogin(); else _ = DoLogin(); }
             else if (authMode == "code" && R(392, 376, 160, 56).Contains(p)) _ = SendLoginCode();
             else if (R(48, 164, 504, 42).Contains(p)) OpenServerDialog();
-            else if (R(48, 532, 150, 30).Contains(p) || R(214, 532, 150, 30).Contains(p) || R(400, 532, 152, 30).Contains(p)) OpenWeb("/");
+            else if (R(48, 532, 150, 30).Contains(p)) RegisterDialog();
+            else if (R(214, 532, 150, 30).Contains(p)) ForgotDialog();
+            else if (R(400, 532, 152, 30).Contains(p)) OpenWeb("/");
         }
         static RectangleF R(float x, float y, float w, float h) { return new RectangleF(x, y, w, h); }
         TextBox MkBox(int x, int y, int w)
@@ -565,38 +567,46 @@ g.Restore(gsPol);
         }
         void DrawTunnels(Graphics g)
         {
-            DrawMainHeader(g, "我的 FRP 隧道", "内置 frpc 引擎 · ▶ 一键启动 / ■ 停止 · 日志实时显示 · 不用自己下载 frp 文件");
+            DrawMainHeader(g, "我的 FRP 隧道", "客户端内直接新建隧道 / 添加映射 / 删除，再一键 ▶ 启动内置 frpc（无需网页）");
             float cw = VW - 232 - 32;
-            float y = 140; if (tunData.tunnels == null || tunData.tunnels.Count == 0) { Hb.FillStrokeRound(g, Color.White, Color.FromArgb(245, 220, 231), new RectangleF(232, 140, cw, 90), 16, 1.5f); Hb.Text(g, "还没有隧道～ 到网页版新建一条，再回来这里一键启动。", Hb.Body(13f), Hb.Muted, new RectangleF(256, 172, 900, 24)); return; }
+            var nb = R(232 + cw - 150, 78, 150, 40); Hb.FillStrokeRound(g, Hb.Pink, Hb.PinkDeep, nb, 15, 2f); Hb.Text(g, "＋ 新建隧道", Hb.Body(14f, FontStyle.Bold), Color.White, nb, StringAlignment.Center, StringAlignment.Center); AddHit("newtun", nb, CreateTunnelDialog);
+            float y = 148;
+            if (tunData.tunnels == null || tunData.tunnels.Count == 0) { Hb.FillStrokeRound(g, Color.White, Color.FromArgb(245, 220, 231), new RectangleF(232, y, cw, 96), 16, 1.5f); Hb.Text(g, "还没有隧道～ 点右上角「＋ 新建隧道」，或到网页版新建，然后在这里一键启动。", Hb.Body(14f), Hb.Muted, new RectangleF(256, y + 34, cw - 40, 26)); return; }
             foreach (var t in tunData.tunnels)
             {
                 bool running = frp.Running && activeTun == t.id;
-                var card = new RectangleF(232, y, cw, 260);
+                var card = new RectangleF(232, y, cw, 268);
                 Hb.Shadow(g, card, 16, Color.FromArgb(255, 246, 225, 234), 4, 4); Hb.FillStrokeRound(g, Color.White, Color.FromArgb(245, 220, 231), card, 16, 1.5f);
-                Hb.Text(g, t.name ?? "隧道", Hb.Title(19f), Hb.InkDeep, new RectangleF(card.X + 20, card.Y + 12, 240, 26));
-                Hb.Text(g, running ? "● 运行中 · 节点 " + (t.node ?? "主节点") : "已停止 · 点击右侧 ▶ 启动，自动拉起内置 frpc", Hb.Body(11f), running ? Hb.MintDeep : Hb.Muted, new RectangleF(card.X + 20, card.Y + 40, 640, 18));
-                var btn = new RectangleF(card.Right - 158, card.Y + 18, 136, 42);
+                Hb.Text(g, t.name ?? "隧道", Hb.Title(20f), Hb.InkDeep, new RectangleF(card.X + 22, card.Y + 12, 300, 28));
+                Hb.Text(g, running ? "● 运行中 · 节点 " + (t.node ?? "主节点") : "已停止 · 点右侧 ▶ 启动，自动拉起内置 frpc", Hb.Body(12.5f), running ? Hb.MintDeep : Hb.Muted, new RectangleF(card.X + 22, card.Y + 42, cw - 480, 20));
+                var btn = new RectangleF(card.Right - 158, card.Y + 16, 136, 42);
                 if (running) Hb.FillStrokeRound(g, Hb.Pink, Hb.PinkDeep, btn, 14, 2f); else Hb.FillStrokeRound(g, Hb.Mint, Hb.MintDeep, btn, 14, 2f);
                 Hb.Text(g, running ? "■ 停止" : "▶ 启动", Hb.Title(16f), Color.White, btn, StringAlignment.Center, StringAlignment.Center);
                 AddHit("toggle2:" + t.id, btn, () => { if (running) StopTunnel(); else _ = StartTunnel(t); });
-                float ry = card.Y + 66;
-                foreach (var ru in t.rules ?? new List<TunRule>())
+                var addrb = R(btn.X - 134, card.Y + 20, 122, 36); Hb.FillStrokeRound(g, Color.FromArgb(255, 240, 247), Hb.Pink, addrb, 14, 1.8f); Hb.Text(g, "＋ 添加映射", Hb.Body(13f, FontStyle.Bold), Hb.PinkDeep, addrb, StringAlignment.Center, StringAlignment.Center); AddHit("addrule:" + t.id, addrb, () => AddRuleDialog(t));
+                var deltb = R(btn.X - 230, card.Y + 20, 86, 36); Hb.FillStrokeRound(g, Color.White, Hb.LinePink, deltb, 14, 1.5f); Hb.Text(g, "删除隧道", Hb.Body(12.5f, FontStyle.Bold), Hb.Muted, deltb, StringAlignment.Center, StringAlignment.Center); AddHit("deltun:" + t.id, deltb, () => DeleteTunnelDialog(t));
+                float ry = card.Y + 70; int cnt = 0;
+                var rules = t.rules ?? new List<TunRule>();
+                if (rules.Count == 0) Hb.Text(g, "还没有映射～ 点「＋ 添加映射」加一条 HTTP / TCP / UDP 吧", Hb.Body(13f), Hb.Muted, new RectangleF(card.X + 22, ry + 6, cw - 50, 24));
+                foreach (var ru in rules)
                 {
-                    if (ry > card.Y + 150) break;
-                    var chip = new RectangleF(card.X + 20, ry, 660, 24); Hb.FillStrokeRound(g, Color.FromArgb(250, 253, 252), Color.FromArgb(227, 240, 234), chip, 8, 1f);
-                    Hb.FillRound(g, ru.type == "http" ? Hb.Mint : Color.FromArgb(124, 140, 255), new RectangleF(chip.X + 4, chip.Y + 4, 42, 16), 5);
-                    Hb.Text(g, (ru.type ?? "").ToUpperInvariant(), Hb.Body(9f, FontStyle.Bold), Color.White, new RectangleF(chip.X + 4, chip.Y + 4, 42, 16), StringAlignment.Center, StringAlignment.Center);
-                    Hb.Text(g, RuleText(ru), Hb.Body(11.5f), Hb.MintDeep, new RectangleF(chip.X + 52, chip.Y, 420, 24), StringAlignment.Near, StringAlignment.Center);
-                    AddHit("copy2:" + t.id + ":" + RuleText(ru), new RectangleF(chip.Right - 90, chip.Y, 86, 24), () => CopyText(ru.type == "http" ? ("https://" + ru.domain) : ((tunData.server ?? ServerConfig.Base) + ":" + ru.remote_port)));
-                    Hb.Text(g, "复制", Hb.Body(10f, FontStyle.Bold), Hb.PinkDeep, new RectangleF(chip.Right - 86, chip.Y, 80, 24), StringAlignment.Far, StringAlignment.Center);
-                    ry += 27;
+                    if (ry > card.Y + 168) break;
+                    var chip = new RectangleF(card.X + 22, ry, cw - 200, 28);
+                    Hb.FillStrokeRound(g, Color.FromArgb(250, 253, 252), Color.FromArgb(227, 240, 234), chip, 9, 1f);
+                    Hb.FillRound(g, ru.type == "http" ? Hb.Mint : Color.FromArgb(124, 140, 255), new RectangleF(chip.X + 5, chip.Y + 5, 48, 18), 6);
+                    Hb.Text(g, (ru.type ?? "").ToUpperInvariant(), Hb.Body(10f, FontStyle.Bold), Color.White, new RectangleF(chip.X + 5, chip.Y + 5, 48, 18), StringAlignment.Center, StringAlignment.Center);
+                    Hb.Text(g, RuleText(ru), Hb.Body(13f), Hb.MintDeep, new RectangleF(chip.X + 62, chip.Y, chip.Width - 180, 28), StringAlignment.Near, StringAlignment.Center);
+                    var cpb = R(chip.Right - 112, chip.Y + 2, 54, 24); Hb.FillRound(g, Color.FromArgb(255, 236, 243), cpb, 12); Hb.Text(g, "复制", Hb.Body(11.5f, FontStyle.Bold), Hb.PinkDeep, cpb, StringAlignment.Center, StringAlignment.Center);
+                    AddHit("copy2:" + t.id + ":" + RuleText(ru), cpb, () => CopyText(ru.type == "http" ? ("https://" + ru.domain) : ((tunData.server ?? ServerConfig.Base) + ":" + ru.remote_port)));
+                    var rmb = R(chip.Right - 52, chip.Y + 2, 50, 24); Hb.Text(g, "删除", Hb.Body(11.5f, FontStyle.Bold), Color.FromArgb(200, 96, 96), rmb, StringAlignment.Center, StringAlignment.Center);
+                    AddHit("delrule:" + t.id + ":" + (ru.id ?? RuleText(ru)), rmb, () => DeleteRuleDialog(t, ru));
+                    ry += 32; cnt++;
                 }
-                // 日志区
-                var logRect = new RectangleF(card.X + 20, card.Y + 158, card.Width - 40, 88);
+                var logRect = new RectangleF(card.X + 22, card.Y + 174, card.Width - 44, 80);
                 Hb.FillRound(g, Color.FromArgb(246, 250, 248), logRect, 10);
-                string lt = logs.Count > 0 ? string.Join("\n", logs.GetRange(Math.Max(0, logs.Count - 5), Math.Min(5, logs.Count))) : (running ? "start proxy success ..." : (engineMsg != "" ? engineMsg : "日志：已停止"));
-                Hb.Text(g, lt, new Font("Consolas", 9.5f), Color.FromArgb(90, 110, 100), new RectangleF(logRect.X + 10, logRect.Y + 6, logRect.Width - 20, logRect.Height - 10), StringAlignment.Near, StringAlignment.Near, true);
-                y += 272; if (y + 270 > VH) break;
+                string lt = logs.Count > 0 ? string.Join("\n", logs.GetRange(Math.Max(0, logs.Count - 3), Math.Min(3, logs.Count))) : (running ? "start proxy success ..." : (engineMsg != "" ? engineMsg : "日志：已停止（点 ▶ 启动后这里显示内置 frpc 实时日志）"));
+                Hb.Text(g, lt, new Font("Consolas", 10f), Color.FromArgb(90, 110, 100), new RectangleF(logRect.X + 10, logRect.Y + 6, logRect.Width - 20, logRect.Height - 10), StringAlignment.Near, StringAlignment.Near, true);
+                y += 280; if (y + 272 > VH) break;
             }
         }
         void DrawPlaceholder(Graphics g)
