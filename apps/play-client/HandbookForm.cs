@@ -224,14 +224,14 @@ namespace LanqiaoPlay
         {
             if (busy) return; var em = emailBox.Text.Trim(); var pw = passBox.Text;
             if (em == "" || pw == "") { Flash("请填写邮箱和密码"); return; }
-            busy = true; loginBtn.Enabled = false; loginBtn.Text = "登录中…";
+            busy = true;
             try
             {
                 var r = await api.PostAsync<AuthResp>("/api/auth/login", new { email = em, password = pw });
                 api.Token = r.token; AutoLogin.SaveToken(r.token); user = r.user; ShowMain(); await LoadData();
             }
             catch (Exception ex) { authPanel.Visible = true; authPanel.BringToFront(); Flash("登录失败：" + ex.Message); }
-            finally { busy = false; loginBtn.Enabled = true; loginBtn.Text = "登 录"; }
+            finally { busy = false; }
         }
         void Flash(string m) { toast = m; toastAt = DateTime.Now; if (authPanel != null && authPanel.Visible) { authPanel.Refresh(); } Invalidate(); }
         async Task SendLoginCode()
@@ -244,10 +244,10 @@ namespace LanqiaoPlay
         {
             var em = emailBox.Text.Trim(); var cd = codeBox.Text.Trim();
             if (em == "" || cd == "") { Flash("请填写邮箱和邮箱验证码"); return; }
-            if (busy) return; busy = true; loginBtn.Enabled = false;
+            if (busy) return; busy = true;
             try { var r = await api.PostAsync<AuthResp>("/api/auth/login-code", new { email = em, code = cd }); api.Token = r.token; AutoLogin.SaveToken(r.token); user = r.user; ShowMain(); await LoadData(); }
             catch (Exception ex) { Flash("登录失败：" + ex.Message); }
-            finally { busy = false; loginBtn.Enabled = true; }
+            finally { busy = false; }
         }
 
 

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -61,20 +62,31 @@ namespace LanqiaoPlay
             catch { }
         }
 
+        static readonly Dictionary<string, Font> fontCache = new Dictionary<string, Font>();
+
         public static Font Title(float px, FontStyle style = FontStyle.Regular)
         {
             InitFonts();
-            if (titleFF != null)
+            string key = "T|" + px.ToString("0.##") + "|" + (int)style;
+            Font f; if (fontCache.TryGetValue(key, out f)) return f;
+            try
             {
-                try { return new Font(titleFF, px, style, GraphicsUnit.Pixel); } catch { }
-                try { return new Font(titleFF, px, FontStyle.Regular, GraphicsUnit.Pixel); } catch { }
+                if (titleFF != null)
+                {
+                    try { f = new Font(titleFF, px, style, GraphicsUnit.Pixel); } catch { f = new Font(titleFF, px, FontStyle.Regular, GraphicsUnit.Pixel); }
+                }
+                else f = new Font("Microsoft YaHei UI", px, style, GraphicsUnit.Pixel);
             }
-            return new Font("Microsoft YaHei UI", px, style, GraphicsUnit.Pixel);
+            catch { f = new Font("Microsoft YaHei UI", px, style, GraphicsUnit.Pixel); }
+            fontCache[key] = f; return f;
         }
 
         public static Font Body(float px, FontStyle style = FontStyle.Regular)
         {
-            return new Font("Microsoft YaHei UI", px, style, GraphicsUnit.Pixel);
+            string key = "B|" + px.ToString("0.##") + "|" + (int)style;
+            Font f; if (fontCache.TryGetValue(key, out f)) return f;
+            f = new Font("Microsoft YaHei UI", px, style, GraphicsUnit.Pixel);
+            fontCache[key] = f; return f;
         }
 
         public static GraphicsPath Round(RectangleF r, float rad)
