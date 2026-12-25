@@ -59,9 +59,9 @@ namespace LanqiaoPlay
             try
             {
                 var p = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", name);
-                if (System.IO.File.Exists(p)) return Image.FromFile(p);
+                if (System.IO.File.Exists(p)) { using (var fs = new System.IO.FileStream(p, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite)) using (var tmp = Image.FromStream(fs)) return new Bitmap(tmp); }
                 var asm = typeof(HandbookForm).Assembly;
-                foreach (var rn in asm.GetManifestResourceNames()) if (rn.EndsWith(name, StringComparison.OrdinalIgnoreCase)) { using (var st = asm.GetManifestResourceStream(rn)) return Image.FromStream(st); }
+                foreach (var rn in asm.GetManifestResourceNames()) if (rn.EndsWith(name, StringComparison.OrdinalIgnoreCase)) { using (var st = asm.GetManifestResourceStream(rn)) using (var tmp = Image.FromStream(st)) return new Bitmap(tmp); }
             }
             catch { }
             return null;
@@ -85,7 +85,7 @@ namespace LanqiaoPlay
         void BuildAuth()
         {
             authPanel = new Panel { Size = new Size(600, 566), Location = new Point(340, 112), BackColor = Hb.Paper };
-            authPanel.Paint += (s, e) => { var gg = e.Graphics; gg.SmoothingMode = SmoothingMode.AntiAlias; gg.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; DrawAuthCard(gg); };
+            authPanel.Paint += (s, e) => { try { var gg = e.Graphics; gg.SmoothingMode = SmoothingMode.AntiAlias; gg.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; DrawAuthCard(gg); } catch (Exception ex) { try { e.Graphics.Clear(Hb.Paper); Hb.Text(e.Graphics, "登录界面绘制出错：" + ex.Message, Hb.Body(12f), Color.FromArgb(190, 60, 60), new RectangleF(20, 20, 560, 60)); } catch { } } };
             emailBox = MkBox(126, 204, 348); passBox = MkBox(126, 258, 348); passBox.UseSystemPasswordChar = true; codeBox = MkBox(126, 312, 200);
             authPanel.Controls.AddRange(new Control[] { emailBox, passBox, codeBox });
             passBox.KeyDown += async (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; await DoLogin(); } };

@@ -15,6 +15,7 @@ namespace LanqiaoPlay
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += (s2, e2) => { try { System.IO.File.AppendAllText(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "lanqiao-play-client", "crash.log"), DateTime.Now.ToString("s") + " " + e2.Exception + "\r\n"); } catch { } MessageBox.Show("出了点小问题：" + e2.Exception.Message + "\n（详情已写入 crash.log）", "岚桥 LANQIAO"); };
             Application.Run(new HandbookForm());
         }
     }

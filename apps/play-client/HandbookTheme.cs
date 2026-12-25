@@ -27,6 +27,7 @@ namespace LanqiaoPlay
         public static readonly Color Blush = C("#FF8FB8");
 
         private static string titleFamily = "Microsoft YaHei UI";
+        private static PrivateFontCollection pfcKeep;
         private static bool fontsReady;
 
         public static void InitFonts()
@@ -52,6 +53,7 @@ namespace LanqiaoPlay
                 {
                     var pfc = new PrivateFontCollection();
                     pfc.AddFontFile(fp);
+                    pfcKeep = pfc;
                     if (pfc.Families.Length > 0) titleFamily = pfc.Families[0].Name;
                 }
             }
