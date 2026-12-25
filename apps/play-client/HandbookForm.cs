@@ -39,7 +39,7 @@ namespace LanqiaoPlay
         {
             Text = "岚桥 LANQIAO · 手账工作台";
             FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(1280, 800); DoubleBuffered = true; BackColor = Hb.Paper; Font = Hb.Body(13f);
+            ClientSize = new Size(1280, 800); MinimumSize = new Size(960, 600); DoubleBuffered = true; BackColor = Hb.Paper; Font = Hb.Body(13f);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
             LoadImages();
             UpdateRegion();
@@ -47,7 +47,7 @@ namespace LanqiaoPlay
             frp.Log += l => { InvokeIfNeeded(() => { logs.Add(l); if (logs.Count > 60) logs.RemoveAt(0); Invalidate(); }); };
             BuildAuth();
             UpdateLayout();
-            timer.Tick += (s, e) => { animTick++; if (animTick % 300 == 0 && authPanel != null && authPanel.Visible && !pinging) _ = PingServerAsync(); if (toast != "" && (DateTime.Now - toastAt).TotalSeconds > 3.5) toast = ""; if (authPanel != null && authPanel.Visible) { authPanel.Invalidate(); } else if (musicPlaying || toast != "") Invalidate(); };
+            timer.Tick += (s, e) => { animTick++; if (animTick % 300 == 0 && authPanel != null && authPanel.Visible && !pinging) _ = PingServerAsync(); if (toast != "" && (DateTime.Now - toastAt).TotalSeconds > 3.5) toast = ""; if (authPanel != null && authPanel.Visible) { authPanel.Invalidate(); if (winHover != "") Invalidate(); } else if (musicPlaying || toast != "") Invalidate(); };
             timer.Start();
             AutoLogin.RegisterProtocol();
             _ = PingServerAsync();
@@ -324,10 +324,12 @@ namespace LanqiaoPlay
             if (authPanel != null && authPanel.Visible)
             {
                 gbase.SmoothingMode = SmoothingMode.AntiAlias; gbase.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+                gbase.Clear(Color.FromArgb(255, 242, 247));
                 gbase.TranslateTransform(uiOx, uiOy); gbase.ScaleTransform(uiScale, uiScale);
                 Hb.BodyK = 1f; Hb.TitleK = 1f;
-                DrawAuthBackdrop(gbase); DrawWindowChrome(gbase);
+                DrawAuthBackdrop(gbase);
                 gbase.ResetTransform();
+                DrawWindowChrome(gbase);
                 return;
             }
             gbase.Clear(Hb.Paper);
@@ -342,6 +344,7 @@ namespace LanqiaoPlay
             if (page=="overview") DrawOverview(g); else if (page=="frp") DrawTunnels(g); else if (page=="rooms") DrawRooms(g); else if (page=="music") DrawMusic(g); else if (page=="bili") DrawBili(g); else if (page=="profile") DrawProfile(g);
             if (toast != "") { var r = new RectangleF(400, 740, 480, 36); Hb.FillStrokeRound(g, Color.FromArgb(240, 74, 63, 69), Color.White, r, 18, 1.5f); Hb.Text(g, toast, Hb.Body(12.5f), Color.White, r, StringAlignment.Center, StringAlignment.Center); }
             gbase.ResetTransform();
+            DrawWindowChrome(gbase);
         }
 
         void DrawAuthBackdrop(Graphics g)
@@ -411,10 +414,9 @@ namespace LanqiaoPlay
             Hb.Text(g, "岚桥", Hb.Title(23f), Hb.TextC, new RectangleF(68, 10, 90, 30));
             Hb.Text(g, "LANQIAO PLAY · 手账工作台", Hb.Body(9.5f), Color.FromArgb(184, 169, 178), new RectangleF(70, 38, 220, 16));
             // 右侧：自动登录徽章 + 用户 + 窗口键
-            var badge = new RectangleF(940, 14, 210, 30); Hb.FillStrokeRound(g, Color.FromArgb(255, 243, 221), Color.FromArgb(243, 207, 133), badge, 15, 1.4f);
+            var badge = new RectangleF(922, 14, 206, 30); Hb.FillStrokeRound(g, Color.FromArgb(255, 243, 221), Color.FromArgb(243, 207, 133), badge, 15, 1.4f);
             Hb.Text(g, "♡ 已与网页版自动登录 · " + (user != null ? (user.nickname ?? "我") : ""), Hb.Body(11f, FontStyle.Bold), Color.FromArgb(138, 106, 31), badge, StringAlignment.Center, StringAlignment.Center);
             using (var p = new Pen(Color.FromArgb(60, 74, 63, 69), 1.2f) { DashStyle = DashStyle.Dash }) g.DrawLine(p, 900, 12, 900, 46);
-            DrawWindowChrome(g);
         }
         void AddHit(string key, RectangleF r, Action a) { hits[key] = r; hitActions[key] = a; }
         readonly Dictionary<string, Action> hitActions = new Dictionary<string, Action>();
@@ -636,7 +638,7 @@ namespace LanqiaoPlay
         void StopTunnel() { frp.Stop(); activeTun = null; engineMsg = "已停止"; Flash("■ 隧道已停止"); Invalidate(); }
 
         // ================= 鼠标/窗口 =================
-        static RectangleF WinRect(int i) { return new RectangleF(1152 + i * 42, 8, 36, 34); }
+        RectangleF WinRect(int i) { return new RectangleF(ClientSize.Width - 54 - (2 - i) * 42, 10, 36, 32); }
         void DrawWindowChrome(Graphics g)
         {
             string[] keys = { "min", "max", "close" };
@@ -684,10 +686,11 @@ namespace LanqiaoPlay
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
+            var devPt = new PointF(e.X, e.Y);
             var pt = ToVirtual(e.X, e.Y);
             for (int i = 0; i < 3; i++)
             {
-                if (WinRect(i).Contains(pt))
+                if (WinRect(i).Contains(devPt))
                 {
                     if (i == 0) WindowState = FormWindowState.Minimized;
                     else if (i == 1) WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized;
@@ -714,10 +717,11 @@ namespace LanqiaoPlay
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
+            var devP = new PointF(e.X, e.Y);
             var p = ToVirtual(e.X, e.Y); string wh = "";
             string[] keys = { "min", "max", "close" };
-            for (int i = 0; i < 3; i++) if (WinRect(i).Contains(p)) wh = keys[i];
-            if (wh != winHover) { winHover = wh; if (authPanel == null || !authPanel.Visible) Invalidate(); }
+            for (int i = 0; i < 3; i++) if (WinRect(i).Contains(devP)) wh = keys[i];
+            if (wh != winHover) { winHover = wh; Invalidate(); if (authPanel != null && authPanel.Visible) { try { authPanel.Invalidate(); } catch { } } }
             Cursor = Cursors.Default;
             if (authPanel != null && authPanel.Visible) return;
             if (wh != "") { Cursor = Cursors.Hand; return; }
@@ -726,7 +730,7 @@ namespace LanqiaoPlay
         protected override void OnMouseLeave(EventArgs e)
         {
             base.OnMouseLeave(e);
-            if (winHover != "") { winHover = ""; if (authPanel == null || !authPanel.Visible) Invalidate(); }
+            if (winHover != "") { winHover = ""; Invalidate(); }
         }
         async Task PlayFromMascot()
         {
@@ -739,6 +743,26 @@ namespace LanqiaoPlay
             Flash("♪ 正在播放：" + musicNow);
             await PlayMusicAt(idx);
             Invalidate();
+        }
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x84 && WindowState == FormWindowState.Normal)
+            {
+                try
+                {
+                    long lp = m.LParam.ToInt64();
+                    int sx = (short)(lp & 0xFFFF), sy = (short)((lp >> 16) & 0xFFFF);
+                    var p = PointToClient(new Point(sx, sy));
+                    int b = 7; bool left = p.X < b, right = p.X >= ClientSize.Width - b, top = p.Y < b, bottom = p.Y >= ClientSize.Height - b;
+                    if (left || right || top || bottom)
+                    {
+                        int ht = top && left ? 13 : top && right ? 14 : bottom && left ? 16 : bottom && right ? 17 : left ? 10 : right ? 11 : top ? 12 : 15;
+                        m.Result = (IntPtr)ht; return;
+                    }
+                }
+                catch { }
+            }
+            base.WndProc(ref m);
         }
         protected override void Dispose(bool disposing)
         {
