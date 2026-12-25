@@ -67,6 +67,14 @@
     w2.innerHTML = w1.innerHTML;
     near.appendChild(w1); near.appendChild(w2);
     fx.appendChild(far); fx.appendChild(mid); fx.appendChild(near);
+    // 左下角「兔耳云朵音乐盒」
+    var mb = document.createElement('div'); mb.className = 'nf-musicbox'; mb.setAttribute('aria-hidden', 'true');
+    mb.innerHTML = '<div class="nf-mb-fly">♪</div><div class="nf-mb-fly f2">♪</div>'
+      + '<div class="nf-mb-cloud"><i></i><i></i><i></i><b></b><em></em><s></s></div>'
+      + '<span class="nf-mb-ear l"></span><span class="nf-mb-ear r"></span>'
+      + '<div class="nf-mb-box"><span class="nf-mb-disc"></span></div>'
+      + '<div class="nf-mb-note">今夜も再生 ♪</div><div class="nf-mb-say">☁ <b>做个好梦</b> ♪</div>';
+    host.appendChild(mb);
     host.insertBefore(fx, host.firstChild);
     if (!reduce) {
       window.addEventListener('mousemove', function (e) {
