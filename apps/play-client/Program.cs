@@ -14,6 +14,23 @@ namespace LanqiaoPlay
             ServerConfig.Init(args);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            if (args.Length >= 2 && args[0] == "--logo")
+            {
+                try
+                {
+                    using (var bmp = new System.Drawing.Bitmap(512, 512, System.Drawing.Imaging.PixelFormat.Format32bppArgb))
+                    using (var g = System.Drawing.Graphics.FromImage(bmp))
+                    {
+                        g.Clear(System.Drawing.Color.Transparent);
+                        g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                        g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                        Hb.DrawLogo(g, new System.Drawing.RectangleF(40, 56, 432, 432));
+                        bmp.Save(args[1], System.Drawing.Imaging.ImageFormat.Png);
+                    }
+                }
+                catch (Exception ex) { try { File.WriteAllText(args[1] + ".err.txt", ex.ToString()); } catch { } }
+                return;
+            }
             if (args.Length >= 2 && args[0] == "--render")
             {
                 string backup = AutoLogin.LoadToken(); AutoLogin.ClearToken();

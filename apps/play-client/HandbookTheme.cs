@@ -234,6 +234,11 @@ namespace LanqiaoPlay
             g.Restore(old);
         }
 
+        public static void DrawNoteIcon(Graphics g, float cx, float cy, float scale, Color c)
+        {
+            var old = g.Save(); g.SmoothingMode = SmoothingMode.AntiAlias; DrawNote(g, cx, cy, scale, c); g.Restore(old);
+        }
+
         public static void DrawOnpu(Graphics g, RectangleF r, bool playing)
         {
             var old = g.Save();
