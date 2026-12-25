@@ -886,25 +886,22 @@ body.tpl-7 #console::before{opacity:.70}
 .auth-card .link-btn{color:#0B7A56;background:none;border:none;box-shadow:none;padding:2px 0;text-decoration:underline;text-decoration-style:dashed;text-underline-offset:3px;font-size:12.5px;font-weight:600}
 .auth-card .link-btn:hover{color:#FF76A8;background:none;transform:none}
 
-/* ================= 左下角 音乐球（手账小团子）+ 播放列表面板 ================= */
-.music-ball{position:fixed;left:20px;bottom:20px;width:58px;height:58px;border-radius:50%;z-index:88;cursor:pointer;user-select:none;
-  background:radial-gradient(circle at 32% 28%,#FFF4FA 0%,#FFC6DF 42%,#FF8FB8 78%,#F7609A 100%);
-  box-shadow:0 8px 20px rgba(255,118,168,.42),inset 0 -4px 8px rgba(247,96,154,.35),0 0 0 3px rgba(255,255,255,.85),0 0 0 5px rgba(255,158,196,.55);
-  transition:transform .22s cubic-bezier(.34,1.56,.64,1),box-shadow .2s ease;animation:ballFloat 3.4s ease-in-out infinite}
-.music-ball:hover{transform:scale(1.08) rotate(-4deg)}
-.music-ball:focus-visible{outline:3px solid #2FD39A;outline-offset:3px}
+/* ================= 左下角 音乐伙伴（二次元头像，动态渐变轮播照片）+ 播放列表面板 ================= */
+.music-ball{position:fixed;left:20px;bottom:20px;width:62px;height:62px;border-radius:50%;z-index:88;cursor:pointer;user-select:none;background:#fff;
+box-shadow:0 8px 20px rgba(255,118,168,.38),0 0 0 3px #fff,0 0 0 5.5px #FF8FB8;transition:transform .22s cubic-bezier(.34,1.56,.64,1),box-shadow .25s ease;animation:ballFloat 3.4s ease-in-out infinite}
+.music-ball:hover{transform:scale(1.1) rotate(-4deg);box-shadow:0 10px 24px rgba(255,118,168,.5),0 0 0 3px #fff,0 0 0 5.5px #FF76A8}
+.music-ball:focus-visible{outline:3px solid #2FD39A;outline-offset:4px}
 @keyframes ballFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-.mb-ring{position:absolute;inset:5px;border-radius:50%;border:2px dashed rgba(255,255,255,.75);pointer-events:none}
-.mb-face{position:absolute;inset:0;pointer-events:none}
-.mb-eye{position:absolute;top:23px;width:7px;height:8px;border-radius:50%;background:#5A2340;animation:mbBlink 4.2s infinite}
-.mb-eye:nth-child(1){left:15px}.mb-eye:nth-child(2){right:15px}
-@keyframes mbBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
-.mb-mouth{position:absolute;left:50%;top:35px;width:10px;height:6px;margin-left:-5px;border-radius:0 0 9px 9px;background:#5A2340}
-.mb-blush{position:absolute;top:32px;width:9px;height:5px;border-radius:50%;background:rgba(255,118,168,.55);filter:blur(.5px)}
-.mb-blush.l{left:6px}.mb-blush.r{right:6px}
-.mb-note{position:absolute;right:-9px;top:-8px;font-size:18px;color:#FF76A8;font-weight:800;text-shadow:0 1px 0 #fff,0 0 6px rgba(255,255,255,.9);opacity:.55;transition:opacity .3s}
+.mb-ring{position:absolute;inset:-6px;border-radius:50%;border:2px dashed rgba(255,143,184,.85);pointer-events:none;animation:mbRingSpin 10s linear infinite}
+@keyframes mbRingSpin{to{transform:rotate(360deg)}}
+.mb-face{position:absolute;inset:3px;border-radius:50%;overflow:hidden;pointer-events:none;background:#FFF4FA}
+.mb-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 16%;opacity:0;transform:scale(1.03);transition:opacity 1.4s ease,transform 7s linear;border-radius:50%;display:block}
+.mb-face img.on{opacity:1;transform:scale(1.12)}
+.mb-face:after{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(160deg,rgba(255,255,255,.26),transparent 46%,rgba(255,143,184,.24));pointer-events:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.7)}
+.mb-note{position:absolute;right:-8px;top:-8px;width:24px;height:24px;border-radius:50%;background:linear-gradient(135deg,#FF9EC4,#F7609A);color:#fff;font-size:14px;display:grid;place-items:center;font-weight:800;box-shadow:0 3px 8px rgba(247,96,154,.45),0 0 0 2px #fff;opacity:.95;transition:opacity .3s;z-index:2}
 .music-ball.is-playing .mb-note{opacity:1;animation:mbNote 1.1s ease-in-out infinite}
-.music-ball.is-playing{box-shadow:0 8px 22px rgba(255,118,168,.6),inset 0 -4px 8px rgba(247,96,154,.35),0 0 0 3px rgba(255,255,255,.9),0 0 0 6px rgba(47,211,154,.55)}
+.music-ball.is-playing{box-shadow:0 8px 24px rgba(255,118,168,.55),0 0 0 3px #fff,0 0 0 5.5px #2FD39A,0 0 0 9px rgba(47,211,154,.28);animation:ballBounce 1.1s ease-in-out infinite}
+@keyframes ballBounce{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6px) rotate(2deg)}}
 @keyframes mbNote{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-6px) rotate(8deg)}}
 .music-panel{position:fixed;left:20px;bottom:92px;width:324px;max-width:calc(100vw - 24px);max-height:min(66vh,520px);display:flex;flex-direction:column;z-index:89;
   background:#FFFDF7;border:2px dashed #FF9EC4;border-radius:20px;box-shadow:0 16px 34px rgba(140,80,110,.25);overflow:hidden;font-family:var(--font-title,"ZCOOL KuaiLe",sans-serif)}
@@ -936,8 +933,8 @@ body.tpl-7 #console::before{opacity:.70}
 .mp-row .mp-eq{margin-left:auto;color:#FF76A8;font-size:11px}
 .mp-empty{padding:14px 8px;text-align:center;color:#67857A;font-size:12px}
 /* 移动端：小一点，避开底部 */
-@media (max-width:640px){.music-ball{left:12px;bottom:14px;width:50px;height:50px}.mb-eye{top:19px;width:6px;height:7px}.mb-eye:nth-child(1){left:13px}.mb-eye:nth-child(2){right:13px}.mb-mouth{top:30px}.mb-blush{top:28px}.music-panel{left:12px;bottom:76px;width:300px}}
-@media (prefers-reduced-motion:reduce){.music-ball{animation:none}.music-ball.is-playing .mb-note{animation:none}.mb-eye{animation:none}}
+@media (max-width:640px){.music-ball{left:12px;bottom:14px;width:52px;height:52px}.music-panel{left:12px;bottom:84px}}
+@media (prefers-reduced-motion:reduce){.music-ball,.music-ball.is-playing,.mb-ring,.music-ball.is-playing .mb-note{animation:none}.mb-face img{transition:opacity .4s ease;transform:none}}.mb-eye{animation:none}}
 
 /* ================= 摸鱼电台 · 纯列表（无图）+ 手写感字体 + 多页加载 ================= */
 .music-list{display:flex;flex-direction:column;gap:5px;margin-top:10px}

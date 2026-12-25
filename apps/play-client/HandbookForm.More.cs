@@ -113,7 +113,7 @@ namespace LanqiaoPlay
             {
                 var r = await api.GetAsync<Dictionary<string, object>>("/api/user/music/search?q=" + Uri.EscapeDataString(kw) + "&num=30&page=1");
                 musicItems = Arr(r, "items");
-                if (musicItems.Count == 0) musicMsg = "没搜到结果，换个关键词试试～"; else musicMsg = (randomPick ? "随机到「" : "搜索「") + kw + "」· " + musicItems.Count + " 首 · 点歌 → 系统播放器播放";
+                if (musicItems.Count == 0) musicMsg = "没搜到结果，换个关键词试试～"; else musicMsg = (randomPick ? "随机到「" : "搜索「") + kw + "」· " + musicItems.Count + " 首 · 点歌 → 软件内播放";
             }
             catch (Exception ex) { musicMsg = "搜歌失败：" + ex.Message; }
             musicLoading = false; Invalidate();
@@ -128,8 +128,11 @@ namespace LanqiaoPlay
                 var u = await api.GetAsync<Dictionary<string, object>>("/api/user/music/url?id=" + Uri.EscapeDataString(id));
                 var url = S(u, "url");
                 if (url == "") { Flash("这首歌拿不到播放地址（版权 / 登录态），换一首试试～"); return; }
-                Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
-                Flash("♪ 正在播放：" + S(m, "song") + " - " + S(m, "singer"));
+                musicNow = S(m, "song") + " - " + S(m, "singer");
+                musicPlaying = true;
+                PlayInApp(url);
+                Flash("♪ 正在播放：" + musicNow);
+                Invalidate();
             }
             catch (Exception ex) { Flash("播放失败：" + ex.Message); }
         }

@@ -817,3 +817,6 @@
   applyBg();
   if (state.token) { bootConsole().catch(function () { state.token = ''; localStorage.removeItem(TOKEN_KEY); showLanding(); }); } else { showLanding(); }
 })();
+
+/* 音乐伙伴头像：每 5.2 秒淡入淡出轮换照片 */
+(function(){try{var ball=document.getElementById('musicBall');if(!ball)return;var ph=[].slice.call(ball.querySelectorAll('.mb-photo'));if(ph.length<2)return;var k=0;setInterval(function(){ph[k].classList.remove('on');k=(k+1)%ph.length;ph[k].classList.add('on');},5200);}catch(e){}})();

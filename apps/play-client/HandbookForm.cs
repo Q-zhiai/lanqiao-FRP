@@ -31,7 +31,7 @@ namespace LanqiaoPlay
         float uiScale = 1f, uiOx = 0f, uiOy = 0f, uiK = 1f;
         float VW { get { return ClientSize.Width / uiK; } }
         float VH { get { return ClientSize.Height / uiK; } }
-        int animTick; string authMode = "password"; string authHover = ""; string winHover = ""; bool musicPlaying; string musicNow = ""; int authFocus = -1; string srvStatus = ""; int srvMs = 0; bool pinging;
+        object wmp; int animTick; string authMode = "password"; string authHover = ""; string winHover = ""; bool musicPlaying; string musicNow = ""; int authFocus = -1; string srvStatus = ""; int srvMs = 0; bool pinging;
         Panel authPanel; TextBox emailBox, passBox, codeBox; Label authMsg; Button loginBtn;
         Image igHero, igRoom, igChibi1, igChibi2;
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ReleaseCapture();
@@ -740,6 +740,7 @@ g.Restore(gsPol);
         }
         async Task PlayFromMascot()
         {
+            if (musicPlaying) { StopInApp(); musicPlaying = false; Flash("已停止播放，再点我换一首 ♪"); Invalidate(); return; }
             if (musicLoading) return;
             if (musicItems.Count == 0) await LoadMusic();
             if (musicItems.Count == 0) { Flash("没拿到歌单，稍后再试～"); return; }
@@ -770,9 +771,31 @@ g.Restore(gsPol);
             }
             base.WndProc(ref m);
         }
+        void PlayInApp(string url)
+        {
+            try
+            {
+                if (wmp == null)
+                {
+                    var t = Type.GetTypeFromProgID("WMPlayer.OCX");
+                    if (t == null) throw new Exception("没有内置播放组件");
+                    wmp = Activator.CreateInstance(t);
+                }
+                dynamic w = wmp; w.settings.volume = 100; w.URL = url; w.controls.play();
+            }
+            catch
+            {
+                StopInApp();
+                try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); Flash("内置播放组件不可用，已改用系统默认播放器播放"); } catch { Flash("播放失败：没有可用的播放器"); }
+            }
+        }
+        void StopInApp()
+        {
+            try { if (wmp != null) { dynamic w = wmp; w.controls.stop(); } } catch { }
+        }
         protected override void Dispose(bool disposing)
         {
-            if (disposing) { try { timer.Dispose(); frp.Dispose(); } catch { } }
+            if (disposing) { try { timer.Dispose(); frp.Dispose(); StopInApp(); } catch { } }
             base.Dispose(disposing);
         }
     }
