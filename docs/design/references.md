@@ -6,6 +6,8 @@
 
 ## 0. 项目插画与主题主风格（用户钦定 · 2026-12-25，最高优先级）
 
+> 📚 **参考素材库**：`docs/design/refs/pixiv/`（20 件预览 + `contact-sheet.jpg` + `index.md` 清单；按上述画师收集，仅风格参考不可直接分发）；高清原图在 `_archive/lanqiao-dev/pixiv-library/raw/`。
+
 以后岚桥 FRP 的插画、背景、主题装饰**主要按这三张 Pixiv 作品的方向找**（Pixiv 插件搜索；全年龄）：
 
 | 作品 | 画师 | 标签 / 要点 |
