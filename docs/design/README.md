@@ -2,6 +2,7 @@
 
 > 适用：网页端 `backend/internal/play/userweb`、Windows 客户端 `apps/play-client`、以后的任何界面。
 > **风格锁定**：纸白 / 樱粉 / 薄荷的「二次元手账贴纸风」，不换风格。**用户审美第一**——每次动 UI 前先读本文件 + 加载 `ui-design` 技能。
+> **插画与主题主风格（2026-12-25 用户钦定）**：以 Pixiv 141383550 / 143203200 / 140551871 为主——柔粉奶白、Q 版软萌兽耳/蝴蝶结少女、低对比高调柔光、细线稿；扩展色 奶粉 `#FFE8F0`、浅樱 `#FFC9DE`、奶白 `#FFF8F2`、紫影 `#D9C8F5`、樱叶绿 `#CDE8B5`、蜜糖金 `#F6C97B`。找插画用 `pixiv` 插件，详见 `references.md` 第 0 节。
 
 ## 1. 设计主张（三句话）
 
@@ -36,6 +37,7 @@
 | 幽幽 ONPU | 八分音符幽灵：圆头收成符杆、卷符尾、薄荷耳机、粉星 | 登录背景点缀 / 历史版左下音乐伙伴 | `HandbookTheme.DrawOnpu`（可保留作贴纸） |
 | 二次元头像球 | `anime-chibi2.jpg` 圆形裁切 + 白环粉圈 + 薄荷音符徽章 | 客户端左下音乐按钮；网页端 `#musicBall`（三张照片 `anime-chibi2 → anime-chibi → anime-hero` 每 5.2s 淡入淡出轮换、绕圈虚线环、播放跳动） | `userweb/index.html`、`userweb/assets/style.css`、`user.js` 末尾轮播脚本 |
 | 背景人物 | `anime-hero.jpg`（右）、`anime-room.jpg`（左） | 登录/主界面背景，左/右锚定按比例；主界面不透明度左右约 .52 / .84 | `userweb/assets/` |
+| 插画主方向参考 | Pixiv 141383550（ひい奈ましろ）/ 143203200（花咲ちゆ）/ 140551871（みけもち） | 以后新增插画/背景/主题装饰选图标准：柔粉奶白 Q 版兽耳少女 | 仅作风格参考（版权归画师），详见 `references.md` |
 | 像素贴纸 | `anime-chibi.jpg`（拍立得）、`anime-chibi2.jpg`（圆头像/拍立得） | 登录卡右上叠贴组、侧栏拍立得、客户端弹窗不花 | 同上 |
 | 字体 | ZCOOL KuaiLe（站酷快乐体，内嵌）、Microsoft YaHei UI、Consolas | 标题 / 正文 / 日志数字 | `userweb/assets/ZCOOLKuaiLe-Regular.ttf` |
 
