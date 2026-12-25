@@ -6,8 +6,19 @@ import { useToast } from '../context/ToastContext';
 
 export function BrandMark({ compact = false, dark = false }: { compact?: boolean; dark?: boolean }) {
   return <div className={`brand-mark ${dark ? 'brand-mark-dark' : ''}`} aria-label="岚桥 LANQIAO">
-    <svg className="brand-symbol" viewBox="0 0 42 42" aria-hidden="true"><path d="M6 29V12h5v12h8V12h5v17M27 12h9v17h-9" /><circle cx="34" cy="7" r="2" /></svg>
-    {!compact && <div className="brand-word"><strong>岚桥</strong><span>LANQIAO</span></div>}
+    <svg className="brand-symbol nebula-logo" viewBox="0 0 120 120" aria-hidden="true">
+      <defs><linearGradient id="nbLg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFD4E4" /><stop offset=".55" stopColor="#FFEEF5" /><stop offset="1" stopColor="#C9E6FF" /></linearGradient></defs>
+      <circle cx="60" cy="60" r="54" fill="url(#nbLg)" stroke="#fff" strokeWidth="6" />
+      <circle cx="60" cy="60" r="53" fill="none" stroke="#F7D3E3" strokeWidth="1.5" />
+      <g fill="#fff" stroke="#7FB8E5" strokeWidth="2.4" strokeLinejoin="round"><path d="M37 42 C32 24 38 14 45 18 C52 22 52 34 49 44Z" /><path d="M71 44 C68 34 68 22 75 18 C82 14 88 24 83 42Z" /></g>
+      <path d="M39.5 40 C36.5 27 41 21 44.5 24 C47.5 27 47.5 34 46.5 41Z" fill="#FFB8D0" /><path d="M73.5 41 C72.5 34 72.5 27 75.5 24 C79 21 83.5 27 80.5 40Z" fill="#FFB8D0" />
+      <path d="M22 87 C36 65 84 65 98 87 L98 93 C84 73 36 73 22 93Z" fill="#8AC5EE" stroke="#4A8DCB" strokeWidth="2.2" />
+      <path d="M34 76 C21 76 21 62 32 60 C30 47 46 43 52 54 C60 43 77 49 75 62 C89 62 87 78 74 78Z" fill="#fff" stroke="#7FB8E5" strokeWidth="2.6" strokeLinejoin="round" />
+      <circle cx="47" cy="67" r="2.2" fill="#4A3B55" /><circle cx="61" cy="66.5" r="2.2" fill="#4A3B55" /><ellipse cx="40.5" cy="72" rx="3.2" ry="1.9" fill="#FFAFC9" /><ellipse cx="67.5" cy="71.5" rx="3.2" ry="1.9" fill="#FFAFC9" />
+      <path d="M51 71.2 Q54 74 57 71.2" fill="none" stroke="#4A3B55" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M91 24 L94 31 L101 34 L94 37 L91 44 L88 37 L81 34 L88 31Z" fill="#F7C97A" stroke="#fff" strokeWidth="2" strokeLinejoin="round" />
+    </svg>
+    {!compact && <div className="brand-word"><strong>岚桥</strong><span>星云控制台 · ADMIN</span></div>}
   </div>;
 }
 

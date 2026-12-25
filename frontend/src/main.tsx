@@ -6,5 +6,6 @@ import './styles.css';
 import './styles-pages.css';
 import './styles-responsive.css';
 import './styles-v2.css';
+import './styles-nebula.css';
 
 createRoot(document.getElementById('root')!).render(<App />);

@@ -40,8 +40,8 @@ export default function TrafficChart({ data, range }: { data: TrafficPoint[]; ra
     <div className="traffic-chart">
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" onPointerMove={onMove} onPointerLeave={() => setHovered(null)} role="img" aria-label={`${range} 入站与出站流量图`}>
         <defs>
-          <linearGradient id="traffic-in-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1f6f54" stopOpacity=".22" /><stop offset="1" stopColor="#1f6f54" stopOpacity="0" /></linearGradient>
-          <linearGradient id="traffic-out-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#6f98b8" stopOpacity=".17" /><stop offset="1" stopColor="#6f98b8" stopOpacity="0" /></linearGradient>
+          <linearGradient id="traffic-in-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F48FAC" stopOpacity=".30" /><stop offset="1" stopColor="#F48FAC" stopOpacity="0" /></linearGradient>
+          <linearGradient id="traffic-out-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7FB8E5" stopOpacity=".26" /><stop offset="1" stopColor="#7FB8E5" stopOpacity="0" /></linearGradient>
         </defs>
         <g className="chart-grid">{[0, 1, 2, 3].map((tick) => {
           const y = PAD.top + tick * (HEIGHT - PAD.top - PAD.bottom) / 3;
