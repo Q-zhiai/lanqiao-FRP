@@ -44,7 +44,7 @@ namespace LanqiaoPlay
             frp.StateChanged += r => { InvokeIfNeeded(() => { if (!r) activeTun = null; Invalidate(); }); };
             frp.Log += l => { InvokeIfNeeded(() => { logs.Add(l); if (logs.Count > 60) logs.RemoveAt(0); Invalidate(); }); };
             BuildAuth();
-            timer.Tick += (s, e) => { animTick++; if (toast != "" && (DateTime.Now - toastAt).TotalSeconds > 3.5) toast = ""; if (authPanel != null && authPanel.Visible) { authPanel.Invalidate(); } else if (musicPlaying || toast != "" || winHover != "") Invalidate(); };
+            timer.Tick += (s, e) => { animTick++; if (toast != "" && (DateTime.Now - toastAt).TotalSeconds > 3.5) toast = ""; if (authPanel != null && authPanel.Visible) { authPanel.Invalidate(); } else if (musicPlaying || toast != "") Invalidate(); };
             timer.Start();
             AutoLogin.RegisterProtocol();
             Shown += async (s, e) => await TryAutoLogin();
@@ -87,7 +87,7 @@ namespace LanqiaoPlay
 
         void BuildAuth()
         {
-            authPanel = new Panel { Size = new Size(600, 600), Location = new Point(340, 100), BackColor = Hb.Paper };
+            authPanel = new BufferedPanel { Size = new Size(600, 600), Location = new Point(340, 100), BackColor = Hb.Paper };
             using (var gp = Hb.Round(new RectangleF(0, 0, 600, 600), 30)) authPanel.Region = new System.Drawing.Region(gp);
             authPanel.Paint += (s, e) => { try { var gg = e.Graphics; gg.SmoothingMode = SmoothingMode.AntiAlias; gg.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; gg.PixelOffsetMode = PixelOffsetMode.HighQuality; DrawAuthCard(gg); } catch (Exception ex) { try { e.Graphics.Clear(Hb.Paper); Hb.Text(e.Graphics, "登录界面绘制出错：" + ex.Message, Hb.Body(13f), Color.FromArgb(190, 60, 60), new RectangleF(20, 20, 560, 60)); } catch { } } };
             emailBox = MkBox(70, 268, 460); passBox = MkBox(70, 352, 460); passBox.UseSystemPasswordChar = true; codeBox = MkBox(70, 352, 266);
@@ -653,6 +653,16 @@ namespace LanqiaoPlay
         {
             if (disposing) { try { timer.Dispose(); frp.Dispose(); } catch { } }
             base.Dispose(disposing);
+        }
+    }
+
+    /// <summary>双缓冲面板：动画重绘不闪烁。</summary>
+    public class BufferedPanel : Panel
+    {
+        public BufferedPanel()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            UpdateStyles();
         }
     }
 }
