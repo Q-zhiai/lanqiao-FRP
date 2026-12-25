@@ -202,59 +202,139 @@ namespace LanqiaoPlay
             }
         }
 
-        // ---------------- 幽幽 ONPU（耳机音符小幽灵），r 为 60×72 的设计视口 ----------------
+        // ---------------- 幽幽 ONPU（八分音符小幽灵）· 按 Kimi-K3.1-Pro 精修规格重画（64×72 视口） ----------------
+        static GraphicsPath OnpuBody()
+        {
+            var p = new GraphicsPath();
+            p.StartFigure();
+            p.AddBezier(30, 8, 17, 7, 10, 17, 11, 29);
+            p.AddBezier(11, 29, 12, 39, 20, 45, 28, 46);
+            p.AddLine(28, 46, 29, 61);
+            p.AddBezier(29, 61, 29, 67, 35, 68, 39, 62);
+            p.AddBezier(39, 62, 43, 56, 49, 55, 55, 58);
+            p.AddBezier(55, 58, 51, 50, 44, 47, 37, 50);
+            p.AddLine(37, 50, 36, 44);
+            p.AddBezier(36, 44, 45, 40, 49, 31, 46, 21);
+            p.AddBezier(46, 21, 43, 13, 38, 9, 30, 8);
+            p.CloseFigure();
+            return p;
+        }
+
+        static void DrawNote(Graphics g, float x, float y, float scale, Color c)
+        {
+            var old = g.Save();
+            g.TranslateTransform(x, y); g.ScaleTransform(scale, scale);
+            using (var b = new SolidBrush(c)) g.FillEllipse(b, -2f, -2f, 5f, 4f);
+            using (var pen = new Pen(c, 1.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+            {
+                g.DrawLine(pen, 2f, 0f, 2f, -11f);
+                g.DrawLine(pen, 2f, -11f, 7f, -13f);
+                g.DrawLine(pen, 7f, -13f, 7f, -3f);
+            }
+            g.Restore(old);
+        }
+
         public static void DrawOnpu(Graphics g, RectangleF r, bool playing)
         {
             var old = g.Save();
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            float sx = r.Width / 60f, sy = r.Height / 72f;
-            g.TranslateTransform(r.X, r.Y);
-            g.ScaleTransform(sx, sy);
-
-            // 符杆 + 符尾
-            using (var b = new SolidBrush(Paper)) using (var pen = new Pen(LinePink, 2.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            g.SmoothingMode = SmoothingMode.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            float s = r.Width / 64f, sy = r.Height / 72f;
+            g.TranslateTransform(r.X, r.Y); g.ScaleTransform(s, sy == 0 ? s : s);
+            // 背后径向光晕
+            using (var gp = new GraphicsPath())
             {
-                g.FillRectangle(b, 25f, 36f, 5f, 30f); g.FillRectangle(b, 30f, 36f, 5f, 30f);
-                g.DrawLine(pen, 27.5f, 36f, 27.5f, 66f); g.DrawLine(pen, 32.5f, 36f, 32.5f, 66f);
-            }
-            using (var pen = new Pen(LinePink, 2.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                g.DrawBezier(pen, 32.5f, 48f, 44f, 51f, 52f, 58f, 46f, 67f);
-            DrawStar4(g, 46f, 61f, 3.6f, PinkDeep);
-
-            // 头（米白 + 粉描边）
-            using (var b = new SolidBrush(Paper)) using (var pen = new Pen(LinePink, 2.5f))
-            {
-                g.FillEllipse(b, 8f, 4f, 46f, 44f); g.DrawEllipse(pen, 8f, 4f, 46f, 44f);
-            }
-            // 薄荷耳机：头梁 + 两个耳罩
-            using (var pen = new Pen(Mint, 5f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                g.DrawArc(pen, 6f, 3f, 50f, 30f, 188, 164);
-            using (var b = new SolidBrush(Mint)) using (var pen = new Pen(MintDeep, 2f))
-            {
-                g.FillEllipse(b, 1f, 18f, 12f, 21f); g.DrawEllipse(pen, 1f, 18f, 12f, 21f);
-                g.FillEllipse(b, 47f, 18f, 12f, 21f); g.DrawEllipse(pen, 47f, 18f, 12f, 21f);
-            }
-            // 眼睛 ⌒⌒ / 腮红 / 嘴
-            using (var pen = new Pen(C("#4A3F45"), 2.6f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-            {
-                g.DrawArc(pen, 17f, 24f, 11f, 8f, 200, 140);
-                g.DrawArc(pen, 32f, 24f, 11f, 8f, 200, 140);
-            }
-            using (var b = new SolidBrush(Color.FromArgb(191, 255, 143, 184)))
-            {
-                g.FillEllipse(b, 12f, 32f, 9f, 5f); g.FillEllipse(b, 39f, 32f, 9f, 5f);
-            }
-            using (var pen = new Pen(C("#4A3F45"), 2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                g.DrawArc(pen, 26.5f, 28f, 7f, 7f, 20, 140);
-            // 音符
-            if (playing)
-            {
-                using (var f = Title(15f)) using (var b = new SolidBrush(PinkDeep))
+                gp.AddEllipse(3, 5, 58, 62);
+                using (var pgb = new PathGradientBrush(gp))
                 {
-                    g.DrawString("♪", f, b, 50f, -12f);
-                    using (var b2 = new SolidBrush(Mint)) g.DrawString("♪", Title(11f), b2, 38f, -24f);
+                    pgb.CenterColor = Color.FromArgb(115, 255, 253, 247);
+                    pgb.SurroundColors = new[] { Color.FromArgb(0, 255, 253, 247) };
+                    g.FillPath(pgb, gp);
                 }
             }
+            // 角色身体：柔和投影 → 3px 纸白贴纸外描边 → 米白填充 → 深绿 1.6px 描边
+            using (var body = OnpuBody())
+            {
+                var sv = g.Save(); g.TranslateTransform(0, 3); using (var sb = new SolidBrush(Color.FromArgb(90, 74, 63, 69))) g.FillPath(sb, body); g.Restore(sv);
+                using (var pen = new Pen(Color.FromArgb(235, 255, 253, 247), 3f) { LineJoin = LineJoin.Round }) g.DrawPath(pen, body);
+                using (var b = new SolidBrush(Paper)) g.FillPath(b, body);
+                using (var pen = new Pen(MintDeep, 1.6f) { LineJoin = LineJoin.Round }) g.DrawPath(pen, body);
+            }
+            var gs = g.Save(); g.TranslateTransform(31, 35); g.RotateTransform(-6); g.TranslateTransform(-31, -35);
+            // 头梁 3px 薄荷
+            using (var pen = new Pen(Mint, 3f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            {
+                g.DrawBezier(pen, 14, 25, 12, 13, 22, 6, 32, 8);
+                g.DrawBezier(pen, 32, 8, 41, 8, 47, 15, 46, 24);
+            }
+            // 耳罩 + 高光
+            FillStrokeRound(g, Mint, MintDeep, new RectangleF(8, 23, 9, 14), 4.5f, 1.2f);
+            FillStrokeRound(g, Mint, MintDeep, new RectangleF(42, 21, 9, 14), 4.5f, 1.2f);
+            FillRound(g, Color.FromArgb(240, 255, 253, 247), new RectangleF(10.3f, 26f, 2f, 6f), 1f);
+            FillRound(g, Color.FromArgb(240, 255, 253, 247), new RectangleF(44.3f, 24f, 2f, 6f), 1f);
+            // 腮红 α55%
+            using (var b = new SolidBrush(Color.FromArgb(140, 255, 143, 184))) { g.FillEllipse(b, 17, 32, 6, 3); g.FillEllipse(b, 36, 31, 6, 3); }
+            // 小手
+            using (var pen = new Pen(MintDeep, 1.4f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            {
+                g.DrawBezier(pen, 14, 38, 10, 39.33f, 8, 38, 8, 34);
+                g.DrawBezier(pen, 43, 37, 47, 38.33f, 49.67f, 37.33f, 51, 34);
+            }
+            // 眼睛：圆点 + 白高光
+            using (var b = new SolidBrush(TextC)) { g.FillEllipse(b, 21.45f, 26.45f, 3.1f, 3.1f); g.FillEllipse(b, 32.45f, 25.45f, 3.1f, 3.1f); }
+            using (var b = new SolidBrush(Color.White)) { g.FillEllipse(b, 22.1f, 27f, 0.95f, 0.95f); g.FillEllipse(b, 33.1f, 26f, 0.95f, 0.95f); }
+            if (playing)
+            {
+                using (var b = new SolidBrush(TextC)) g.FillEllipse(b, 27, 31, 7, 8);
+                using (var b = new SolidBrush(Color.FromArgb(255, 143, 184))) g.FillEllipse(b, 29, 35, 4, 2);
+            }
+            else
+            {
+                using (var pen = new Pen(TextC, 1.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                using (var mp = new GraphicsPath())
+                {
+                    mp.AddBezier(26, 33, 27.33f, 34.67f, 28.67f, 34.67f, 30, 33);
+                    mp.AddBezier(30, 33, 31.33f, 34.67f, 32.67f, 34.67f, 34, 33);
+                    g.DrawPath(pen, mp);
+                }
+            }
+            // 四角粉星
+            using (var sp = new GraphicsPath())
+            {
+                sp.AddPolygon(new[] { new PointF(54, 2), new PointF(56, 7), new PointF(61, 9), new PointF(56, 11), new PointF(54, 16), new PointF(52, 11), new PointF(47, 9), new PointF(52, 7) });
+                using (var b = new SolidBrush(PinkDeep)) g.FillPath(b, sp);
+            }
+            g.Restore(gs);
+            // 播放中冒两枚小音符（不随角色旋转）
+            if (playing)
+            {
+                DrawNote(g, 54, 29, 0.8f, PinkDeep);
+                DrawNote(g, 7, 14, 0.8f, Mint);
+            }
+            g.Restore(old);
+        }
+
+        /// <summary>幽幽的名牌气泡：胶囊 58,39,102,30 R15 纸白 96% + 粉虚线 1.2px + 指向角色的小尖角；hover 时变实线。</summary>
+        public static void DrawOnpuTag(Graphics g, RectangleF onpu, string text, bool hover = false)
+        {
+            float s = onpu.Width / 64f;
+            var pill = new RectangleF(onpu.X + 58 * s, onpu.Y + 39 * s, 102 * s, 30 * s);
+            var old = g.Save();
+            g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            FillRound(g, Color.FromArgb(245, 255, 253, 247), pill, pill.Height / 2f);
+            using (var pen = new Pen(Pink, 1.2f))
+            {
+                if (!hover) pen.DashPattern = new[] { 2f, 2f };
+                using (var gp = Round(pill, pill.Height / 2f)) g.DrawPath(pen, gp);
+            }
+            using (var pen = new Pen(Pink, 1.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            {
+                var p1 = new PointF(onpu.X + 59 * s, onpu.Y + 47 * s);
+                var p2 = new PointF(onpu.X + 51 * s, onpu.Y + 52 * s);
+                var p3 = new PointF(onpu.X + 59 * s, onpu.Y + 58 * s);
+                g.DrawLines(pen, new[] { p1, p2, p3 });
+            }
+            float fs = Math.Max(11f, pill.Height * 0.45f);
+            Text(g, text, Body(fs, FontStyle.Bold), TextC, new RectangleF(pill.X + 4 * s, pill.Y, pill.Width - 8 * s, pill.Height), StringAlignment.Center, StringAlignment.Center);
             g.Restore(old);
         }
     }

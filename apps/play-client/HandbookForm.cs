@@ -246,8 +246,7 @@ namespace LanqiaoPlay
             using (var wb = new LinearGradientBrush(ClientRectangle, Color.FromArgb(170, 255, 253, 247), Color.FromArgb(120, 255, 253, 247), 90f)) g.FillRectangle(wb, ClientRectangle);
             DrawDots(g);
             // 飘浮小贴纸
-            Hb.DrawOnpu(g, new RectangleF(118, 628, 70, 84), true);
-            Hb.Text(g, "幽幽：点我点歌 ♪", Hb.Title(13f), Color.FromArgb(184, 74, 122), new RectangleF(196, 660, 140, 24));
+            var onpR = new RectangleF(126, 620, 70, 79); Hb.DrawOnpu(g, onpR, true); Hb.DrawOnpuTag(g, onpR, "点我点歌 ♪", false);
             using (var bb = new SolidBrush(Color.FromArgb(48, 255, 158, 196))) { g.FillEllipse(bb, 980, 130, 46, 46); g.FillEllipse(bb, 1100, 640, 30, 30); g.FillEllipse(bb, 90, 120, 26, 26); }
         }
 
@@ -332,8 +331,7 @@ namespace LanqiaoPlay
             Hb.Text(g, "☑ 挂上隧道 ✓\n☐ 摸鱼听歌\n☐ 刷会儿 B 站\n☐ 早点睡", Hb.Body(10.5f), Color.FromArgb(138, 106, 31), new RectangleF(-46, -20, 96, 72));
             g.ResetTransform();
             // 幽幽 ONPU（左下）
-            Hb.DrawOnpu(g, new RectangleF(24, 726, 56, 66), frp.Running);
-            Hb.Text(g, "幽幽 · 点我点歌 ♪", Hb.Title(10.5f), Color.FromArgb(184, 74, 122), new RectangleF(76, 770, 130, 18));
+            var onpM = new RectangleF(22, 722, 56, 63); Hb.DrawOnpu(g, onpM, frp.Running); Hb.DrawOnpuTag(g, onpM, frp.Running ? "正在播放 ♪" : "点我点歌 ♪", false);
             AddHit("onpu", new RectangleF(24, 720, 60, 72), () => { page = "music"; Invalidate(); });
             // 左下拍立得贴纸（用 chibi 图如果可用）
             var pol = new RectangleF(32, 604, 64, 82);
