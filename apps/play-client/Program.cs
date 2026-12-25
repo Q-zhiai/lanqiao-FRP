@@ -7,7 +7,7 @@ namespace LanqiaoPlay
 {
     static class Program
     {
-        public const string Version = "0.2.1";
+        public const string Version = "0.5.0";
 
         [STAThread]
         static void Main(string[] args)
