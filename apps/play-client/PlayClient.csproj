@@ -8,9 +8,9 @@
     <RootNamespace>LanqiaoPlay</RootNamespace>
     <ApplicationIcon>assets\icon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>0.6.0</Version>
-    <FileVersion>0.6.0.0</FileVersion>
-    <AssemblyVersion>0.6.0.0</AssemblyVersion>
+    <Version>0.6.1</Version>
+    <FileVersion>0.6.1.0</FileVersion>
+    <AssemblyVersion>0.6.1.0</AssemblyVersion>
     <Product>岚桥联机</Product>
     <AssemblyTitle>岚桥联机 LANQIAO PLAY</AssemblyTitle>
     <Company>Lanqiao</Company>

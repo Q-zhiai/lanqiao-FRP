@@ -31,7 +31,7 @@ namespace LanqiaoPlay
         float uiScale = 1f, uiOx = 0f, uiOy = 0f, uiK = 1f;
         float VW { get { return ClientSize.Width / uiK; } }
         float VH { get { return ClientSize.Height / uiK; } }
-        object wmp; int animTick; string authMode = "password"; string authHover = ""; string winHover = ""; bool musicPlaying; string musicNow = ""; int authFocus = -1; string srvStatus = ""; int srvMs = 0; bool pinging;
+        object wmp; bool dragging; Bitmap mainBg; int mainBgW, mainBgH; int animTick; string authMode = "password"; string authHover = ""; string winHover = ""; bool musicPlaying; string musicNow = ""; int authFocus = -1; string srvStatus = ""; int srvMs = 0; bool pinging;
         Panel authPanel; TextBox emailBox, passBox, codeBox; Label authMsg; Button loginBtn;
         Image igHero, igRoom, igChibi1, igChibi2;
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ReleaseCapture();
@@ -49,7 +49,7 @@ namespace LanqiaoPlay
             frp.Log += l => { InvokeIfNeeded(() => { logs.Add(l); if (logs.Count > 60) logs.RemoveAt(0); Invalidate(); }); };
             BuildAuth();
             UpdateLayout();
-            timer.Tick += (s, e) => { animTick++; if (animTick % 300 == 0 && authPanel != null && authPanel.Visible && !pinging) _ = PingServerAsync(); if (toast != "" && (DateTime.Now - toastAt).TotalSeconds > 3.5) toast = ""; if (authPanel != null && authPanel.Visible) { authPanel.Invalidate(); if (winHover != "") Invalidate(); } else if (musicPlaying || toast != "") Invalidate(); };
+            timer.Tick += (s, e) => { if (dragging) return; animTick++; if (animTick % 300 == 0 && authPanel != null && authPanel.Visible && !pinging) _ = PingServerAsync(); if (toast != "" && (DateTime.Now - toastAt).TotalSeconds > 3.5) toast = ""; if (authPanel != null && authPanel.Visible) { authPanel.Invalidate(); if (winHover != "") Invalidate(); } else if (musicPlaying || toast != "") Invalidate(); };
             timer.Start();
             AutoLogin.RegisterProtocol();
             _ = PingServerAsync();
@@ -326,12 +326,13 @@ namespace LanqiaoPlay
                 return;
             }
             gbase.Clear(Hb.Paper);
+            var mbg = EnsureMainBg();
+            if (mbg != null) gbase.DrawImageUnscaled(mbg, 0, 0);
             gbase.SmoothingMode = SmoothingMode.AntiAlias; gbase.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
             gbase.ScaleTransform(uiK, uiK);
             Hb.BodyK = 1.16f; Hb.TitleK = 1.05f;
             var g = gbase;
             hits.Clear();
-            DrawBackground(g);
             DrawTitlebar(g);
             DrawSidebar(g);
             if (page=="overview") DrawOverview(g); else if (page=="frp") DrawTunnels(g); else if (page=="rooms") DrawRooms(g); else if (page=="music") DrawMusic(g); else if (page=="bili") DrawBili(g); else if (page=="profile") DrawProfile(g);
@@ -373,6 +374,19 @@ namespace LanqiaoPlay
             Hb.Text(g, "岚桥电台 ♪", Hb.Body(13f, FontStyle.Bold), Hb.TextC, pill, StringAlignment.Center, StringAlignment.Center);
         }
 
+        Bitmap EnsureMainBg()
+        {
+            try
+            {
+                int w = Math.Max(1, ClientSize.Width), h = Math.Max(1, ClientSize.Height);
+                if (mainBg != null && mainBgW == w && mainBgH == h) return mainBg;
+                if (mainBg != null) { try { mainBg.Dispose(); } catch { } mainBg = null; }
+                var bmp = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+                using (var g = Graphics.FromImage(bmp)) { g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; DrawBackground(g); }
+                mainBg = bmp; mainBgW = w; mainBgH = h; return mainBg;
+            }
+            catch { return null; }
+        }
         void DrawBackground(Graphics g)
         {
             g.Clear(Hb.Paper);
@@ -686,7 +700,7 @@ g.Restore(gsPol);
             }
             catch { }
         }
-        protected override void OnResize(EventArgs e) { base.OnResize(e); UpdateRegion(); UpdateLayout(); Invalidate(); }
+        protected override void OnResize(EventArgs e) { base.OnResize(e); mainBg = null; if (dragging) return; UpdateRegion(); UpdateLayout(); Invalidate(); }
         PointF ToVirtual(int x, int y) { return new PointF((x - uiOx) / uiScale, (y - uiOy) / uiScale); }
 
         protected override void OnMouseDown(MouseEventArgs e)
@@ -753,6 +767,13 @@ g.Restore(gsPol);
         }
         protected override void WndProc(ref Message m)
         {
+            if (m.Msg == 0x231) { dragging = true; }
+            else if (m.Msg == 0x232)
+            {
+                dragging = false;
+                try { UpdateRegion(); UpdateLayout(); Invalidate(); if (authPanel != null) { authPanel.Invalidate(); authPanel.Refresh(); } } catch { }
+                base.WndProc(ref m); return;
+            }
             if (m.Msg == 0x84 && WindowState == FormWindowState.Normal)
             {
                 try
@@ -795,7 +816,7 @@ g.Restore(gsPol);
         }
         protected override void Dispose(bool disposing)
         {
-            if (disposing) { try { timer.Dispose(); frp.Dispose(); StopInApp(); } catch { } }
+            if (disposing) { try { timer.Dispose(); frp.Dispose(); StopInApp(); if (mainBg != null) mainBg.Dispose(); } catch { } }
             base.Dispose(disposing);
         }
     }
