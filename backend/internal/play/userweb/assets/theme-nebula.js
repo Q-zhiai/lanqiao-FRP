@@ -115,7 +115,27 @@
     }
   }
 
-  function boot() { buildFx(); brandify(); cyclers(); }
+  var stickyData = [['/assets/anime-chibi2.jpg', '今日もかわいい ♡'], ['/assets/anime-chibi.jpg', 'おつかれさま ♡'], ['/assets/anime-hero.jpg', 'がんばって！'], ['/assets/anime-room.jpg', '今日も元気 ♪']];
+  function sideSticky() {
+    var side = document.querySelector('.c-side');
+    if (!side || side.getAttribute('data-nf-ss')) return;
+    side.setAttribute('data-nf-ss', '1');
+    var box = document.createElement('div'); box.className = 'nf-side-sticky';
+    var imgs = ''; for (var i = 0; i < stickyData.length; i++) imgs += '<img src="' + stickyData[i][0] + '" class="' + (i === 0 ? 'on' : '') + '" alt="" loading="lazy">';
+    box.innerHTML = '<span class="nf-ss-tag">今日の一枚</span><span class="nf-ss-star">✦</span><span class="nf-ss-pin">✿</span><div class="nf-ss-card"><div class="nf-ss-art">' + imgs + '</div><div class="nf-ss-cap">' + stickyData[0][1] + '</div></div>';
+    var nav = side.querySelector('.c-nav');
+    if (nav && nav.parentNode === side) side.insertBefore(box, nav); else side.insertBefore(box, side.firstChild);
+    var pic = box.querySelectorAll('.nf-ss-art img'), cap = box.querySelector('.nf-ss-cap'), k = 0;
+    setInterval(function () {
+      try {
+        if (!document.body.contains(box)) return;
+        pic[k].classList.remove('on'); k = (k + 1) % pic.length; pic[k].classList.add('on');
+        cap.style.opacity = '0'; setTimeout(function () { cap.textContent = stickyData[k][1]; cap.style.opacity = '1'; }, 420);
+      } catch (e) { }
+    }, 4600);
+  }
+  function boot() { buildFx(); brandify(); sideSticky(); cyclers(); }
+
   var timer = null;
   function schedule() { if (timer) return; timer = setTimeout(function () { timer = null; boot(); }, 120); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
