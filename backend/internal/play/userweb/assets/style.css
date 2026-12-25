@@ -961,3 +961,50 @@ box-shadow:0 8px 20px rgba(255,118,168,.38),0 0 0 3px #fff,0 0 0 5.5px #FF8FB8;t
 .mp-row b{font-family:var(--font-title,"ZCOOL KuaiLe",sans-serif);font-size:14px;letter-spacing:.4px}
 .mp-row i{font-family:"YouYuan","STKaiti","KaiTi","Microsoft YaHei UI",sans-serif;font-size:12px}
 .mp-ctrl .mp-wide{font-family:var(--font-title,"ZCOOL KuaiLe",sans-serif)}
+/* ===== THEME USAMIMI PREVIEW (兔耳奶油 · うさみみホイップ · 预览版，配色取自主主题①) ===== */
+:root{
+ --paper:#FFF8F6; --grid-line:rgba(244,143,172,.18);
+ --pink:#F48FAC; --pink-deep:#EE789F; --pink-soft:#FFE9F0;
+ --emerald:#F48FAC; --emerald-d:#D9638C; --emerald-dd:#C24E77;
+ --amber:#F7C97A; --tape-yellow:#F2D28F;
+ --ink:#503840; --muted:#8A6A76; --muted-strong:#6F5360; --faint:#C9A5B0;
+ --card:#FFFFFF; --line:#F7CFDA;
+ --sh-card:0 6px 0 #E7A7B6, 0 0 0 3px rgba(255,255,255,.9);
+ --sh-paper:0 10px 22px rgba(231,167,182,.35);
+ --danger:#E25A78;
+}
+body{background:#FFF8F6}
+#console{background:radial-gradient(560px 420px at 0% 0%,rgba(249,163,190,.42),transparent 66%),radial-gradient(640px 480px at 12% 100%,rgba(201,180,244,.40),transparent 68%),radial-gradient(560px 460px at 100% 34%,rgba(255,201,222,.55),transparent 70%),radial-gradient(rgba(244,143,172,.20) 1.5px,transparent 1.6px) 0 0/24px 24px,linear-gradient(155deg,#FFF1F5 0%,#FFF8F6 42%,#FFEDEF 100%)!important}
+#console::before{background:linear-gradient(rgba(255,217,230,.30),rgba(255,248,246,.22)),url("/assets/anime-room.jpg") center top/cover no-repeat!important;opacity:.86!important;filter:saturate(1.05) brightness(1.03)}
+#console::after{background-image:radial-gradient(rgba(244,143,172,.16) 1.4px,transparent 1.5px)!important;background-size:24px 24px!important}
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:150px;background:radial-gradient(circle at 30px 150px,#FFE3EC 70px,transparent 72px) 0 0/120px 150px repeat-x;opacity:.9;z-index:0;pointer-events:none}
+.c-top{background:rgba(255,248,246,.88)!important;border-bottom:1.5px dashed #F9CBD7!important}
+.c-side{background:linear-gradient(168deg,rgba(255,255,255,.96),rgba(255,233,242,.93) 45%,rgba(255,246,239,.96))!important;border:2.5px solid #fff!important;border-radius:30px!important;box-shadow:0 6px 0 #E7A7B6,0 0 0 2px #F7CFDA,0 22px 44px rgba(231,167,182,.35)!important}
+.c-nav{background:rgba(255,255,255,.72)!important;border:2px dashed #F9CBD7!important;border-radius:20px!important}
+.c-nav button{border-radius:999px!important;border:2px solid #F9CBD7!important;background:#fff!important;color:#8A6A76!important;box-shadow:0 3px 0 #FBE0E6}
+.c-nav button.on{background:linear-gradient(135deg,#F9A3BE,#F078A0)!important;border-color:#fff!important;color:#fff!important;box-shadow:0 4px 0 #E7A7B6,0 0 0 2px #F48FAC!important}
+.c-nav button.on::after,.c-nav button.on::before{display:none!important}
+.c-nav button.on .ic{color:#fff!important}
+.traffic-card{background:linear-gradient(160deg,#FFF6F9,#FFF9F4 60%,#F6F0FF)!important;border:2px solid #fff!important;border-radius:22px!important;box-shadow:0 5px 0 #F7CFDA,0 10px 22px rgba(231,167,182,.22)!important}
+.card{background:#fff!important;border:2px solid #F7CFDA!important;border-radius:30px!important;box-shadow:0 6px 0 #E7A7B6,0 0 0 3px rgba(255,255,255,.9)!important;backdrop-filter:none!important;position:relative}
+.card::before{content:"";position:absolute;left:22px;top:-13px;width:17px;height:28px;border-radius:13px 13px 5px 5px;background:#FBD1DC;border:2px solid #fff;transform:rotate(-14deg);z-index:2;pointer-events:none}
+.card::after{content:"";position:absolute;left:42px;top:-14px;width:17px;height:28px;border-radius:13px 13px 5px 5px;background:#FBD1DC;border:2px solid #fff;transform:rotate(12deg);z-index:2;pointer-events:none}
+.stats{gap:14px!important}
+.stat{background:#fff!important;border:2px solid #F7CFDA!important;border-radius:22px!important;box-shadow:0 6px 0 #E7A7B6,0 0 0 3px rgba(255,255,255,.9)!important;position:relative;overflow:visible!important;backdrop-filter:none!important}
+.stat::before,.stat::after{content:"";position:absolute;top:-13px;width:17px;height:28px;border-radius:13px 13px 5px 5px;background:#FBD1DC;border:2px solid #fff;z-index:2;pointer-events:none}
+.stat::before{left:16px;transform:rotate(-14deg)}.stat::after{left:36px;transform:rotate(12deg)}
+.stat span{padding-left:34px!important}
+.stat strong{color:#503840!important}
+.tunnel{background:rgba(255,255,255,.97)!important;border:2px solid #F7CFDA!important;border-radius:30px!important;box-shadow:0 6px 0 #E7A7B6,0 0 0 3px rgba(255,255,255,.9)!important;backdrop-filter:none!important;position:relative}
+.tunnel::before,.tunnel::after{content:"";position:absolute;top:-15px;width:20px;height:32px;border-radius:15px 15px 6px 6px;background:#F9B5C9;border:2.5px solid #fff;box-shadow:0 2px 0 #E7A7B6;z-index:2;pointer-events:none}
+.tunnel::before{left:26px;transform:rotate(-15deg)}.tunnel::after{left:54px;transform:rotate(13deg);background:#FBD1DC}
+.tunnel-head h4{font-family:var(--font-title);color:#503840!important}
+.rule{background:#FFF8FA!important;border:1.5px solid #FFE0E9!important;border-radius:12px!important;padding:6px 10px!important;margin:6px 0!important}
+.rule .type{background:#F48FAC!important;color:#fff!important;border-radius:7px!important}
+.primary-btn{background:linear-gradient(135deg,#F9A3BE,#EF6E9B)!important;border-bottom:3px solid #D88BA4!important;color:#fff!important;box-shadow:0 8px 18px rgba(231,111,143,.30)!important;border-radius:999px!important;font-weight:700}
+.ghost-btn{border:1.5px solid #F7CFDA!important;color:#D9638C!important;border-radius:999px!important;background:#fff!important}
+.ghost-btn:hover{border-color:#F48FAC!important;color:#B84A7A!important}
+.side-ribbon{color:#D9638C!important;background:linear-gradient(90deg,transparent,rgba(255,227,239,.95) 20%,rgba(255,227,239,.95) 80%,transparent)!important}
+.side-tpl-btn{background:linear-gradient(135deg,#FFE9F0,#FFF3EE)!important;color:#D9638C!important;border:1.5px solid #F9CBD7!important;border-radius:999px!important}
+.pill{background:#FFE9F0!important;color:#D9638C!important}
+.hero,.auth-card,.modal-card,.music-panel{background:#fff!important;border:2px solid #F7CFDA!important;border-radius:30px!important;box-shadow:0 6px 0 #E7A7B6,0 0 0 3px rgba(255,255,255,.9)!important}
