@@ -14,6 +14,29 @@ namespace LanqiaoPlay
             ServerConfig.Init(args);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            if (args.Length >= 2 && args[0] == "--render")
+            {
+                string backup = AutoLogin.LoadToken(); AutoLogin.ClearToken();
+                try
+                {
+                    using (var f = new HandbookForm())
+                    {
+                        f.StartPosition = FormStartPosition.Manual; f.Location = new System.Drawing.Point(-2000, -2000);
+                        f.Show(); Application.DoEvents();
+                        var t0 = DateTime.Now; while ((DateTime.Now - t0).TotalMilliseconds < 900) { Application.DoEvents(); System.Threading.Thread.Sleep(40); }
+                        using (var bmp = new System.Drawing.Bitmap(f.ClientSize.Width, f.ClientSize.Height))
+                        {
+                            f.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, f.ClientSize.Width, f.ClientSize.Height));
+                            bmp.Save(args[1], System.Drawing.Imaging.ImageFormat.Png);
+                        }
+                        f.Close();
+                    }
+                }
+                catch (Exception ex) { try { File.WriteAllText(args[1] + ".err.txt", ex.ToString()); } catch { } }
+                finally { if (backup != "") AutoLogin.SaveToken(backup); }
+                return;
+            }
+
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
             Application.ThreadException += (s2, e2) => { try { System.IO.File.AppendAllText(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "lanqiao-play-client", "crash.log"), DateTime.Now.ToString("s") + " " + e2.Exception + "\r\n"); } catch { } MessageBox.Show("出了点小问题：" + e2.Exception.Message + "\n（详情已写入 crash.log）", "岚桥 LANQIAO"); };
             Application.Run(new HandbookForm());

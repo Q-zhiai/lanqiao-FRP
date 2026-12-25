@@ -28,6 +28,7 @@ namespace LanqiaoPlay
 
         private static string titleFamily = "Microsoft YaHei UI";
         private static PrivateFontCollection pfcKeep;
+        private static FontFamily titleFF;
         private static bool fontsReady;
 
         public static void InitFonts()
@@ -54,7 +55,7 @@ namespace LanqiaoPlay
                     var pfc = new PrivateFontCollection();
                     pfc.AddFontFile(fp);
                     pfcKeep = pfc;
-                    if (pfc.Families.Length > 0) titleFamily = pfc.Families[0].Name;
+                    if (pfc.Families.Length > 0) { titleFF = pfc.Families[0]; titleFamily = titleFF.Name; }
                 }
             }
             catch { }
@@ -63,8 +64,12 @@ namespace LanqiaoPlay
         public static Font Title(float px, FontStyle style = FontStyle.Regular)
         {
             InitFonts();
-            try { return new Font(titleFamily, px, style, GraphicsUnit.Pixel); }
-            catch { return new Font("Microsoft YaHei UI", px, style, GraphicsUnit.Pixel); }
+            if (titleFF != null)
+            {
+                try { return new Font(titleFF, px, style, GraphicsUnit.Pixel); } catch { }
+                try { return new Font(titleFF, px, FontStyle.Regular, GraphicsUnit.Pixel); } catch { }
+            }
+            return new Font("Microsoft YaHei UI", px, style, GraphicsUnit.Pixel);
         }
 
         public static Font Body(float px, FontStyle style = FontStyle.Regular)
@@ -115,40 +120,70 @@ namespace LanqiaoPlay
             FillRound(g, c, new RectangleF(r.X + dx, r.Y + dy, r.Width, r.Height), rad);
         }
 
+
+        /// <summary>把图片按「居中裁切填充」画进目标矩形（可按 focus 偏移 0..1），不拉伸。</summary>
+        public static void DrawCropped(Graphics g, Image img, RectangleF dest, float fx = 0.5f, float fy = 0.5f)
+        {
+            if (img == null) return;
+            float dw = img.Width, dh = img.Height;
+            float scale = Math.Max(dest.Width / dw, dest.Height / dh);
+            float sw = dest.Width / scale, sh = dest.Height / scale;
+            float sx = (dw - sw) * fx, sy = (dh - sh) * fy;
+            if (sx < 0) sx = 0; if (sy < 0) sy = 0;
+            var old = g.Save();
+            g.SetClip(dest, System.Drawing.Drawing2D.CombineMode.Intersect);
+            g.DrawImage(img, new[] { new PointF(dest.X, dest.Y), new PointF(dest.Right, dest.Y), new PointF(dest.X, dest.Bottom) }, new RectangleF(sx, sy, sw, sh), GraphicsUnit.Pixel);
+            g.Restore(old);
+        }
+
+        public static void DrawCircleImage(Graphics g, Image img, RectangleF dest, float fx = 0.5f, float fy = 0.35f)
+        {
+            if (img == null) return;
+            using (var gp = new GraphicsPath())
+            {
+                gp.AddEllipse(dest);
+                var old = g.Save();
+                g.SetClip(gp, System.Drawing.Drawing2D.CombineMode.Intersect);
+                DrawCropped(g, img, dest, fx, fy);
+                g.Restore(old);
+            }
+        }
+
         // ---------------- 过桥小云 Logo（按 A8 的 64×64 视口等比缩放） ----------------
         public static void DrawLogo(Graphics g, RectangleF r)
         {
             var old = g.Save();
-            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.SmoothingMode = SmoothingMode.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             float sx = r.Width / 64f, sy = r.Height / 64f;
-            g.TranslateTransform(r.X, r.Y);
-            g.ScaleTransform(sx, sy);
-
-            // 桥身（拱形带）
+            g.TranslateTransform(r.X, r.Y); g.ScaleTransform(sx, sy);
             using (var bridge = new GraphicsPath())
             {
-                bridge.AddBezier(5, 47, 23, 25, 41, 25, 59, 47);
-                bridge.AddLine(59, 52.5f, 59, 52.5f);
-                bridge.AddBezier(59, 52.5f, 41, 32.2f, 23, 32.2f, 5, 52.5f);
+                bridge.AddBezier(9, 49, 18, 31, 46, 31, 55, 49);
+                bridge.AddLine(55, 49, 46, 49);
+                bridge.AddBezier(46, 49, 40, 40, 24, 40, 18, 49);
                 bridge.CloseFigure();
-                using (var b = new SolidBrush(Mint)) g.FillPath(b, bridge);
-                using (var pen = new Pen(MintDeep, 2.6f) { LineJoin = LineJoin.Round }) g.DrawPath(pen, bridge);
+                using (var b = new SolidBrush(C("#2FD39A"))) g.FillPath(b, bridge);
             }
-            // 云朵
-            using (var b = new SolidBrush(Paper)) using (var pen = new Pen(LinePink, 2f))
+            using (var cloud = new GraphicsPath())
             {
-                g.FillEllipse(b, 15.6f, 27.2f, 14.8f, 13.6f); g.DrawEllipse(pen, 15.6f, 27.2f, 14.8f, 13.6f);
-                g.FillEllipse(b, 22.5f, 19.9f, 18f, 17.2f); g.DrawEllipse(pen, 22.5f, 19.9f, 18f, 17.2f);
-                g.FillEllipse(b, 32.6f, 27.2f, 14.8f, 13.6f); g.DrawEllipse(pen, 32.6f, 27.2f, 14.8f, 13.6f);
-                g.FillRectangle(b, 19f, 34f, 28f, 7.4f);
-                using (var pen2 = new Pen(LinePink, 2.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
-                    g.DrawBezier(pen2, 33f, 20.5f, 33.6f, 16f, 36f, 13.9f, 39.2f, 13.9f);
+                cloud.StartFigure();
+                cloud.AddBezier(18, 35, 11, 35, 11, 26, 17, 24);
+                cloud.AddBezier(17, 24, 16, 17, 25, 14, 30, 19);
+                cloud.AddBezier(30, 19, 35, 13, 44, 16, 44, 23);
+                cloud.AddBezier(44, 23, 52, 23, 53, 33, 46, 35);
+                cloud.CloseFigure();
+                using (var b = new SolidBrush(Paper)) g.FillPath(b, cloud);
+                using (var pen = new Pen(C("#0B7A56"), 1.6f) { LineJoin = LineJoin.Round }) g.DrawPath(pen, cloud);
             }
-            // 小眼睛 + 腮红
-            using (var b = new SolidBrush(C("#4A3F45"))) { g.FillEllipse(b, 24.5f, 32.1f, 3f, 3f); g.FillEllipse(b, 35.5f, 32.1f, 3f, 3f); }
-            using (var b = new SolidBrush(Color.FromArgb(204, 255, 143, 184))) { g.FillEllipse(b, 19.8f, 35.8f, 3.4f, 3.4f); g.FillEllipse(b, 39.8f, 35.8f, 3.4f, 3.4f); }
-            // 四角粉星
-            DrawStar4(g, 51.5f, 17.2f, 7.2f, C("#FF76A8"));
+            using (var b = new SolidBrush(TextC)) { g.FillEllipse(b, 25.9f, 25.9f, 2.2f, 2.2f); g.FillEllipse(b, 35.9f, 25.9f, 2.2f, 2.2f); }
+            using (var pen = new Pen(TextC, 0.9f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                g.DrawBezier(pen, 30, 29, 31, 30.6f, 33, 30.6f, 34, 29);
+            using (var b = new SolidBrush(Color.FromArgb(230, 255, 143, 184))) { g.FillEllipse(b, 19.7f, 27.7f, 4.6f, 2.6f); g.FillEllipse(b, 39.7f, 27.7f, 4.6f, 2.6f); }
+            using (var star = new GraphicsPath())
+            {
+                star.AddPolygon(new[] { new PointF(52, 5), new PointF(54, 10), new PointF(59, 12), new PointF(54, 14), new PointF(52, 19), new PointF(50, 14), new PointF(45, 12), new PointF(50, 10) });
+                using (var b = new SolidBrush(PinkDeep)) g.FillPath(b, star);
+            }
             g.Restore(old);
         }
 

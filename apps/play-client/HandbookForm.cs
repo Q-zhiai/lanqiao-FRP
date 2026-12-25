@@ -85,28 +85,33 @@ namespace LanqiaoPlay
         void BuildAuth()
         {
             authPanel = new Panel { Size = new Size(600, 566), Location = new Point(340, 112), BackColor = Hb.Paper };
-            authPanel.Paint += (s, e) => { try { var gg = e.Graphics; gg.SmoothingMode = SmoothingMode.AntiAlias; gg.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; DrawAuthCard(gg); } catch (Exception ex) { try { e.Graphics.Clear(Hb.Paper); Hb.Text(e.Graphics, "登录界面绘制出错：" + ex.Message, Hb.Body(12f), Color.FromArgb(190, 60, 60), new RectangleF(20, 20, 560, 60)); } catch { } } };
-            emailBox = MkBox(126, 204, 348); passBox = MkBox(126, 258, 348); passBox.UseSystemPasswordChar = true; codeBox = MkBox(126, 312, 200);
+            using (var gp = Hb.Round(new RectangleF(0, 0, 600, 566), 28)) authPanel.Region = new System.Drawing.Region(gp);
+            authPanel.Paint += (s, e) => { try { var gg = e.Graphics; gg.SmoothingMode = SmoothingMode.AntiAlias; gg.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; gg.PixelOffsetMode = PixelOffsetMode.HighQuality; DrawAuthCard(gg); } catch (Exception ex) { try { e.Graphics.Clear(Hb.Paper); Hb.Text(e.Graphics, "登录界面绘制出错：" + ex.Message, Hb.Body(12f), Color.FromArgb(190, 60, 60), new RectangleF(20, 20, 560, 60)); } catch { } } };
+            emailBox = MkBox(66, 230, 470); passBox = MkBox(66, 290, 320); passBox.UseSystemPasswordChar = true; codeBox = MkBox(66, 350, 470);
+            emailBox.Enter += (s, e) => { authFocus = 0; authPanel.Invalidate(); }; passBox.Enter += (s, e) => { authFocus = 1; authPanel.Invalidate(); }; codeBox.Enter += (s, e) => { authFocus = 2; authPanel.Invalidate(); };
+            emailBox.Leave += (s, e) => { authFocus = -1; authPanel.Invalidate(); }; passBox.Leave += (s, e) => { authFocus = -1; authPanel.Invalidate(); }; codeBox.Leave += (s, e) => { authFocus = -1; authPanel.Invalidate(); };
             authPanel.Controls.AddRange(new Control[] { emailBox, passBox, codeBox });
             passBox.KeyDown += async (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; await DoLogin(); } };
             codeBox.KeyDown += async (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; await DoCodeLogin(); } };
             authPanel.MouseClick += (s, e) =>
             {
                 var p = new PointF(e.X, e.Y);
-                if (R(110, 366, 380, 52).Contains(p)) _ = DoLogin();
-                else if (R(110, 430, 380, 42).Contains(p)) _ = DoCodeLogin();
-                else if (R(354, 304, 136, 40).Contains(p)) _ = SendLoginCode();
-                else if (R(110, 482, 380, 24).Contains(p)) OpenWeb("/");
-                else if (R(110, 508, 380, 24).Contains(p)) OpenWeb("/");
+                if (R(48, 410, 322, 52).Contains(p)) _ = DoLogin();
+                else if (R(386, 410, 166, 52).Contains(p)) _ = DoCodeLogin();
+                else if (R(404, 278, 148, 48).Contains(p)) _ = SendLoginCode();
+                else if (R(48, 482, 150, 24).Contains(p)) OpenWeb("/");
+                else if (R(210, 482, 150, 24).Contains(p)) OpenWeb("/");
+                else if (R(400, 482, 152, 24).Contains(p)) OpenWeb("/");
             };
             authPanel.MouseMove += (s, e) =>
             {
                 var p = new PointF(e.X, e.Y);
-                bool hit = R(110, 366, 380, 52).Contains(p) || R(110, 430, 380, 42).Contains(p) || R(354, 304, 136, 40).Contains(p) || R(110, 482, 380, 24).Contains(p) || R(110, 508, 380, 24).Contains(p);
+                bool hit = R(48, 410, 322, 52).Contains(p) || R(386, 410, 166, 52).Contains(p) || R(404, 278, 148, 48).Contains(p) || R(48, 482, 504, 24).Contains(p);
                 authPanel.Cursor = hit ? Cursors.Hand : Cursors.Default;
             };
             Controls.Add(authPanel);
         }
+        int authFocus = -1;
         static RectangleF R(float x, float y, float w, float h) { return new RectangleF(x, y, w, h); }
         TextBox MkBox(int x, int y, int w)
         {
@@ -114,63 +119,63 @@ namespace LanqiaoPlay
         }
         void DrawAuthCard(Graphics g)
         {
-            var card = new RectangleF(2, 3, 596, 560);
-            Hb.FillRound(g, Color.FromArgb(255, 246, 225, 234), new RectangleF(6, 9, 596, 560), 30);
-            Hb.FillStrokeRound(g, Hb.Paper, Color.FromArgb(255, 182, 209), card, 30, 2.6f);
-            using (var pen = new Pen(Color.FromArgb(150, 255, 158, 196), 1.6f) { DashStyle = DashStyle.Dash })
-            using (var gp = Hb.Round(new RectangleF(12, 13, 576, 540), 24)) g.DrawPath(pen, gp);
-            // 顶部和纸胶带
-            var st = g.Save(); g.TranslateTransform(300, 14); g.RotateTransform(-3);
-            for (int i = -5; i < 5; i++) { using (var bb = new SolidBrush(i % 2 == 0 ? Color.FromArgb(255, 182, 209) : Color.White)) g.FillRectangle(bb, i * 10, -10, 10, 20); }
+            // 卡片整体：纸白底 + 1px 粉线（圆角由 Panel.Region 裁切）
+            var cardR = new RectangleF(0.5f, 0.5f, 599, 565);
+            using (var gp = Hb.Round(cardR, 28)) using (var pen = new Pen(Hb.LinePink, 1f)) g.DrawPath(pen, gp);
+            var clip = g.Clip;
+            using (var cardPath = Hb.Round(new RectangleF(0, 0, 600, 566), 28)) g.SetClip(cardPath, System.Drawing.Drawing2D.CombineMode.Intersect);
+            // 顶部和纸胶带：246,-9,108,26 旋转 -4°，#FFE3EF 底 + 四条粉竖纹
+            var st = g.Save(); g.TranslateTransform(300, 4); g.RotateTransform(-4);
+            Hb.FillRound(g, Color.FromArgb(255, 227, 239), new RectangleF(-54, -14, 108, 26), 3);
+            using (var bb = new SolidBrush(Color.FromArgb(255, 182, 209))) for (int k = -2; k <= 2; k++) g.FillRectangle(bb, k * 20 - 3, -14, 6, 26);
             g.Restore(st);
-            // Logo + 标题
-            Hb.DrawLogo(g, new RectangleF(262, 22, 76, 76));
-            Hb.Text(g, "岚桥 LANQIAO", Hb.Title(31f), Hb.TextC, new RectangleF(0, 100, 600, 38), StringAlignment.Center);
-            Hb.Text(g, "手账工作台 · 和网页版同一个账号，登录一次两边都自动进～", Hb.Body(11.5f), Color.FromArgb(184, 169, 178), new RectangleF(0, 140, 600, 20), StringAlignment.Center);
-            // 贴纸：左上圆头像 + 幽幽 + 左下拍立得
-            if (igChibi2 != null) { var es = g.Save(); using (var gp = new System.Drawing.Drawing2D.GraphicsPath()) { gp.AddEllipse(26, 34, 64, 64); g.SetClip(gp); using (var tb = new System.Drawing.TextureBrush(igChibi2)) g.FillRectangle(tb, 26, 26, 64, 80); g.Restore(es); using (var pen = new Pen(Color.White, 4f)) g.DrawEllipse(pen, 26, 34, 64, 64); using (var pen = new Pen(Hb.Pink, 1.8f)) g.DrawEllipse(pen, 24.5f, 32.5f, 67, 67); } }
-            Hb.DrawOnpu(g, new RectangleF(496, 22, 54, 64), false);
-            var opol = g.Save(); g.TranslateTransform(55, 500); g.RotateTransform(-6);
-            Hb.FillRound(g, Color.White, new RectangleF(-32, -40, 64, 80), 6);
-            if (igChibi1 != null) { using (var tb = new System.Drawing.TextureBrush(igChibi1)) { g.SetClip(new RectangleF(-27, -35, 54, 58)); g.FillRectangle(tb, -27, -35, 54, 62); g.ResetClip(); } } else Hb.FillRound(g, Hb.SoftPink, new RectangleF(-27, -35, 54, 58), 4);
-            Hb.Text(g, "加油 ♪", Hb.Title(9f), Color.FromArgb(184, 74, 122), new RectangleF(-30, 26, 60, 12), StringAlignment.Center);
-            g.Restore(opol);
-            // 输入区：标签 + 圆角底
-            string[] labels = { "邮箱", "密码" };
-            float[] ys = { 204, 258 };
-            for (int k = 0; k < 2; k++)
+            // 左上：Logo + 字标
+            Hb.DrawLogo(g, new RectangleF(48, 48, 56, 56));
+            Hb.Text(g, "岚桥", Hb.Title(32f), Hb.TextC, new RectangleF(118, 45, 120, 44));
+            using (var fEn = new Font("Microsoft YaHei UI", 11f, FontStyle.Bold, GraphicsUnit.Pixel)) Hb.Text(g, "L A N Q I A O", fEn, Hb.MintDeep, new RectangleF(121, 92, 160, 18));
+            Hb.Text(g, "手账工作台 · 与网页版同账号，登录后自动同步", Hb.Body(12f), Color.FromArgb(178, 74, 63, 69), new RectangleF(48, 132, 360, 22));
+            // 右上叠贴组：拍立得 + 圆头像 + 幽幽
+            var sp = g.Save(); g.TranslateTransform(499.5f, 104); g.RotateTransform(5);
+            Hb.FillRound(g, Color.FromArgb(36, 74, 63, 69), new RectangleF(-50, -58, 105, 132), 6);
+            Hb.FillRound(g, Color.White, new RectangleF(-52.5f, -66, 105, 132), 6);
+            Hb.DrawCropped(g, igChibi1, new RectangleF(-43.5f, -57, 87, 91), 0.5f, 0.45f);
+            Hb.Text(g, "今日もかわいい ♪", Hb.Body(9.5f, FontStyle.Bold), Color.FromArgb(184, 74, 122), new RectangleF(-48, 38, 96, 16), StringAlignment.Center);
+            g.Restore(sp);
+            using (var wb = new SolidBrush(Color.White)) g.FillEllipse(wb, 399, 113, 76, 76);
+            using (var pen = new Pen(Hb.LinePink, 1.4f)) g.DrawEllipse(pen, 400.5f, 114.5f, 73, 73);
+            Hb.DrawCircleImage(g, igChibi2, new RectangleF(406, 120, 62, 62), 0.5f, 0.12f);
+            var so = g.Save(); g.TranslateTransform(533, 181); g.RotateTransform(-6); Hb.DrawOnpu(g, new RectangleF(-23, -27, 46, 54), true); g.Restore(so);
+            // 输入框三行
+            for (int k = 0; k < 3; k++)
             {
-                Hb.Text(g, labels[k], Hb.Body(11.5f, FontStyle.Bold), Hb.Muted, new RectangleF(114, ys[k] - 22, 200, 16));
-                Hb.FillStrokeRound(g, Color.White, Color.FromArgb(255, 158, 196), new RectangleF(110, ys[k] - 8, 380, 40), 20, 1.8f);
+                float y = 218 + k * 60; float w = (k == 1) ? 344 : 504;
+                Hb.FillStrokeRound(g, Color.White, k == 0 && authFocus == k ? Hb.Mint : (authFocus == k ? Hb.Mint : Hb.LinePink), new RectangleF(48, y, w, 48), 14, authFocus == k ? 1.6f : 1f);
             }
-            Hb.Text(g, "邮箱验证码（选填，想用验证码登录时填）", Hb.Body(11.5f, FontStyle.Bold), Hb.Muted, new RectangleF(114, 282, 380, 16));
-            Hb.FillStrokeRound(g, Color.White, Color.FromArgb(255, 158, 196), new RectangleF(110, 304, 236, 40), 20, 1.8f);
-            var send = R(354, 304, 136, 40);
-            Hb.FillStrokeRound(g, Hb.Mint, Hb.MintDeep, send, 20, 2f);
-            Hb.Text(g, "发验证码", Hb.Title(15f), Color.White, send, StringAlignment.Center, StringAlignment.Center);
-            // 登录主按钮（粉渐变胶囊 + 厚阴影）
-            var lb = R(110, 366, 380, 52);
-            Hb.FillRound(g, Color.FromArgb(244, 190, 210), new RectangleF(lb.X, lb.Y + 5, lb.Width, lb.Height), 26);
-            using (var br = new LinearGradientBrush(new RectangleF(lb.X, lb.Y, lb.Width, lb.Height), Color.FromArgb(255, 158, 196), Color.FromArgb(247, 96, 154), 0f))
-            using (var gp = Hb.Round(lb, 26)) g.FillPath(br, gp);
-            using (var pen = new Pen(Hb.PinkDeep, 2f)) using (var gp = Hb.Round(lb, 26)) g.DrawPath(pen, gp);
-            Hb.Text(g, "登 录 ♪", Hb.Title(22f), Color.White, lb, StringAlignment.Center, StringAlignment.Center);
-            // 验证码登录（白底薄荷描边胶囊）
-            var cb = R(110, 430, 380, 42);
-            Hb.FillStrokeRound(g, Color.White, Hb.Mint, cb, 21, 2.2f);
-            Hb.Text(g, "邮箱验证码登录", Hb.Title(16.5f), Hb.MintDeep, cb, StringAlignment.Center, StringAlignment.Center);
+            // 发验证码按钮 404,278,148,48
+            var send = R(404, 278, 148, 48);
+            Hb.FillRound(g, Color.FromArgb(255, 227, 239), send, 14);
+            Hb.Text(g, "发送验证码", Hb.Body(13f, FontStyle.Bold), Hb.MintDeep, send, StringAlignment.Center, StringAlignment.Center);
+            // 主按钮「登录」48,410,322,52 R18 #FF76A8
+            var lb = R(48, 410, 322, 52);
+            Hb.FillRound(g, Color.FromArgb(60, 247, 96, 154), new RectangleF(lb.X, lb.Y + 4, lb.Width, lb.Height), 18);
+            Hb.FillRound(g, Color.FromArgb(255, 118, 168), lb, 18);
+            Hb.Text(g, "登 录", Hb.Body(16f, FontStyle.Bold), Color.White, lb, StringAlignment.Center, StringAlignment.Center);
+            // 次按钮「验证码登录」386,410,166,52 R18 #FFE3EF
+            var cb = R(386, 410, 166, 52);
+            Hb.FillRound(g, Color.FromArgb(255, 227, 239), cb, 18);
+            Hb.Text(g, "验证码登录", Hb.Body(14f, FontStyle.Bold), Hb.MintDeep, cb, StringAlignment.Center, StringAlignment.Center);
             // 底部链接
-            Hb.Text(g, "还没有账号？→ 去网页版注册", Hb.Body(12f, FontStyle.Bold), Color.FromArgb(184, 74, 122), R(110, 482, 380, 22), StringAlignment.Center, StringAlignment.Center);
-            Hb.Text(g, "忘记密码？→ 在网页版用邮箱重置", Hb.Body(11.5f), Hb.PinkDeep, R(110, 508, 380, 22), StringAlignment.Center, StringAlignment.Center);
-            // 提示（toast）
-            if (toast != "" && (DateTime.Now - toastAt).TotalSeconds <= 5)
-            {
-                bool ok = toast.Contains("已发送");
-                var tip = R(120, 532, 360, 20);
-                Hb.FillRound(g, ok ? Color.FromArgb(227, 251, 241) : Color.FromArgb(255, 236, 236), tip, 10);
-                Hb.Text(g, toast.Length > 34 ? toast.Substring(0, 34) + "…" : toast, Hb.Body(11f, FontStyle.Bold), ok ? Hb.MintDeep : Color.FromArgb(190, 60, 60), tip, StringAlignment.Center, StringAlignment.Center);
-            }
-            else Hb.Text(g, "内置 frpc 引擎 · 自动登录已就绪 · 幽幽在左下等你 ♪", Hb.Body(10.5f), Color.FromArgb(180, 170, 160), R(110, 532, 380, 18), StringAlignment.Center, StringAlignment.Center);
+            Hb.Text(g, "注册账号", Hb.Body(11f, FontStyle.Bold), Hb.MintDeep, R(48, 482, 150, 22));
+            Hb.Text(g, "忘记密码？", Hb.Body(11f, FontStyle.Bold), Hb.MintDeep, R(210, 482, 150, 22));
+            Hb.Text(g, "打开网页版 →", Hb.Body(11f, FontStyle.Bold), Hb.MintDeep, R(400, 482, 152, 22), StringAlignment.Far);
+            // 提示条 48,522,504,24 R12 #F3CF85 25%
+            var tip = R(48, 522, 504, 24);
+            string tmsg = (toast != "" && (DateTime.Now - toastAt).TotalSeconds <= 5) ? toast : "内置 frpc 引擎 · 自动登录已就绪 · 幽幽在右上陪你 ♪";
+            if (tmsg.Length > 40) tmsg = tmsg.Substring(0, 40) + "…";
+            bool ok = tmsg.Contains("已发送");
+            Hb.FillRound(g, ok ? Color.FromArgb(60, 47, 211, 154) : Color.FromArgb(64, 243, 207, 133), tip, 12);
+            Hb.Text(g, tmsg, Hb.Body(10.5f), ok ? Hb.MintDeep : Hb.TextC, tip, StringAlignment.Center, StringAlignment.Center);
+            g.Clip = clip;
         }
         Button Btn(string text, Point loc, Size size, Color bg, Color fg, Action onClick)
         {
@@ -241,8 +246,8 @@ namespace LanqiaoPlay
             using (var wb = new LinearGradientBrush(ClientRectangle, Color.FromArgb(170, 255, 253, 247), Color.FromArgb(120, 255, 253, 247), 90f)) g.FillRectangle(wb, ClientRectangle);
             DrawDots(g);
             // 飘浮小贴纸
-            Hb.DrawOnpu(g, new RectangleF(150, 610, 70, 84), true);
-            Hb.Text(g, "幽幽：点这里登录后就能点歌啦 ♪", Hb.Title(13f), Color.FromArgb(184, 74, 122), new RectangleF(232, 644, 360, 24));
+            Hb.DrawOnpu(g, new RectangleF(118, 628, 70, 84), true);
+            Hb.Text(g, "幽幽：点我点歌 ♪", Hb.Title(13f), Color.FromArgb(184, 74, 122), new RectangleF(196, 660, 140, 24));
             using (var bb = new SolidBrush(Color.FromArgb(48, 255, 158, 196))) { g.FillEllipse(bb, 980, 130, 46, 46); g.FillEllipse(bb, 1100, 640, 30, 30); g.FillEllipse(bb, 90, 120, 26, 26); }
         }
 
