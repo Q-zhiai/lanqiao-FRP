@@ -186,3 +186,56 @@ input,textarea,select{border-radius:14px!important}
   .card{margin-bottom:8px!important;padding:12px 14px!important}
   .stats .stat strong{font-size:20px!important}
 }
+
+/* ===== v5：宽屏铺满 & 侧栏不裁切 & 手机端修复 ===== */
+@media(min-width:1120px){
+  .c-layout > #view, .c-layout > main{flex:1 1 auto!important;width:auto!important;max-width:none!important;min-width:0!important;padding-right:170px!important}
+  #view{flex:1 1 auto!important;max-width:none!important;min-width:0!important}
+}
+@media(min-width:1500px){
+  .c-layout > #view, .c-layout > main,#view{padding-right:210px!important}
+}
+.c-layout > #view > *, #view > .card, #view .stats{max-width:none!important}
+.c-side{height:auto!important;max-height:none!important;overflow:visible!important}
+.traffic-card{overflow:visible!important;height:auto!important;display:block!important}
+.traffic-card > *{opacity:1!important;visibility:visible!important}
+#console::before{width:min(34vw,430px)!important}
+/* ---- 手机端 ---- */
+@media(max-width:760px){
+  body,#console{background:linear-gradient(165deg,#FFF4FA 0%,#FFF8FB 40%,#EEF8FF 100%)!important;color:#4A3B55!important}
+  .c-top{background:rgba(255,248,252,.96)!important;height:auto!important;min-height:56px!important;padding:8px 12px!important;flex-wrap:nowrap!important;gap:6px!important}
+  .c-top .brand{gap:7px!important;min-width:0}
+  .c-top .brand .mark{width:38px!important;height:38px!important;min-width:38px!important;flex:0 0 38px!important}
+  .c-top .brand .mark svg{width:38px!important;height:38px!important}
+  .c-top .brand .bname{font-size:21px!important}
+  .c-top .brand .bname small{font-size:8.5px!important;letter-spacing:.5px!important}
+  .c-top-right{gap:5px!important;flex-wrap:nowrap!important}
+  .c-top-right > *:first-child{display:none!important}
+  .c-layout{display:block!important;padding:10px 10px 96px!important}
+  .c-side{display:none!important}
+  .m-nav{background:rgba(255,248,252,.96)!important;border-bottom:1.5px solid #F6D6E4!important;padding:8px!important;gap:6px!important}
+  .m-nav button{background:#fff!important;color:#6E5E82!important;border:1.5px solid #DCEBFA!important;border-radius:16px!important;box-shadow:0 3px 0 #EAF3FC!important;min-width:0!important;padding:6px 4px!important;height:48px!important;font-size:11.5px!important;overflow:hidden!important;white-space:nowrap!important}
+  .m-nav button.on,.m-nav button.active{background:linear-gradient(135deg,#F9A8C2,#EE7EA4 55%,#8FC4EE)!important;color:#fff!important;border-color:#fff!important;box-shadow:0 4px 0 #E3A4BD!important}
+  #view{color:#5A4A6A!important;padding-bottom:86px!important}
+  .card,.tunnel,.stat,.ov-banner,.music-panel{background:#fff!important;color:#4A3B55!important;border:2px solid #fff!important;border-radius:22px!important;box-shadow:0 5px 0 rgba(244,143,172,.2),0 12px 22px rgba(127,184,229,.14)!important}
+  .card h2,.card h3,.card h4,.tunnel-head h4,.card b,.card strong,.card p,.card span,.card li,.card small,.card div{color:#5A4A6A!important}
+  .card h2,.card h3,.card h4,.tunnel-head h4,.card strong{color:#4A3B55!important}
+  .rule{background:linear-gradient(90deg,#FFF7FA,#F4FAFF)!important;border:1.5px solid #EBF2FB!important}
+  .rule .type,.pill,.primary-btn,.primary-btn *{color:#fff!important}
+  .primary-btn,.ghost-btn{box-shadow:0 4px 0 #DB9DB9!important}
+  .ghost-btn{color:#D9638C!important;background:#fff!important;box-shadow:0 3px 0 #FFE1EA!important}
+  .music-ball{left:10px!important;bottom:12px!important;width:48px!important;height:48px!important;z-index:60!important}
+  .music-ball .mb-note{width:20px!important;height:20px!important;font-size:12px!important}
+  .nebula-fx .nf-cloud{opacity:.5}
+  .nebula-fx .nf-petal:nth-child(n+9){display:none}
+}
+
+/* v5b: 手机顶栏只保留头像+退出，隐藏挤压按钮与模板按钮 */
+@media(max-width:760px){
+  .c-top-right > *:not(:nth-last-child(1)):not(:nth-last-child(2)){display:none!important}
+  .c-top-right{padding-right:2px!important}
+  .c-top-right .c-user,.c-top-right .user{max-width:64px!important;overflow:hidden!important}
+  .top-tpl-btn{display:none!important}
+  .c-top .brand{flex:1 1 auto!important}
+  body{overflow-x:hidden!important}
+}
