@@ -63,29 +63,33 @@ namespace LanqiaoPlay
         }
 
         static readonly Dictionary<string, Font> fontCache = new Dictionary<string, Font>();
+        /// <summary>字号倍率：主界面用更大的字，登录页保持 1.0。</summary>
+        public static float BodyK = 1f; public static float TitleK = 1f;
 
         public static Font Title(float px, FontStyle style = FontStyle.Regular)
         {
             InitFonts();
-            string key = "T|" + px.ToString("0.##") + "|" + (int)style;
+            float ep = px * TitleK;
+            string key = "T|" + px.ToString("0.##") + "|" + ep.ToString("0.##") + "|" + (int)style;
             Font f; if (fontCache.TryGetValue(key, out f)) return f;
             try
             {
                 if (titleFF != null)
                 {
-                    try { f = new Font(titleFF, px, style, GraphicsUnit.Pixel); } catch { f = new Font(titleFF, px, FontStyle.Regular, GraphicsUnit.Pixel); }
+                    try { f = new Font(titleFF, ep, style, GraphicsUnit.Pixel); } catch { f = new Font(titleFF, ep, FontStyle.Regular, GraphicsUnit.Pixel); }
                 }
-                else f = new Font("Microsoft YaHei UI", px, style, GraphicsUnit.Pixel);
+                else f = new Font("Microsoft YaHei UI", ep, style, GraphicsUnit.Pixel);
             }
-            catch { f = new Font("Microsoft YaHei UI", px, style, GraphicsUnit.Pixel); }
+            catch { f = new Font("Microsoft YaHei UI", ep, style, GraphicsUnit.Pixel); }
             fontCache[key] = f; return f;
         }
 
         public static Font Body(float px, FontStyle style = FontStyle.Regular)
         {
-            string key = "B|" + px.ToString("0.##") + "|" + (int)style;
+            float ep = px * BodyK;
+            string key = "B|" + px.ToString("0.##") + "|" + ep.ToString("0.##") + "|" + (int)style;
             Font f; if (fontCache.TryGetValue(key, out f)) return f;
-            f = new Font("Microsoft YaHei UI", px, style, GraphicsUnit.Pixel);
+            f = new Font("Microsoft YaHei UI", ep, style, GraphicsUnit.Pixel);
             fontCache[key] = f; return f;
         }
 

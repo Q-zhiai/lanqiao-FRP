@@ -40,7 +40,8 @@ namespace LanqiaoPlay
                     {
                         f.StartPosition = FormStartPosition.Manual; f.Location = new System.Drawing.Point(-2000, -2000);
                         f.Show(); Application.DoEvents();
-                        var t0 = DateTime.Now; while ((DateTime.Now - t0).TotalMilliseconds < 900) { Application.DoEvents(); System.Threading.Thread.Sleep(40); }
+                        if (args.Length >= 3 && args[2] == "max") { f.WindowState = FormWindowState.Maximized; Application.DoEvents(); }
+                        var t0 = DateTime.Now; while ((DateTime.Now - t0).TotalMilliseconds < 1400) { Application.DoEvents(); System.Threading.Thread.Sleep(40); }
                         using (var bmp = new System.Drawing.Bitmap(f.ClientSize.Width, f.ClientSize.Height))
                         {
                             f.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, f.ClientSize.Width, f.ClientSize.Height));

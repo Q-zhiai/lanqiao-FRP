@@ -28,6 +28,7 @@ namespace LanqiaoPlay
         TrafficDto traffic; bool busy; string engineMsg = "";
         readonly Dictionary<string, RectangleF> hits = new Dictionary<string, RectangleF>();
         readonly Timer timer = new Timer { Interval = 50 };
+        float uiScale = 1f, uiOx = 0f, uiOy = 0f;
         int animTick; string authMode = "password"; string authHover = ""; string winHover = ""; bool musicPlaying; string musicNow = ""; int authFocus = -1; string srvStatus = ""; int srvMs = 0; bool pinging;
         Panel authPanel; TextBox emailBox, passBox, codeBox; Label authMsg; Button loginBtn;
         Image igHero, igRoom, igChibi1, igChibi2;
@@ -45,6 +46,7 @@ namespace LanqiaoPlay
             frp.StateChanged += r => { InvokeIfNeeded(() => { if (!r) activeTun = null; Invalidate(); }); };
             frp.Log += l => { InvokeIfNeeded(() => { logs.Add(l); if (logs.Count > 60) logs.RemoveAt(0); Invalidate(); }); };
             BuildAuth();
+            UpdateLayout();
             timer.Tick += (s, e) => { animTick++; if (animTick % 300 == 0 && authPanel != null && authPanel.Visible && !pinging) _ = PingServerAsync(); if (toast != "" && (DateTime.Now - toastAt).TotalSeconds > 3.5) toast = ""; if (authPanel != null && authPanel.Visible) { authPanel.Invalidate(); } else if (musicPlaying || toast != "") Invalidate(); };
             timer.Start();
             AutoLogin.RegisterProtocol();
@@ -90,18 +92,18 @@ namespace LanqiaoPlay
         void BuildAuth()
         {
             authPanel = new BufferedPanel { Size = new Size(600, 660), Location = new Point(340, 70), BackColor = Hb.Paper };
-            using (var gp = Hb.Round(new RectangleF(0, 0, 600, 660), 30)) authPanel.Region = new System.Drawing.Region(gp);
-            authPanel.Paint += (s, e) => { try { var gg = e.Graphics; gg.SmoothingMode = SmoothingMode.AntiAlias; gg.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; gg.PixelOffsetMode = PixelOffsetMode.HighQuality; DrawAuthCard(gg); } catch (Exception ex) { try { e.Graphics.Clear(Hb.Paper); Hb.Text(e.Graphics, "登录界面绘制出错：" + ex.Message, Hb.Body(13f), Color.FromArgb(190, 60, 60), new RectangleF(20, 20, 560, 60)); } catch { } } };
+            
+            authPanel.Paint += (s, e) => { try { var gg = e.Graphics; gg.SmoothingMode = SmoothingMode.AntiAlias; gg.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; gg.PixelOffsetMode = PixelOffsetMode.HighQuality; gg.ScaleTransform(uiScale, uiScale); Hb.BodyK = 1f; Hb.TitleK = 1f; DrawAuthCard(gg); } catch (Exception ex) { try { e.Graphics.Clear(Hb.Paper); Hb.Text(e.Graphics, "登录界面绘制出错：" + ex.Message, Hb.Body(13f), Color.FromArgb(190, 60, 60), new RectangleF(20, 20, 560, 60)); } catch { } } };
             emailBox = MkBox(70, 302, 460); passBox = MkBox(70, 388, 460); passBox.UseSystemPasswordChar = true; codeBox = MkBox(70, 388, 266);
             emailBox.Enter += (s, e) => { authFocus = 0; authPanel.Invalidate(); }; passBox.Enter += (s, e) => { authFocus = 1; authPanel.Invalidate(); }; codeBox.Enter += (s, e) => { authFocus = 1; authPanel.Invalidate(); };
             emailBox.Leave += (s, e) => { authFocus = -1; authPanel.Invalidate(); }; passBox.Leave += (s, e) => { authFocus = -1; authPanel.Invalidate(); }; codeBox.Leave += (s, e) => { authFocus = -1; authPanel.Invalidate(); };
             passBox.KeyDown += async (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; await DoLogin(); } };
             codeBox.KeyDown += async (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; await DoCodeLogin(); } };
             authPanel.Controls.AddRange(new Control[] { emailBox, passBox, codeBox });
-            authPanel.MouseClick += (s, e) => { AuthClick(new PointF(e.X, e.Y)); };
+            authPanel.MouseClick += (s, e) => { AuthClick(new PointF(e.X / uiScale, e.Y / uiScale)); };
             authPanel.MouseMove += (s, e) =>
             {
-                var p = new PointF(e.X, e.Y); string h = "";
+                var p = new PointF(e.X / uiScale, e.Y / uiScale); string h = "";
                 if (R(48, 218, 246, 46).Contains(p)) h = "tabPwd";
                 else if (R(306, 218, 246, 46).Contains(p)) h = "tabCode";
                 else if (R(48, 454, 504, 58).Contains(p)) h = "login";
@@ -318,14 +320,28 @@ namespace LanqiaoPlay
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
-            if (authPanel != null && authPanel.Visible) { var ag = e.Graphics; ag.SmoothingMode = SmoothingMode.AntiAlias; DrawAuthBackdrop(ag); DrawWindowChrome(ag); return; }
-            var g = e.Graphics; g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            var gbase = e.Graphics;
+            if (authPanel != null && authPanel.Visible)
+            {
+                gbase.SmoothingMode = SmoothingMode.AntiAlias; gbase.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+                gbase.TranslateTransform(uiOx, uiOy); gbase.ScaleTransform(uiScale, uiScale);
+                Hb.BodyK = 1f; Hb.TitleK = 1f;
+                DrawAuthBackdrop(gbase); DrawWindowChrome(gbase);
+                gbase.ResetTransform();
+                return;
+            }
+            gbase.Clear(Hb.Paper);
+            gbase.SmoothingMode = SmoothingMode.AntiAlias; gbase.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            gbase.TranslateTransform(uiOx, uiOy); gbase.ScaleTransform(uiScale, uiScale);
+            Hb.BodyK = 1.22f; Hb.TitleK = 1.08f;
+            var g = gbase;
             hits.Clear();
             DrawBackground(g);
             DrawTitlebar(g);
             DrawSidebar(g);
             if (page=="overview") DrawOverview(g); else if (page=="frp") DrawTunnels(g); else if (page=="rooms") DrawRooms(g); else if (page=="music") DrawMusic(g); else if (page=="bili") DrawBili(g); else if (page=="profile") DrawProfile(g);
             if (toast != "") { var r = new RectangleF(400, 740, 480, 36); Hb.FillStrokeRound(g, Color.FromArgb(240, 74, 63, 69), Color.White, r, 18, 1.5f); Hb.Text(g, toast, Hb.Body(12.5f), Color.White, r, StringAlignment.Center, StringAlignment.Center); }
+            gbase.ResetTransform();
         }
 
         void DrawAuthBackdrop(Graphics g)
@@ -644,12 +660,31 @@ namespace LanqiaoPlay
             }
             catch { }
         }
-        protected override void OnResize(EventArgs e) { base.OnResize(e); UpdateRegion(); }
+        void UpdateLayout()
+        {
+            try
+            {
+                float sc = Math.Min(ClientSize.Width / 1280f, ClientSize.Height / 800f); if (sc <= 0) sc = 1f;
+                uiScale = sc; uiOx = (ClientSize.Width - 1280f * sc) / 2f; uiOy = (ClientSize.Height - 800f * sc) / 2f;
+                if (authPanel != null)
+                {
+                    authPanel.Bounds = new Rectangle((int)Math.Round(uiOx + 340 * sc), (int)Math.Round(uiOy + 70 * sc), (int)Math.Round(600 * sc), (int)Math.Round(660 * sc));
+                    using (var gp = Hb.Round(new RectangleF(0, 0, authPanel.Width, authPanel.Height), 30 * sc)) { var old = authPanel.Region; authPanel.Region = new System.Drawing.Region(gp); if (old != null) old.Dispose(); }
+                    Hb.BodyK = 1f; Hb.TitleK = 1f;
+                    emailBox.Location = new Point((int)Math.Round(70 * sc), (int)Math.Round(302 * sc)); emailBox.Width = (int)Math.Round(460 * sc); emailBox.Font = Hb.Body(16f * sc); emailBox.Height = (int)Math.Round(26 * sc);
+                    passBox.Location = new Point((int)Math.Round(70 * sc), (int)Math.Round(388 * sc)); passBox.Width = (int)Math.Round(460 * sc); passBox.Font = Hb.Body(16f * sc); passBox.Height = (int)Math.Round(26 * sc);
+                    codeBox.Location = new Point((int)Math.Round(70 * sc), (int)Math.Round(388 * sc)); codeBox.Width = (int)Math.Round(266 * sc); codeBox.Font = Hb.Body(16f * sc); codeBox.Height = (int)Math.Round(26 * sc);
+                }
+            }
+            catch { }
+        }
+        protected override void OnResize(EventArgs e) { base.OnResize(e); UpdateRegion(); UpdateLayout(); Invalidate(); }
+        PointF ToVirtual(int x, int y) { return new PointF((x - uiOx) / uiScale, (y - uiOy) / uiScale); }
 
         protected override void OnMouseDown(MouseEventArgs e)
         {
             base.OnMouseDown(e);
-            var pt = new PointF(e.X, e.Y);
+            var pt = ToVirtual(e.X, e.Y);
             for (int i = 0; i < 3; i++)
             {
                 if (WinRect(i).Contains(pt))
@@ -660,7 +695,7 @@ namespace LanqiaoPlay
                     return;
                 }
             }
-            if (e.Y < 58)
+            if (pt.Y < 58 && pt.Y >= 0)
             {
                 if (e.Clicks >= 2 && e.Button == MouseButtons.Left) { WindowState = WindowState == FormWindowState.Maximized ? FormWindowState.Normal : FormWindowState.Maximized; return; }
                 try { ReleaseCapture(); SendMessage(Handle, 0xA1, 0x2, 0); } catch { }
@@ -679,7 +714,7 @@ namespace LanqiaoPlay
         protected override void OnMouseMove(MouseEventArgs e)
         {
             base.OnMouseMove(e);
-            var p = new PointF(e.X, e.Y); string wh = "";
+            var p = ToVirtual(e.X, e.Y); string wh = "";
             string[] keys = { "min", "max", "close" };
             for (int i = 0; i < 3; i++) if (WinRect(i).Contains(p)) wh = keys[i];
             if (wh != winHover) { winHover = wh; if (authPanel == null || !authPanel.Visible) Invalidate(); }
