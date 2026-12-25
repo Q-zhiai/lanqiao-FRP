@@ -74,5 +74,6 @@
 ## 8. 参考与工具
 
 - 技能：`ui-design`（设计工作台）、`design-taste-frontend`（去 AI 味）、`image-deep-research`（找开源参考图/情绪板）、`find_photos / find_icons`、`design_preset`、`design-board`；知识沉淀用 Mnemon Documents（本文件已登记为项目知识）。
+- 网络参考与灵感（2026-12-25 首次搜集）：见 `docs/design/references.md`（Kawaii Aesthetics Wiki、Britannica kawaii culture、UI Lingo「Kawaii / Cute」、Skills UI「Kawaii UI Design」、手紙社/ Creema 手帐印章词）。
 - 参考谱系：San-X 角落生物 / 轻松熊（软萌团子）、Sanrio、星之卡比、初音 / Vtuber 直播姬（青绿系）、Hobonichi 手账 / 日系文具贴纸、Pinterest「kawaii junk journal / anime scrapbook UI」、Dribbble「kawaii pastel dashboard」。
 - 网络搜索注意：若内建搜索 API 报 401，可在设置 → 模型/网页搜索里更新 key 或改用浏览工具；不因搜索失败降级用户审美要求。
