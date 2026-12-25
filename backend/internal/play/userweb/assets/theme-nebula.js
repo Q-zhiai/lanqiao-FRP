@@ -1,0 +1,118 @@
+/* 岚桥 · 粉蓝云朵主题动态层（动态背景 / 新 Logo 注入 / 图片轮换 / 视差）
+   只增强外观，不改任何业务逻辑；支持 prefers-reduced-motion。 */
+(function () {
+  'use strict';
+  var LOGO = '<svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="nfLg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD4E4"/><stop offset=".55" stop-color="#FFEEF5"/><stop offset="1" stop-color="#C9E6FF"/></linearGradient></defs><circle cx="60" cy="60" r="54" fill="url(#nfLg)" stroke="#fff" stroke-width="6"/><circle cx="60" cy="60" r="53" fill="none" stroke="#F7D3E3" stroke-width="1.5"/><g fill="#fff" stroke="#7FB8E5" stroke-width="2.4" stroke-linejoin="round"><path d="M37 42 C32 24 38 14 45 18 C52 22 52 34 49 44Z"/><path d="M71 44 C68 34 68 22 75 18 C82 14 88 24 83 42Z"/></g><path d="M39.5 40 C36.5 27 41 21 44.5 24 C47.5 27 47.5 34 46.5 41Z" fill="#FFB8D0"/><path d="M73.5 41 C72.5 34 72.5 27 75.5 24 C79 21 83.5 27 80.5 40Z" fill="#FFB8D0"/><path d="M22 87 C36 65 84 65 98 87 L98 93 C84 73 36 73 22 93Z" fill="#8AC5EE" stroke="#4A8DCB" stroke-width="2.2"/><path d="M34 76 C21 76 21 62 32 60 C30 47 46 43 52 54 C60 43 77 49 75 62 C89 62 87 78 74 78Z" fill="#fff" stroke="#7FB8E5" stroke-width="2.6" stroke-linejoin="round"/><circle cx="47" cy="67" r="2.2" fill="#4A3B55"/><circle cx="61" cy="66.5" r="2.2" fill="#4A3B55"/><ellipse cx="40.5" cy="72" rx="3.2" ry="1.9" fill="#FFAFC9"/><ellipse cx="67.5" cy="71.5" rx="3.2" ry="1.9" fill="#FFAFC9"/><path d="M51 71.2 Q54 74 57 71.2" fill="none" stroke="#4A3B55" stroke-width="1.6" stroke-linecap="round"/><path d="M91 24 L94 31 L101 34 L94 37 L91 44 L88 37 L81 34 L88 31Z" fill="#F7C97A" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
+  var PHOTOS = ['/assets/anime-chibi2.jpg', '/assets/anime-chibi.jpg', '/assets/anime-hero.jpg', '/assets/anime-room.jpg'];
+  var reduce = false;
+  try { reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
+
+  function brandify() {
+    var marks = document.querySelectorAll('.brand .mark');
+    for (var i = 0; i < marks.length; i++) {
+      var m = marks[i];
+      if (!m.querySelector('svg')) { m.innerHTML = LOGO; }
+      if (!reduce) m.classList.add('nf-logo-float');
+    }
+    var subs = document.querySelectorAll('.brand .bname small');
+    for (var j = 0; j < subs.length; j++) {
+      var s = subs[j], card = s.closest ? s.closest('.c-top') : null;
+      if (card) { if (s.textContent.indexOf('手账星球') < 0) s.textContent = '手账星球 · LANQIAO HOME'; }
+      else if (s.closest && s.closest('.c-side')) { if (s.textContent.indexOf('手账星球') < 0) s.textContent = '手账星球 · MY DIARY'; }
+    }
+  }
+
+  function buildFx() {
+    if (document.querySelector('.nebula-fx')) return;
+    var host = document.getElementById('console') || document.body;
+    if (!host) return;
+    var fx = document.createElement('div');
+    fx.className = 'nebula-fx'; fx.setAttribute('aria-hidden', 'true');
+    var far = document.createElement('div'); far.className = 'far';
+    var mid = document.createElement('div'); mid.className = 'mid';
+    var near = document.createElement('div'); near.className = 'near';
+    // 远处云朵
+    var clouds = [[-8, 7, 180, 54, .62, 130, -30], [58, 12, 130, 40, .5, 170, -80], [30, 44, 110, 34, .42, 150, -55], [-14, 62, 200, 58, .55, 190, -110]];
+    for (var c = 0; c < clouds.length; c++) {
+      var q = clouds[c], cl = document.createElement('i'); cl.className = 'nf-cloud';
+      cl.style.cssText = 'left:' + q[0] + 'vw;top:' + q[1] + 'vh;width:' + q[2] + 'px;height:' + q[3] + 'px;opacity:' + q[4] + ';animation-duration:' + q[5] + 's;animation-delay:' + q[6] + 's';
+      far.appendChild(cl);
+    }
+    // 花瓣
+    for (var p = 0; p < 14; p++) {
+      var pt = document.createElement('i'); pt.className = 'nf-petal';
+      var sz = 8 + (p % 5) * 2.4, dur = 15 + (p % 6) * 3.4, delay = -(p * 2.7), left = (p * 7.4 + 3) % 96, op = .35 + (p % 4) * .1;
+      pt.style.cssText = 'left:' + left + 'vw;width:' + sz + 'px;height:' + sz + 'px;opacity:' + op + ';animation-duration:' + dur + 's;animation-delay:' + delay + 's';
+      mid.appendChild(pt);
+    }
+    // 泡泡
+    for (var b = 0; b < 9; b++) {
+      var bb = document.createElement('i'); bb.className = 'nf-bubble';
+      var bs = 12 + (b % 4) * 9, bd = 16 + (b % 5) * 4, bdelay = -(b * 3.6);
+      bb.style.cssText = 'left:' + ((b * 11.3 + 5) % 92) + 'vw;bottom:-8vh;width:' + bs + 'px;height:' + bs + 'px;animation-duration:' + bd + 's;animation-delay:' + bdelay + 's';
+      near.appendChild(bb);
+    }
+    // 星星爱心
+    var stars = ['✦', '✧', '♡', '✦', '✧', '✦', '♡', '✧', '✦', '✧'];
+    for (var k = 0; k < stars.length; k++) {
+      var st = document.createElement('span'); st.className = 'nf-star' + (k % 3 === 1 ? ' b' : (k % 3 === 2 ? ' p' : ''));
+      st.textContent = stars[k];
+      st.style.cssText = 'left:' + ((k * 9.7 + 4) % 93) + 'vw;top:' + (6 + (k * 9.3) % 78) + 'vh;font-size:' + (13 + (k % 4) * 5) + 'px;animation-duration:' + (2.6 + (k % 5) * .7) + 's;animation-delay:' + (-(k * .9)) + 's';
+      (k % 2 ? near : far).appendChild(st);
+    }
+    // 底部波浪
+    var w1 = document.createElement('div'); w1.className = 'nf-wave w1';
+    w1.innerHTML = '<svg viewBox="0 0 2880 150" preserveAspectRatio="none"><path d="M0 80 Q90 40 180 80 T360 80 T540 80 T720 80 T900 80 T1080 80 T1260 80 T1440 80 T1620 80 T1800 80 T1980 80 T2160 80 T2340 80 T2520 80 T2700 80 T2880 80 V150 H0Z" fill="#FFE3EF"/><path d="M0 104 Q100 68 200 104 T400 104 T600 104 T800 104 T1000 104 T1200 104 T1400 104 T1600 104 T1800 104 T2000 104 T2200 104 T2400 104 T2600 104 T2800 104 T2880 104 V150 H0Z" fill="#E3F2FF"/></svg>';
+    var w2 = document.createElement('div'); w2.className = 'nf-wave w2';
+    w2.innerHTML = w1.innerHTML;
+    near.appendChild(w1); near.appendChild(w2);
+    fx.appendChild(far); fx.appendChild(mid); fx.appendChild(near);
+    host.insertBefore(fx, host.firstChild);
+    if (!reduce) {
+      window.addEventListener('mousemove', function (e) {
+        var x = (e.clientX / Math.max(1, window.innerWidth) - .5) * 2;
+        var y = (e.clientY / Math.max(1, window.innerHeight) - .5) * 2;
+        fx.style.setProperty('--px', x.toFixed(3));
+        fx.style.setProperty('--py', y.toFixed(3));
+      }, { passive: true });
+    }
+  }
+
+  var cycleSel = ['.bg-scrap .bs-photo img', '.lz-face img', '.bs-photo img', '.side-portrait img', '.side-mascot img'];
+  var touched = 0;
+  function cyclers() {
+    if (reduce) return;
+    for (var s = 0; s < cycleSel.length; s++) {
+      var imgs = document.querySelectorAll(cycleSel[s]);
+      for (var i = 0; i < imgs.length; i++) {
+        var img = imgs[i];
+        if (img.getAttribute('data-nf-cyc')) continue;
+        img.setAttribute('data-nf-cyc', '1'); touched++;
+        img.classList.add('nf-cycle');
+        (function (el, seed) {
+          var k = seed;
+          setInterval(function () {
+            try {
+              if (!el.parentNode) return;
+              el.classList.add('out');
+              setTimeout(function () {
+                k = (k + 1 + (seed % 2)) % PHOTOS.length;
+                el.src = PHOTOS[k];
+                setTimeout(function () { el.classList.remove('out'); }, 120);
+              }, 420);
+            } catch (e) { }
+          }, 5200 + (seed % 3) * 700);
+        })(img, (touched + i) % PHOTOS.length);
+      }
+    }
+  }
+
+  function boot() { buildFx(); brandify(); cyclers(); }
+  var timer = null;
+  function schedule() { if (timer) return; timer = setTimeout(function () { timer = null; boot(); }, 120); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  try {
+    var mo = new MutationObserver(function () { schedule(); });
+    mo.observe(document.documentElement, { childList: true, subtree: true });
+  } catch (e) { setInterval(boot, 1800); }
+})();

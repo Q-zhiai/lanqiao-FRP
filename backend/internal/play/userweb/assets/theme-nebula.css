@@ -1,0 +1,121 @@
+/* =====================================================================
+   岚桥 · 手账星球 —— 粉蓝云朵主题（1A + 2A 华丽动态）
+   与品牌「过桥小云升级版」配套；覆盖 userweb 原有配色与组件外观，不改结构。
+   ===================================================================== */
+:root{
+  --paper:#FFF7FB; --grid-line:rgba(127,184,229,.14);
+  --pink:#F48FAC; --pink-deep:#EE7BA6; --pink-soft:#FFE6EF;
+  --emerald:#F48FAC; --emerald-d:#D9638C; --emerald-dd:#C2507A;
+  --amber:#F7C97A; --tape-yellow:#F2D28F;
+  --ink:#4A3B55; --muted:#8A7A9C; --muted-strong:#6E5E82; --faint:#B4A8C4;
+  --card:#FFFFFF; --line:#F6D6E4;
+  --sh-card:0 6px 0 rgba(244,143,172,.20),0 14px 28px rgba(127,184,229,.14);
+  --sh-paper:0 10px 22px rgba(127,184,229,.22);
+  --danger:#E25A78;
+}
+body{background:#FFF7FB;color:var(--ink)}
+#console{background:
+  radial-gradient(760px 520px at 0% 0%,rgba(249,168,194,.42),transparent 66%),
+  radial-gradient(820px 620px at 0% 100%,rgba(201,180,244,.38),transparent 68%),
+  radial-gradient(820px 620px at 100% 30%,rgba(127,184,229,.34),transparent 70%),
+  radial-gradient(rgba(127,184,229,.20) 1.5px,transparent 1.6px) 0 0/24px 24px,
+  linear-gradient(155deg,#FFF4FA 0%,#FFF8FB 34%,#EEF8FF 68%,#E3F2FF 100%)!important}
+#console::before{background:url("/assets/anime-hero.jpg") 50% 8%/cover no-repeat!important;right:0!important;top:64px!important;width:340px!important;height:calc(100vh - 64px)!important;opacity:.9!important;transform:none!important;
+  -webkit-mask-image:linear-gradient(to left,#000 0%,#000 64%,rgba(0,0,0,.72) 80%,rgba(0,0,0,.32) 92%,transparent 100%)!important;
+  mask-image:linear-gradient(to left,#000 0%,#000 64%,rgba(0,0,0,.72) 80%,rgba(0,0,0,.32) 92%,transparent 100%)!important}
+#console::after{background-image:radial-gradient(rgba(127,184,229,.14) 1.4px,transparent 1.5px)!important;background-size:24px 24px!important}
+/* ---------- 动态背景层（由 theme-nebula.js 注入） ---------- */
+.nebula-fx{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;--px:0;--py:0}
+.nebula-fx .far,.nebula-fx .mid,.nebula-fx .near{position:absolute;inset:0;will-change:transform}
+.nebula-fx .far{transform:translate3d(calc(var(--px)*-10px),calc(var(--py)*-8px),0);transition:transform .8s cubic-bezier(.22,1,.36,1)}
+.nebula-fx .mid{transform:translate3d(calc(var(--px)*-20px),calc(var(--py)*-14px),0);transition:transform .6s cubic-bezier(.22,1,.36,1)}
+.nebula-fx .near{transform:translate3d(calc(var(--px)*-30px),calc(var(--py)*-22px),0);transition:transform .5s cubic-bezier(.22,1,.36,1)}
+.nf-cloud{position:absolute;background:#fff;border-radius:60px;opacity:.78;filter:drop-shadow(0 12px 16px rgba(127,184,229,.16));animation:nfDrift linear infinite}
+.nf-cloud:before,.nf-cloud:after{content:"";position:absolute;background:#fff;border-radius:50%}
+.nf-cloud:before{left:22%;top:-56%;width:56%;height:110%}
+.nf-cloud:after{right:14%;top:-34%;width:36%;height:76%}
+@keyframes nfDrift{0%{transform:translateX(-12vw)}100%{transform:translateX(112vw)}}
+.nf-petal{position:absolute;top:-6vh;width:14px;height:14px;border-radius:70% 0 70% 70%;background:linear-gradient(135deg,#FFD4E3,#FFA1C1);opacity:.62;animation:nfFall linear infinite}
+@keyframes nfFall{0%{transform:translate3d(0,-8vh,0) rotate(0deg)}100%{transform:translate3d(8vw,112vh,0) rotate(540deg)}}
+.nf-bubble{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.92);background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.92),rgba(201,230,255,.26) 55%,rgba(244,143,172,.16));box-shadow:0 4px 10px rgba(127,184,229,.16);animation:nfRise linear infinite}
+@keyframes nfRise{0%{transform:translate3d(0,10vh,0) scale(.8);opacity:0}12%{opacity:.9}100%{transform:translate3d(3vw,-112vh,0) scale(1.08);opacity:0}}
+.nf-star{position:absolute;font-family:"ZCOOL KuaiLe","YouYuan",sans-serif;color:#F7C97A;text-shadow:0 2px 0 #fff,0 0 10px rgba(247,201,122,.8);line-height:1;animation:nfTwinkle ease-in-out infinite}
+.nf-star.b{color:#9CCBF0;text-shadow:0 2px 0 #fff,0 0 10px rgba(156,203,240,.8)}
+.nf-star.p{color:#FF9DBB;text-shadow:0 2px 0 #fff,0 0 10px rgba(255,157,187,.8)}
+@keyframes nfTwinkle{0%,100%{opacity:.25;transform:scale(.82) rotate(-6deg)}50%{opacity:1;transform:scale(1.12) rotate(8deg)}}
+.nf-logo-float{animation:nfLogoFloat 3.6s ease-in-out infinite}
+@keyframes nfLogoFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.nf-wave{position:absolute;left:0;bottom:0;width:200%;height:150px;pointer-events:none}
+.nf-wave svg{width:100%;height:100%;display:block}
+.nf-wave.w1{animation:nfWave 16s linear infinite;opacity:.75}
+.nf-wave.w2{animation:nfWave 24s linear infinite reverse;opacity:.8;height:120px}
+@keyframes nfWave{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+/* ---------- 品牌 Logo（新过桥小云） ---------- */
+.brand .mark{background:none!important;border:none!important;box-shadow:none!important;color:transparent!important;font-size:0!important;width:46px!important;height:46px!important;padding:0!important;display:grid!important;place-items:center;flex:0 0 auto}
+.brand .mark svg{width:100%;height:100%;display:block;filter:drop-shadow(0 5px 9px rgba(244,143,172,.30))}
+.brand .mark.nf-logo-float{animation:nfLogoFloat 3.6s ease-in-out infinite}
+.brand .bname{font-family:var(--font-title)!important;color:#4A3B55!important}
+.brand .bname small{color:#8A9AB5!important;letter-spacing:1.2px}
+/* ---------- 顶栏 ---------- */
+.c-top{background:rgba(255,248,252,.80)!important;border-bottom:1.5px solid rgba(255,255,255,.9)!important;box-shadow:0 2px 14px rgba(127,184,229,.12);backdrop-filter:blur(12px)!important}
+.c-top .c-nav-top button,.c-top button{border-radius:99px!important}
+/* ---------- 侧栏 ---------- */
+.c-side{background:linear-gradient(168deg,rgba(255,255,255,.94),rgba(255,236,245,.9) 45%,rgba(236,247,255,.94))!important;border:2.5px solid #fff!important;border-radius:30px!important;box-shadow:0 6px 0 rgba(244,143,172,.20),0 0 0 2px #F6D6E4,0 22px 44px rgba(127,184,229,.22)!important}
+.c-nav{background:rgba(255,255,255,.66)!important;border:2px dashed #F6D6E4!important;border-radius:20px!important}
+.c-nav button{border-radius:99px!important;border:2px solid #D8E9FA!important;background:#fff!important;color:#6C7F99!important;box-shadow:0 3px 0 #EAF3FC;transition:transform .22s cubic-bezier(.34,1.56,.64,1),box-shadow .2s ease,background .2s ease!important}
+.c-nav button:hover{transform:translateY(-2px) scale(1.02);border-color:#F9C9DA!important;box-shadow:0 4px 0 #FFE1EA!important}
+.c-nav button.on{background:linear-gradient(135deg,#F9A8C2 0%,#EE7EA4 52%,#8FC4EE 100%)!important;border-color:#fff!important;color:#fff!important;box-shadow:0 4px 0 #E3A4BD,0 0 0 2px #F48FAC!important}
+.c-nav button.on::before,.c-nav button.on::after{display:none!important}
+.c-nav button.on .ic,.c-nav button.on svg{color:#fff!important}
+.c-nav button:active{transform:translateY(1px) scale(.97);box-shadow:0 1px 0 #FFE1EA!important}
+.traffic-card{background:linear-gradient(160deg,#FFF5FA,#FFF9F6 55%,#EEF8FF)!important;border:2px solid #fff!important;border-radius:22px!important;box-shadow:0 5px 0 #F9D3E1,0 10px 22px rgba(127,184,229,.16)!important}
+.side-ribbon{color:#D9638C!important;background:linear-gradient(90deg,transparent,rgba(255,227,239,.95) 20%,rgba(255,227,239,.95) 80%,transparent)!important}
+.side-tpl-btn{background:linear-gradient(135deg,#FFE9F0,#EEF7FF)!important;color:#D9638C!important;border:1.5px solid #F9CBD7!important;border-radius:999px!important;transition:transform .22s cubic-bezier(.34,1.56,.64,1)!important}
+.side-tpl-btn:hover{transform:translateY(-2px) scale(1.03)}
+/* ---------- 卡片 / 统计 / 隧道 ---------- */
+.card{background:rgba(255,255,255,.94)!important;border:2px solid #fff!important;border-radius:26px!important;box-shadow:0 5px 0 rgba(244,143,172,.18),0 14px 28px rgba(127,184,229,.14)!important;backdrop-filter:blur(6px)!important;position:relative;overflow:hidden;transition:transform .28s cubic-bezier(.34,1.56,.64,1),box-shadow .28s ease}
+.card:hover{transform:translateY(-3px);box-shadow:0 8px 0 rgba(244,143,172,.22),0 22px 38px rgba(127,184,229,.20)!important}
+.card>*{position:relative;z-index:1}
+.card::after{content:"";position:absolute;top:0;left:-60%;width:42%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.7),rgba(226,243,255,.35),transparent);transform:skewX(-18deg);animation:nfShimmer 6.5s ease-in-out infinite;pointer-events:none;z-index:0}
+@keyframes nfShimmer{0%,62%{left:-60%}100%{left:130%}}
+.stats{gap:14px!important}
+.stat{background:#fff!important;border:2px solid #fff!important;border-radius:22px!important;box-shadow:0 5px 0 rgba(244,143,172,.20),0 12px 22px rgba(127,184,229,.14)!important;overflow:hidden!important;backdrop-filter:none!important;transition:transform .25s cubic-bezier(.34,1.56,.64,1),box-shadow .25s ease}
+.stat:hover{transform:translateY(-3px);box-shadow:0 8px 0 rgba(244,143,172,.24),0 16px 26px rgba(127,184,229,.18)!important}
+.stat strong{color:#4A3B55!important}
+.stat:nth-child(2){box-shadow:0 5px 0 rgba(127,184,229,.26),0 12px 22px rgba(127,184,229,.14)!important}
+.stat:nth-child(3){box-shadow:0 5px 0 rgba(201,180,244,.30),0 12px 22px rgba(201,180,244,.14)!important}
+.stat:nth-child(4){box-shadow:0 5px 0 rgba(247,201,122,.32),0 12px 22px rgba(247,201,122,.14)!important}
+.tunnel{background:rgba(255,255,255,.95)!important;border:2px solid #fff!important;border-radius:26px!important;box-shadow:0 5px 0 rgba(127,184,229,.22),0 14px 28px rgba(127,184,229,.14)!important;backdrop-filter:none!important;transition:transform .28s cubic-bezier(.34,1.56,.64,1),box-shadow .28s ease;animation:nfUp .5s cubic-bezier(.22,1,.36,1) both}
+.tunnel:hover{transform:translateY(-2px);box-shadow:0 8px 0 rgba(127,184,229,.24),0 20px 34px rgba(127,184,229,.18)!important}
+@keyframes nfUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.tunnel-head h4{color:#4A3B55!important}
+.rule{background:linear-gradient(90deg,#FFF7FA,#F4FAFF)!important;border:1.5px solid #EBF2FB!important;border-radius:12px!important;padding:6px 10px!important;margin:6px 0!important}
+.rule .type{background:#F48FAC!important;color:#fff!important;border-radius:7px!important}
+/* ---------- 按钮 ---------- */
+.primary-btn{background:linear-gradient(120deg,#F9A8C2,#EE7EA4 45%,#8FC4EE)!important;border:2px solid #fff!important;border-bottom:3px solid #DB9DB9!important;color:#fff!important;border-radius:999px!important;box-shadow:0 8px 18px rgba(231,111,143,.30)!important;font-weight:700;transition:transform .22s cubic-bezier(.34,1.56,.64,1),filter .2s ease,box-shadow .2s ease!important}
+.primary-btn:hover{transform:translateY(-2px) scale(1.02);filter:brightness(1.04)}
+.primary-btn:active{transform:translateY(2px) scale(.97);box-shadow:0 3px 8px rgba(231,111,143,.25)!important}
+.ghost-btn{border:1.5px solid #DCEBFA!important;color:#6687AE!important;border-radius:999px!important;background:#fff!important;box-shadow:0 3px 0 #E7F1FB;transition:transform .22s cubic-bezier(.34,1.56,.64,1),border-color .2s,color .2s!important}
+.ghost-btn:hover{border-color:#F48FAC!important;color:#D9638C!important;transform:translateY(-2px) scale(1.03);box-shadow:0 4px 0 #FFE1EA}
+.link-btn{color:#4A8DCB!important}
+.pill{background:#FFE9F0!important;color:#D9638C!important}
+.hero,.auth-card,.modal-card,.music-panel{background:#fff!important;border:2px solid #fff!important;border-radius:30px!important;box-shadow:0 7px 0 rgba(244,143,172,.22),0 24px 48px rgba(127,184,229,.22)!important}
+/* 顶部/卡片上的小按钮与链接圆滑化 */
+button{border-radius:999px}
+input,textarea,select{border-radius:14px!important}
+/* 动态小圆点（LIVE/ONLINE） */
+.pill,.tc-live,.live-dot{animation:nfDot 2.4s ease-in-out infinite}
+@keyframes nfDot{0%,100%{opacity:.72}50%{opacity:1}}
+/* 图片轮换过渡 */
+.nf-cycle{opacity:1!important;transition:opacity .7s ease,transform .9s ease!important}
+.nf-cycle.out{opacity:0!important;transform:scale(1.04)}
+/* 减弱动态偏好 */
+@media (prefers-reduced-motion:reduce){
+  .nebula-fx .far,.nebula-fx .mid,.nebula-fx .near{transform:none!important}
+  .nf-cloud,.nf-petal,.nf-bubble,.nf-star,.nf-wave,.nf-logo-float,.card::after,.stat,.tunnel,.pill{animation:none!important}
+  .card,.tunnel,.stat{transition:none!important}
+}
+@media (max-width:900px){
+  #console::before{display:none!important}
+  .nebula-fx{opacity:.7}
+}
