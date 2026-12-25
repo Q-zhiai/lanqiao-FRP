@@ -201,7 +201,7 @@ input,textarea,select{border-radius:14px!important}
 .traffic-card > *{opacity:1!important;visibility:visible!important}
 #console::before{width:min(34vw,430px)!important}
 /* ---- 手机端 ---- */
-@media(max-width:760px){
+@media(max-width:1024px){
   body,#console{background:linear-gradient(165deg,#FFF4FA 0%,#FFF8FB 40%,#EEF8FF 100%)!important;color:#4A3B55!important}
   .c-top{background:rgba(255,248,252,.96)!important;height:auto!important;min-height:56px!important;padding:8px 12px!important;flex-wrap:nowrap!important;gap:6px!important}
   .c-top .brand{gap:7px!important;min-width:0}
@@ -231,11 +231,22 @@ input,textarea,select{border-radius:14px!important}
 }
 
 /* v5b: 手机顶栏只保留头像+退出，隐藏挤压按钮与模板按钮 */
-@media(max-width:760px){
+@media(max-width:1024px){
   .c-top-right > *:not(:nth-last-child(1)):not(:nth-last-child(2)){display:none!important}
   .c-top-right{padding-right:2px!important}
   .c-top-right .c-user,.c-top-right .user{max-width:64px!important;overflow:hidden!important}
   .top-tpl-btn{display:none!important}
   .c-top .brand{flex:1 1 auto!important}
   body{overflow-x:hidden!important}
+}
+
+/* v6: 平板竖屏(≤1024px)统一单列手机版布局，杜绝只显示侧栏的空屏 */
+@media(max-width:1024px){
+  .m-nav{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+  .c-layout > #view,.c-layout > main,#view{display:block!important;width:100%!important;max-width:none!important;padding-right:0!important}
+  .c-layout{display:block!important}
+  .c-side{display:none!important}
+  .c-top-right > *:not(:nth-last-child(1)):not(:nth-last-child(2)){display:none!important}
+  .top-tpl-btn{display:none!important}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
