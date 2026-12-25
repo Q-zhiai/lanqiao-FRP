@@ -349,3 +349,16 @@ input,textarea,select{border-radius:14px!important}
   .traffic-card > div{padding:2px 0!important;line-height:1.6!important}
   .traffic-card .tc-title{font-size:15px!important;margin-bottom:4px!important}
 }
+
+/* v10: 左侧竖排「岚桥 FRP」上移，避免被票根/音乐盒遮挡 */
+@media(min-width:1500px){
+  .left-zone .lz-title{transform:translateY(-92px)!important}
+  .left-zone .lz-ticket{transform:translateY(18px) scale(.96)!important}
+}
+
+/* v10b: 微调左栏竖排字/便签/票根位置：FRP 完整露出且不与便签重叠 */
+@media(min-width:1500px){
+  .left-zone .lz-title{transform:translateY(-54px)!important}
+  .left-zone .lz-memo{transform:translateY(-36px) scale(.93)!important;transform-origin:left top!important}
+  .left-zone .lz-ticket{transform:translateY(24px) scale(.95)!important}
+}
