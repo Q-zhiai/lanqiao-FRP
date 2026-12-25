@@ -7,7 +7,7 @@ namespace LanqiaoPlay
 {
     static class Program
     {
-        public const string Version = "0.5.0";
+        public const string Version = "0.5.1";
 
         [STAThread]
         static void Main(string[] args)
@@ -27,6 +27,26 @@ namespace LanqiaoPlay
                         g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
                         Hb.DrawLogo(g, new System.Drawing.RectangleF(40, 56, 432, 432));
                         bmp.Save(args[1], System.Drawing.Imaging.ImageFormat.Png);
+                    }
+                }
+                catch (Exception ex) { try { File.WriteAllText(args[1] + ".err.txt", ex.ToString()); } catch { } }
+                return;
+            }
+            if (args.Length >= 2 && args[0] == "--dialog")
+            {
+                try
+                {
+                    using (var d = new HbInputDialog("编辑个人资料", new[] { "昵称（≤20 字）", "简介（≤100 字）" }, new[] { "junyu", "喜欢摸鱼听歌的岚桥用户～" }))
+                    {
+                        d.StartPosition = FormStartPosition.Manual; d.Location = new System.Drawing.Point(-3000, -3000);
+                        d.Show(); Application.DoEvents();
+                        var t0 = DateTime.Now; while ((DateTime.Now - t0).TotalMilliseconds < 500) { Application.DoEvents(); System.Threading.Thread.Sleep(30); }
+                        using (var bmp = new System.Drawing.Bitmap(d.Width, d.Height))
+                        {
+                            d.DrawToBitmap(bmp, new System.Drawing.Rectangle(0, 0, d.Width, d.Height));
+                            bmp.Save(args[1], System.Drawing.Imaging.ImageFormat.Png);
+                        }
+                        d.Close();
                     }
                 }
                 catch (Exception ex) { try { File.WriteAllText(args[1] + ".err.txt", ex.ToString()); } catch { } }

@@ -252,27 +252,16 @@ namespace LanqiaoPlay
         }
         void OpenServerDialog()
         {
-            using (var dlg = new Form { Text = "选择服务器", FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(440, 230), BackColor = Hb.Paper, Font = Hb.Body(13f), ShowInTaskbar = false, Icon = Icon })
-            {
-                var lbl = new Label { Text = "服务器地址（例如 https://play.example.com）", Location = new Point(24, 22), AutoSize = true, ForeColor = Hb.Muted, Font = Hb.Body(12.5f) };
-                var tb = new TextBox { Location = new Point(24, 54), Width = 392, Font = Hb.Body(14.5f), Text = ServerConfig.Base };
-                var ok = new Button { Text = "保存并连接", Location = new Point(24, 116), Size = new Size(190, 46), FlatStyle = FlatStyle.Flat, BackColor = Hb.Pink, ForeColor = Color.White, Font = Hb.Body(14.5f, FontStyle.Bold), Cursor = Cursors.Hand };
-                ok.FlatAppearance.BorderSize = 0;
-                var cancel = new Button { Text = "取消", Location = new Point(230, 116), Size = new Size(120, 46), FlatStyle = FlatStyle.Flat, BackColor = Color.White, ForeColor = Hb.TextC, Font = Hb.Body(14f), Cursor = Cursors.Hand };
-                cancel.FlatAppearance.BorderColor = Hb.LinePink;
-                ok.Click += (s2, e2) =>
-                {
-                    var n = ServerConfig.Normalize(tb.Text);
-                    if (n == null) { MessageBox.Show(dlg, "地址格式不正确，例如 https://play.example.com", "岚桥 LANQIAO"); return; }
-                    if (n != ServerConfig.Base) { ServerConfig.Save(n); AutoLogin.ClearToken(); api.Token = null; }
-                    dlg.DialogResult = DialogResult.OK;
-                };
-                cancel.Click += (s2, e2) => dlg.Close();
-                dlg.Controls.AddRange(new Control[] { lbl, tb, ok, cancel });
-                dlg.AcceptButton = ok; dlg.CancelButton = cancel;
-                if (dlg.ShowDialog(this) == DialogResult.OK) { srvStatus = ""; _ = PingServerAsync(); if (authPanel != null) authPanel.Invalidate(); Invalidate(); }
-            }
+            var r = ShowForm("选择服务器", new[] { "服务器地址（例如 https://play.example.com）" }, new[] { ServerConfig.Base });
+            if (r == null) return;
+            var n = ServerConfig.Normalize(r[0]);
+            if (n == null) { Flash("地址格式不正确，例如 https://play.example.com"); return; }
+            if (n != ServerConfig.Base) { ServerConfig.Save(n); AutoLogin.ClearToken(); api.Token = null; }
+            srvStatus = ""; _ = PingServerAsync();
+            if (authPanel != null) authPanel.Invalidate();
+            Invalidate();
         }
+
         Button Btn(string text, Point loc, Size size, Color bg, Color fg, Action onClick)
         {
             var b = new Button { Text = text, Location = loc, Size = size, FlatStyle = FlatStyle.Flat, BackColor = bg, ForeColor = fg, Font = Hb.Title(15f), Cursor = Cursors.Hand, TabStop = false };

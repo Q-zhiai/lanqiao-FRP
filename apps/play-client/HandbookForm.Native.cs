@@ -14,43 +14,10 @@ namespace LanqiaoPlay
 
         string[] ShowForm(string title, string[] labels, string[] values = null, bool[] password = null, string extraText = null, Func<string[], Task<string>> extraAction = null)
         {
-            using (var dlg = new Form
+            using (var dlg = new HbInputDialog(title, labels, values, password, extraText, extraAction))
             {
-                Text = title, FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false,
-                StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(470, 108 + labels.Length * 60),
-                BackColor = Hb.Paper, Font = Hb.Body(13.5f), ShowInTaskbar = false, Icon = Icon
-            })
-            {
-                var tbs = new TextBox[labels.Length];
-                for (int i = 0; i < labels.Length; i++)
-                {
-                    var lbl = new Label { Text = labels[i], Location = new Point(24, 16 + i * 60), AutoSize = true, ForeColor = Hb.Muted, Font = Hb.Body(12.5f, FontStyle.Bold) };
-                    var tb = new TextBox { Location = new Point(24, 40 + i * 60), Width = 422, Font = Hb.Body(14.5f), Text = values != null && i < values.Length ? (values[i] ?? "") : "" };
-                    if (password != null && i < password.Length && password[i]) tb.UseSystemPasswordChar = true;
-                    tbs[i] = tb; dlg.Controls.Add(lbl); dlg.Controls.Add(tb);
-                }
-                int by = 64 + labels.Length * 60;
-                int bx = 24;
-                var ok = new Button { Text = "确定", Location = new Point(bx, by), Size = new Size(extraAction != null ? 150 : 190, 44), FlatStyle = FlatStyle.Flat, BackColor = Hb.Pink, ForeColor = Color.White, Font = Hb.Body(14.5f, FontStyle.Bold), Cursor = Cursors.Hand };
-                ok.FlatAppearance.BorderSize = 0; bx += ok.Width + 10;
-                if (extraAction != null)
-                {
-                    var extra = new Button { Text = extraText ?? "发送", Location = new Point(bx, by), Size = new Size(150, 44), FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(255, 227, 239), ForeColor = Hb.MintDeep, Font = Hb.Body(13.5f, FontStyle.Bold), Cursor = Cursors.Hand };
-                    extra.FlatAppearance.BorderSize = 0; bx += 160;
-                    extra.Click += async (s, e) =>
-                    {
-                        var vals = new string[tbs.Length]; for (int i = 0; i < tbs.Length; i++) vals[i] = tbs[i].Text.Trim();
-                        extra.Enabled = false; try { var msg = await extraAction(vals); MessageBox.Show(dlg, msg ?? "已发送", "岚桥 LANQIAO"); } catch (Exception ex) { MessageBox.Show(dlg, ex.Message, "岚桥 LANQIAO"); } extra.Enabled = true;
-                    };
-                    dlg.Controls.Add(extra);
-                }
-                var cancel = new Button { Text = "取消", Location = new Point(bx, by), Size = new Size(110, 44), FlatStyle = FlatStyle.Flat, BackColor = Color.White, ForeColor = Hb.TextC, Font = Hb.Body(14f), Cursor = Cursors.Hand };
-                cancel.FlatAppearance.BorderColor = Hb.LinePink;
-                ok.Click += (s, e) => { dlg.DialogResult = DialogResult.OK; };
-                cancel.Click += (s, e) => { dlg.DialogResult = DialogResult.Cancel; };
-                dlg.Controls.Add(ok); dlg.Controls.Add(cancel); dlg.AcceptButton = ok; dlg.CancelButton = cancel;
-                if (dlg.ShowDialog(this) != DialogResult.OK) return null;
-                var res = new string[tbs.Length]; for (int i = 0; i < tbs.Length; i++) res[i] = tbs[i].Text.Trim(); return res;
+                if (dlg.ShowDialog(this) == DialogResult.OK) return dlg.Values;
+                return null;
             }
         }
 
