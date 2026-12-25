@@ -60,6 +60,8 @@ func run() error {
 		ServerTimezone:    envOr("LQ_SERVER_TIMEZONE", "Asia/Shanghai"),
 		PlayAdminURL:      envOr("LQ_PLAY_ADMIN_URL", "http://127.0.0.1:18090"),
 		PlayAdminPassword: envOr("LQ_PLAY_ADMIN_PASSWORD", ""),
+		StudioDir:         envOr("LQ_STUDIO_DIR", "/opt/wwwroot/studio"),
+		MCPToken:          envOr("LQ_MCP_TOKEN", ""),
 		AdminPassword:     envOr("LQ_ADMIN_PASSWORD", ""),
 		FrpsAPIURL:        envOr("LQ_FRPS_API_URL", "http://127.0.0.1:17500"),
 		FrpsAPIUser:       envOr("LQ_FRPS_API_USER", ""),

@@ -1,5 +1,5 @@
 import { ArrowRight, Eye, EyeOff, LockKeyhole, ShieldCheck, UserRound } from 'lucide-react';
-import { useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BrandMark } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
@@ -15,6 +15,15 @@ export default function LoginPage() {
   const [capsLock, setCapsLock] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [site, setSite] = useState<any>(null);
+  useEffect(() => {
+    fetch('/api/studio/public/admin', { credentials: 'omit', cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null)).then((c) => { if (c && typeof c === 'object') setSite(c); }).catch(() => undefined);
+  }, []);
+  const brand = site?.brand || {};
+  const loginCfg = site?.login || {};
+  const nodes: string[] = String(loginCfg.broadcastNodes || '上海 · 12ms,广州 · 28ms,成都 · 46ms').split(/[,，]/).map((x) => x.trim()).filter(Boolean);
+  const tipLines: string[] = String(loginCfg.tip || '节点 3/3 在线 · 一切正常\n记得 23:00 备份配置文件 ♪').split('\n');
 
   const detectCaps = (event: KeyboardEvent<HTMLInputElement>) => setCapsLock(event.getModifierState('CapsLock'));
   const submit = async (event: FormEvent) => {
@@ -47,7 +56,7 @@ export default function LoginPage() {
 
     <section className="lg-left">
       <div className="lg-logo"><BrandMark compact /></div>
-      <h1>岚桥</h1>
+      <h1>{brand.title || '岚桥'}</h1>
       <div className="lg-en">LANQIAO · NEBULA CONSOLE</div>
       <div className="lg-badge">✦ 星云控制台 · 管理员专属</div>
       <p>把每一朵云都照顾好。在这里管理 FRP 隧道、节点健康与访问日志——和用户中心、客户端同一套粉蓝手账设计语言。</p>
@@ -57,12 +66,12 @@ export default function LoginPage() {
     </section>
 
     <section className="lg-center">
-      <div className="lg-broadcast"><b>☁ 今日云朵播报</b><span><i />上海 · 12ms</span><span><i />广州 · 28ms</span><span><i />成都 · 46ms</span><em>全部在线 ♪</em></div>
+      <div className="lg-broadcast"><b>☁ {loginCfg.broadcastTitle || '今日云朵播报'}</b>{nodes.map((n) => <span key={n}><i />{n}</span>)}<em>{loginCfg.onlineText || '全部在线 ♪'}</em></div>
       <div className="lg-card">
         <span className="lg-tape" />
         <h2>管理员登录</h2>
         <div className="lg-sub">ADMIN SIGN IN · 星云控制台</div>
-        <div className="lg-adminbadge"><ShieldCheck size={13} /> 仅限管理员账号 · 普通用户请前往用户中心</div>
+        <div className="lg-adminbadge"><ShieldCheck size={13} /> {loginCfg.badge || '仅限管理员账号 · 普通用户请前往用户中心'}</div>
         <form onSubmit={submit} noValidate>
           {error && <div className="lg-error" role="alert">{error}</div>}
           <label htmlFor="username">管理员账号</label>
@@ -70,9 +79,9 @@ export default function LoginPage() {
           <label htmlFor="password">密码</label>
           <div className="lg-inp"><span className="lg-ico blue"><LockKeyhole size={15} /></span><input id="password" name="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} onKeyDown={detectCaps} onKeyUp={detectCaps} placeholder="请输入密码" disabled={submitting} /><button type="button" className="lg-eye" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? '隐藏密码' : '显示密码'}>{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button></div>
           {capsLock && <p className="lg-caps">大写锁定已开启</p>}
-          <button className="lg-submit" type="submit" disabled={submitting}><span>{submitting ? '正在进入星云…' : '进入星云控制台'}</span>{submitting ? null : <ArrowRight size={18} />}</button>
+          <button className="lg-submit" type="submit" disabled={submitting}><span>{submitting ? '正在进入星云…' : (loginCfg.button || '进入星云控制台')}</span>{submitting ? null : <ArrowRight size={18} />}</button>
         </form>
-        <div className="lg-hint">登录即代表你已阅读并同意 <b>管理员操作规范</b> · 所有操作都会记入活动日志</div>
+        <div className="lg-hint">{loginCfg.guardNote ? loginCfg.guardNote : <>登录即代表你已阅读并同意 <b>管理员操作规范</b> · 所有操作都会记入活动日志</>}</div>
       </div>
       <div className="lg-garden">
         <span className="lg-gs" style={{ left: 18, top: 6, fontSize: 20 }}>✦</span><span className="lg-gs" style={{ right: 24, top: 14, fontSize: 16 }}>✧</span><span className="lg-gs" style={{ right: 64, top: 0, fontSize: 12 }}>✦</span><span className="lg-gs" style={{ left: 52, top: 46, fontSize: 14 }}>✧</span>
@@ -85,10 +94,10 @@ export default function LoginPage() {
 
     <aside className="lg-char" aria-hidden="true">
       <div className="lg-cbadge">☁ 看板娘 · 小云（管理员专属向导）</div>
-      <div className="lg-cbubble">欢迎回来，管理员 ♪<small>今天也要顺顺利利地把云照顾好～</small></div>
+      <div className="lg-cbubble">{loginCfg.welcome || '欢迎回来，管理员 ♪'}<small>{loginCfg.welcomeSub || '今天也要顺顺利利地把云照顾好～'}</small></div>
       <div className="lg-cpola"><img src="/nebula/anime-chibi2.jpg" alt="" /><b>がんばって！</b></div>
-      <div className="lg-cnote"><b>✦ 今日值班便签</b>节点 3/3 在线 · 一切正常<br />记得 23:00 备份配置文件 ♪</div>
-      <div className="lg-cmascot"><span>点我可以换一句应援哦 ♪</span><img src="/nebula/anime-chibi2.jpg" alt="" /></div>
+      <div className="lg-cnote"><b>✦ 今日值班便签</b>{tipLines.map((line, i) => <span key={i}>{line}{i < tipLines.length - 1 ? <br /> : null}</span>)}</div>
+      <div className="lg-cmascot"><span>{loginCfg.mascotHint || '点我可以换一句应援哦 ♪'}</span><img src="/nebula/anime-chibi2.jpg" alt="" /></div>
     </aside>
     <div className="lg-foot">岚桥 · 星云控制台 NEBULA CONSOLE · ADMIN — 私有部署 · 仅管理员可进入</div>
   </main>;

@@ -5,6 +5,33 @@
   var LOGO = '<svg viewBox="0 0 120 120" aria-hidden="true"><defs><linearGradient id="nfLg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFD4E4"/><stop offset=".55" stop-color="#FFEEF5"/><stop offset="1" stop-color="#C9E6FF"/></linearGradient></defs><circle cx="60" cy="60" r="54" fill="url(#nfLg)" stroke="#fff" stroke-width="6"/><circle cx="60" cy="60" r="53" fill="none" stroke="#F7D3E3" stroke-width="1.5"/><g fill="#fff" stroke="#7FB8E5" stroke-width="2.4" stroke-linejoin="round"><path d="M37 42 C32 24 38 14 45 18 C52 22 52 34 49 44Z"/><path d="M71 44 C68 34 68 22 75 18 C82 14 88 24 83 42Z"/></g><path d="M39.5 40 C36.5 27 41 21 44.5 24 C47.5 27 47.5 34 46.5 41Z" fill="#FFB8D0"/><path d="M73.5 41 C72.5 34 72.5 27 75.5 24 C79 21 83.5 27 80.5 40Z" fill="#FFB8D0"/><path d="M22 87 C36 65 84 65 98 87 L98 93 C84 73 36 73 22 93Z" fill="#8AC5EE" stroke="#4A8DCB" stroke-width="2.2"/><path d="M34 76 C21 76 21 62 32 60 C30 47 46 43 52 54 C60 43 77 49 75 62 C89 62 87 78 74 78Z" fill="#fff" stroke="#7FB8E5" stroke-width="2.6" stroke-linejoin="round"/><circle cx="47" cy="67" r="2.2" fill="#4A3B55"/><circle cx="61" cy="66.5" r="2.2" fill="#4A3B55"/><ellipse cx="40.5" cy="72" rx="3.2" ry="1.9" fill="#FFAFC9"/><ellipse cx="67.5" cy="71.5" rx="3.2" ry="1.9" fill="#FFAFC9"/><path d="M51 71.2 Q54 74 57 71.2" fill="none" stroke="#4A3B55" stroke-width="1.6" stroke-linecap="round"/><path d="M91 24 L94 31 L101 34 L94 37 L91 44 L88 37 L81 34 L88 31Z" fill="#F7C97A" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
   var PHOTOS = ['/assets/anime-chibi2.jpg', '/assets/anime-chibi.jpg', '/assets/anime-hero.jpg', '/assets/anime-room.jpg'];
   var reduce = false;
+  var studioUser = null, studioLoaded = false;
+  var STUDIO_API = 'https://frp.fmjj.top/api/studio/public/user';
+  function studioVal(path, def) { var v = studioUser; var ks = path.split('.'); for (var i = 0; i < ks.length; i++) { if (v == null) return def; v = v[ks[i]]; } return v == null || v === '' ? def : v; }
+  function studioCaptions() { var raw = studioVal('sidebar.captions', ''); if (!raw) return null; var arr = String(raw).split(/[,，]/).map(function (x) { return x.trim(); }).filter(Boolean); return arr.length >= 2 ? arr : null; }
+  function loadStudio() {
+    if (studioLoaded || typeof fetch !== 'function') return; studioLoaded = true;
+    fetch(STUDIO_API, { cache: 'no-store', credentials: 'omit' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) { if (c && typeof c === 'object') { studioUser = c; applyStudioUser(); } }).catch(function () { });
+  }
+  function applyStudioUser() {
+    if (!studioUser) return;
+    var title = studioVal('brand.title', ''), sub = studioVal('brand.subtitle', '');
+    var topName = document.querySelector('.c-top .brand .bname strong'); if (topName && title) topName.textContent = title;
+    if (sub) { var ts = document.querySelector('.c-top .brand .bname small'); if (ts) ts.textContent = sub; }
+    var h2 = document.querySelector('.ov-banner h2');
+    if (h2) { var cur = h2.textContent || ''; var m = cur.match(/[，,](.*)$/); var namePart = m ? m[0] : ''; var g = studioVal('hero.greeting', ''); if (g) h2.textContent = g + namePart; }
+    var hp = document.querySelector('.ov-banner p'); var hs = studioVal('hero.subtitle', ''); if (hp && hs) hp.textContent = hs;
+    var img = document.querySelector('.ov-banner img'); var hi = studioVal('hero.image', ''); if (img && hi) img.src = hi.indexOf('http') === 0 ? hi : 'https://frp.fmjj.top' + hi;
+    var tag = document.querySelector('.nf-ss-tag'); var st = studioVal('sidebar.stickyTag', ''); if (tag && st) tag.textContent = st;
+    var note = document.querySelector('.nf-mb-note'); var mn = studioVal('music.note', ''); if (note && mn) note.textContent = mn;
+    var say = document.querySelector('.nf-mb-say'); var mb = studioVal('music.bubble', ''); if (say && mb) say.textContent = '☁ ' + mb;
+    var root = document.documentElement;
+    if (studioVal('decor.collageEnabled', true) === false) root.classList.add('nf-no-collage'); else root.classList.remove('nf-no-collage');
+    if (studioVal('decor.musicBoxEnabled', true) === false) root.classList.add('nf-no-musicbox'); else root.classList.remove('nf-no-musicbox');
+    var a = studioVal('theme.accent', ''), b = studioVal('theme.accent2', '');
+    if (a) root.style.setProperty('--pink', a); if (b) root.style.setProperty('--pink-deep', b);
+    if (a && b) { var stEl = document.getElementById('nfStudioTheme'); if (!stEl) { stEl = document.createElement('style'); stEl.id = 'nfStudioTheme'; document.head.appendChild(stEl); } stEl.textContent = '.c-nav button.on,.primary-btn{background:linear-gradient(120deg,' + a + ',' + b + ')!important}.nf-mb-box{background:' + a + '!important}.c-nav button.on{box-shadow:0 4px 0 ' + b + ',0 0 0 2px ' + a + '!important}'; }
+  }
   try { reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { }
 
   function brandify() {
@@ -122,7 +149,8 @@
     side.setAttribute('data-nf-ss', '1');
     var box = document.createElement('div'); box.className = 'nf-side-sticky';
     var imgs = ''; for (var i = 0; i < stickyData.length; i++) imgs += '<img src="' + stickyData[i][0] + '" class="' + (i === 0 ? 'on' : '') + '" alt="" loading="lazy">';
-    box.innerHTML = '<span class="nf-ss-tag">今日の一枚</span><span class="nf-ss-star">✦</span><span class="nf-ss-pin">✿</span><div class="nf-ss-card"><div class="nf-ss-art">' + imgs + '</div><div class="nf-ss-cap">' + stickyData[0][1] + '</div></div>';
+    var caps0 = studioCaptions();
+    box.innerHTML = '<span class="nf-ss-tag">' + studioVal('sidebar.stickyTag', '今日の一枚') + '</span><span class="nf-ss-star">✦</span><span class="nf-ss-pin">✿</span><div class="nf-ss-card"><div class="nf-ss-art">' + imgs + '</div><div class="nf-ss-cap">' + ((caps0 && caps0[0]) || stickyData[0][1]) + '</div></div>';
     var nav = side.querySelector('.c-nav');
     if (nav && nav.parentNode === side) side.insertBefore(box, nav); else side.insertBefore(box, side.firstChild);
     var pic = box.querySelectorAll('.nf-ss-art img'), cap = box.querySelector('.nf-ss-cap'), k = 0;
@@ -130,11 +158,12 @@
       try {
         if (!document.body.contains(box)) return;
         pic[k].classList.remove('on'); k = (k + 1) % pic.length; pic[k].classList.add('on');
-        cap.style.opacity = '0'; setTimeout(function () { cap.textContent = stickyData[k][1]; cap.style.opacity = '1'; }, 420);
+        var caps = studioCaptions(); var capText = caps ? (caps[k % caps.length] || caps[0]) : stickyData[k][1];
+        cap.style.opacity = '0'; setTimeout(function () { cap.textContent = capText; cap.style.opacity = '1'; }, 420);
       } catch (e) { }
     }, 4600);
   }
-  function boot() { buildFx(); brandify(); sideSticky(); cyclers(); }
+  function boot() { buildFx(); brandify(); sideSticky(); cyclers(); loadStudio(); if (studioUser) applyStudioUser(); }
 
   var timer = null;
   function schedule() { if (timer) return; timer = setTimeout(function () { timer = null; boot(); }, 120); }

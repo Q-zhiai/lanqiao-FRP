@@ -9,6 +9,7 @@ import PlayAdminPage from './pages/PlayAdminPage';
 import NodesPage from './pages/NodesPage';
 import OverviewPage from './pages/OverviewPage';
 import SettingsPage from './pages/SettingsPage';
+import StudioPage from './pages/StudioPage';
 import TunnelDetailPage from './pages/TunnelDetailPage';
 import TunnelsPage from './pages/TunnelsPage';
 
@@ -39,6 +40,7 @@ export default function App() {
       <Route path="/settings" element={<SettingsPage />} />
       <Route path="/play-admin" element={<PlayAdminPage />} />
       <Route path="/nodes" element={<NodesPage />} />
+      <Route path="/studio" element={<StudioPage />} />
     </Route>
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes></AuthProvider></ToastProvider></BrowserRouter>;

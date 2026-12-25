@@ -33,6 +33,8 @@ type Config struct {
 	ServerTimezone    string
 	PlayAdminURL      string // 岚桥联机服务端地址（默认 http://127.0.0.1:18090）
 	PlayAdminPassword string // 联机服务端管理密码（用于主面板代理管理接口）
+	StudioDir         string // 设计工作室数据目录（草稿/已发布/媒体），默认 /opt/wwwroot/studio
+	MCPToken          string // 设计工作室 MCP Bearer Token（LQ_MCP_TOKEN）
 	Logger            *slog.Logger
 }
 
@@ -207,6 +209,19 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("POST /api/node/register", s.handleNodeRegister)
 	mux.HandleFunc("POST /api/node/heartbeat", s.handleNodeHeartbeat)
 	mux.HandleFunc("/api/play-admin/", auth(s.handlePlayAdminProxy))
+	// 设计工作室：文案 / 图片 / 裁剪 / 发布 / 回滚
+	mux.HandleFunc("GET /api/studio/sites", auth(s.handleStudioSites))
+	mux.HandleFunc("GET /api/studio/content/{site}", auth(s.handleStudioGet))
+	mux.HandleFunc("PUT /api/studio/content/{site}", auth(s.handleStudioContent))
+	mux.HandleFunc("POST /api/studio/content/{site}/publish", auth(s.handleStudioPublish))
+	mux.HandleFunc("POST /api/studio/content/{site}/rollback", auth(s.handleStudioRollback))
+	mux.HandleFunc("GET /api/studio/media", auth(s.handleStudioMediaList))
+	mux.HandleFunc("POST /api/studio/media/upload", auth(s.handleStudioMediaUpload))
+	mux.HandleFunc("POST /api/studio/media/crop", auth(s.handleStudioMediaCrop))
+	mux.HandleFunc("GET /api/studio/public/{site}", s.handleStudioPublic)
+	mux.HandleFunc("OPTIONS /api/studio/{rest...}", func(w http.ResponseWriter, r *http.Request) { studioCORS(w); w.WriteHeader(http.StatusNoContent) })
+	mux.HandleFunc("GET /studio-media/{name}", s.handleStudioMediaGet)
+	mux.HandleFunc("/mcp", s.handleMCP)
 
 	mux.HandleFunc("/", s.staticHandler)
 

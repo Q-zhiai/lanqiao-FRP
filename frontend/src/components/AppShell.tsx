@@ -1,4 +1,4 @@
-import { Activity, Gamepad2, LayoutDashboard, LogOut, Menu, Plus, Server, Settings, Waypoints, X, Sparkles, StickyNote, HeartPulse } from 'lucide-react';
+import { Activity, Gamepad2, LayoutDashboard, LogOut, Menu, Plus, Server, Settings, Waypoints, X, Sparkles, StickyNote, HeartPulse, Palette } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -10,10 +10,10 @@ import { BrandMark, IconButton } from './ui';
 const navGroups = [
   { label: '概览 · OVERVIEW', items: [{ to: '/', label: '概览', icon: LayoutDashboard, end: true }] },
   { label: '监控 · MONITOR', items: [{ to: '/tunnels', label: '隧道管理', icon: Waypoints, end: false }, { to: '/nodes', label: '节点管理', icon: Server, end: false }] },
-  { label: '运营 · OPERATE', items: [{ to: '/activity', label: '活动日志', icon: Activity, end: false }, { to: '/play-admin', label: '游戏管理', icon: Gamepad2, end: false }, { to: '/settings', label: '系统设置', icon: Settings, end: false }] },
+  { label: '运营 · OPERATE', items: [{ to: '/activity', label: '活动日志', icon: Activity, end: false }, { to: '/play-admin', label: '游戏管理', icon: Gamepad2, end: false }, { to: '/studio', label: '设计工作室', icon: Palette, end: false }, { to: '/settings', label: '系统设置', icon: Settings, end: false }] },
 ];
 
-const pageNames: Record<string, string> = { '/': '概览', '/tunnels': '隧道管理', '/activity': '活动日志', '/settings': '系统设置', '/play-admin': '游戏管理', '/nodes': '节点管理' };
+const pageNames: Record<string, string> = { '/': '概览', '/tunnels': '隧道管理', '/activity': '活动日志', '/settings': '系统设置', '/play-admin': '游戏管理', '/nodes': '节点管理', '/studio': '设计工作室' };
 
 /** 星云控制台外壳：粉蓝手账侧栏（E 稿）+ 分组导航 + 云朵健康度 / 便签 / 快捷操作 / 小云值班 */
 export default function AppShell() {
@@ -22,6 +22,7 @@ export default function AppShell() {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [now, setNow] = useState(new Date());
+  const [site, setSite] = useState<any>(null);
   const loader = useCallback(() => api<Overview>('/api/overview?range=24h'), []);
   const { data } = useApiData(loader, 30000);
 
@@ -30,6 +31,10 @@ export default function AppShell() {
     const timer = window.setInterval(() => setNow(new Date()), 60000);
     return () => window.clearInterval(timer);
   }, []);
+  useEffect(() => {
+    fetch('/api/studio/public/admin', { credentials: 'omit', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((c) => { if (c && typeof c === 'object') setSite(c); }).catch(() => undefined);
+  }, []);
+  const sb = site?.sidebar || {};
 
   const handleLogout = async () => {
     await logout();
@@ -52,14 +57,14 @@ export default function AppShell() {
         </div>)}
       </nav>
       <div className={`nb-health ${online ? 'is-online' : ''}`}>
-        <div className="nb-health-head"><b><CloudIcon /> 云朵健康度</b><em>LIVE</em></div>
+        <div className="nb-health-head"><b><CloudIcon /> {sb.healthTitle || '云朵健康度'}</b><em>LIVE</em></div>
         <div className="nb-health-main"><strong>{online ? '在线' : '等待'}</strong><span>{online ? '星云引擎运行正常' : '正在读取引擎状态'}<br />frps {data?.server.version || '—'}</span></div>
         <div className="nb-bar"><i style={{ width: online ? '96%' : '22%' }} /></div>
         <div className="nb-health-mini"><div><span>引擎状态</span><b>{online ? '运行中' : '未确认'}</b></div><div><span>当前连接</span><b>{data ? data.stats.conns : '—'}</b></div></div>
       </div>
-      <div className="nb-sticky"><b><StickyNote size={13} /> 今日值班小贴士</b>高峰时段记得关注主节点的带宽～ 晚安前备份一次配置哦 ♪</div>
+      <div className="nb-sticky"><b><StickyNote size={13} /> 今日值班小贴士</b>{sb.tip || '高峰时段记得关注主节点的带宽～ 晚安前备份一次配置哦 ♪'}</div>
       <div className="nb-quick"><div className="nb-quick-title"><b><Sparkles size={13} /> 快捷操作</b><em>QUICK</em></div><div><button onClick={() => navigate('/tunnels?new=1')}>＋ 新建隧道</button><button onClick={() => navigate('/nodes')}>＋ 节点</button><button onClick={() => navigate('/activity')}>日志</button></div></div>
-      <div className="nb-mascot"><span><img src="/nebula/anime-chibi2.jpg" alt="" /></span><p><b>小云在值班 ♪</b>有问题就点我哦～</p></div>
+      <div className="nb-mascot"><span><img src="/nebula/anime-chibi2.jpg" alt="" /></span><p><b>{sb.mascotName || '小云在值班 ♪'}</b>{sb.mascotText || '有问题就点我哦～'}</p></div>
       <div className="sidebar-bottom">
         <div className="admin-row"><span className="admin-avatar">{username?.slice(0, 1).toUpperCase() || 'A'}</span><div><strong>{username || '管理员'}</strong><span>超级管理员</span></div><span className="admin-online"><HeartPulse size={11} /> ONLINE</span><IconButton icon={LogOut} label="退出登录" onClick={() => void handleLogout()} /></div>
       </div>

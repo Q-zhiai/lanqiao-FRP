@@ -362,3 +362,8 @@ input,textarea,select{border-radius:14px!important}
   .left-zone .lz-memo{transform:translateY(-36px) scale(.93)!important;transform-origin:left top!important}
   .left-zone .lz-ticket{transform:translateY(24px) scale(.95)!important}
 }
+
+/* 工作室内容开关 */
+.nf-no-collage .left-zone{display:none!important}
+.nf-no-musicbox .nf-musicbox{display:none!important}
+
