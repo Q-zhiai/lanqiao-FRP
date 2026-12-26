@@ -219,6 +219,7 @@ func (s *Server) Routes() http.Handler {
 	mux.HandleFunc("GET /api/studio/media", auth(s.handleStudioMediaList))
 	mux.HandleFunc("POST /api/studio/media/upload", auth(s.handleStudioMediaUpload))
 	mux.HandleFunc("POST /api/studio/media/crop", auth(s.handleStudioMediaCrop))
+	mux.HandleFunc("DELETE /api/studio/media/{name}", auth(s.handleStudioMediaDelete))
 	mux.HandleFunc("GET /api/studio/public/{site}", s.handleStudioPublic)
 	mux.HandleFunc("OPTIONS /api/studio/{rest...}", func(w http.ResponseWriter, r *http.Request) { studioCORS(w); w.WriteHeader(http.StatusNoContent) })
 	mux.HandleFunc("GET /studio-media/{name}", s.handleStudioMediaGet)

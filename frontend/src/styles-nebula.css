@@ -1008,3 +1008,20 @@ th{font-size:11px!important;color:#6B5D7D!important}
 @media(prefers-reduced-motion:reduce){
   .st-quick-jump{scroll-behavior:auto}
 }
+
+
+/* ===== 实时拓扑图：放大可读性 + 粉蓝主题 ===== */
+.graph-node-name{fill:#4A3B55!important;font-size:11.5px!important;font-weight:700!important}
+.graph-node-meta,.graph-label{fill:#6B5D7D!important;font-size:10px!important}
+.graph-value{fill:#4A76A8!important;font-size:10px!important;font-weight:700}
+.graph-node-ring{fill:#fff!important;stroke:#D7C3E6!important}
+.graph-node.is-online .graph-node-ring{stroke:#3BC49B!important}
+.graph-node-dot{fill:#B8A9C9!important}
+.graph-node.is-online .graph-node-dot{fill:#2FA98C!important}
+.graph-gateway rect{fill:#FFF1F6!important;stroke:#F48FAC!important}
+.graph-gateway path,.graph-core path{stroke:#D9638C!important}
+.graph-main-link,.graph-node-link{stroke:#E4C8EE!important;stroke-width:1.5px!important}
+.graph-orbits ellipse{stroke:#F4D6E4!important}
+.graph-grid path{stroke:#F3E8F3!important}
+
+.st-media-actions button.danger{color:#B94A66;border-color:#FFD9E2;background:#FFF7F9}.st-media-actions button.danger:hover{background:#FFF1F4;border-color:#F48FAC}.st-media-actions button:disabled{opacity:.55;cursor:default}

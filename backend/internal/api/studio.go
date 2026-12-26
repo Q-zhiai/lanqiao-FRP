@@ -2,6 +2,7 @@ package api
 
 import (
 	"crypto/subtle"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"image"
@@ -682,6 +683,86 @@ func (s *Server) handleStudioMediaCrop(w http.ResponseWriter, r *http.Request) {
 	studioJSON(w, 200, item)
 }
 
+// 删除媒体库图片（已被内容引用的旧 URL 会失效，需在设计中另行替换）
+func (s *Server) studioDeleteMedia(name string) error {
+	safe := studioSafeName(name)
+	if !studioImageExt[strings.ToLower(filepath.Ext(safe))] {
+		return fmt.Errorf("unsupported image type")
+	}
+	path := filepath.Join(s.studioRoot(), "media", safe)
+	if _, err := os.Stat(path); err != nil {
+		return fmt.Errorf("image not found")
+	}
+	return os.Remove(path)
+}
+
+func (s *Server) handleStudioMediaDelete(w http.ResponseWriter, r *http.Request) {
+	studioCORS(w)
+	if r.Method == http.MethodOptions {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if r.Method != http.MethodDelete {
+		studioErr(w, 405, "method not allowed")
+		return
+	}
+	name := studioPathValue(r, "name")
+	if err := s.studioDeleteMedia(name); err != nil {
+		studioErr(w, 400, err.Error())
+		return
+	}
+	studioJSON(w, 200, map[string]any{"ok": true, "deleted": studioSafeName(name)})
+}
+
+// 把 base64 图片写入媒体库（供 DSH MCP 上传生成的图片）；返回可写入内容字段的 URL。
+func (s *Server) studioUploadBase64(name, dataBase64 string) (map[string]any, error) {
+	if strings.Contains(dataBase64, ",") && strings.HasPrefix(strings.ToLower(dataBase64[:minInt(len(dataBase64), 40)]), "data:") {
+		if i := strings.IndexByte(dataBase64, ','); i >= 0 {
+			dataBase64 = dataBase64[i+1:]
+		}
+	}
+	data, err := base64.StdEncoding.DecodeString(strings.TrimSpace(dataBase64))
+	if err != nil {
+		return nil, fmt.Errorf("invalid base64 data: %v", err)
+	}
+	if len(data) == 0 {
+		return nil, fmt.Errorf("empty image data")
+	}
+	if len(data) > 8<<20 {
+		return nil, fmt.Errorf("image too large (max 8MB)")
+	}
+	if strings.TrimSpace(name) == "" {
+		name = fmt.Sprintf("mcp-upload-%d.jpg", time.Now().Unix())
+	}
+	safe := studioSafeName(name)
+	ext := strings.ToLower(filepath.Ext(safe))
+	if ext == "" {
+		safe += ".jpg"
+		ext = ".jpg"
+	}
+	if ext == ".jpeg" {
+		ext = ".jpg"
+	}
+	if !studioImageExt[ext] {
+		return nil, fmt.Errorf("unsupported image type (jpg/png/gif/webp)")
+	}
+	dir := filepath.Join(s.studioRoot(), "media")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, err
+	}
+	if err := os.WriteFile(filepath.Join(dir, safe), data, 0o644); err != nil {
+		return nil, err
+	}
+	return map[string]any{"name": safe, "url": "/studio-media/" + safe, "size": len(data)}, nil
+}
+
+func minInt(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}
+
 // -------- MCP Server（Streamable HTTP，JSON-RPC 2.0） --------
 type mcpRequest struct {
 	JSONRPC string          `json:"jsonrpc"`
@@ -792,6 +873,9 @@ func mcpToolDefs() []map[string]any {
 		{"name": "studio_rollback", "description": "回滚到指定历史版本（版本号取 studio_get_content 的 history）。", "inputSchema": map[string]any{"type": "object", "properties": map[string]any{"site": siteProp, "version": map[string]any{"type": "string"}}, "required": []string{"site", "version"}}},
 		{"name": "studio_list_media", "description": "列出媒体库图片（name / url / size / modTime）。", "inputSchema": map[string]any{"type": "object", "properties": map[string]any{}}},
 		{"name": "studio_crop_media", "description": "裁剪媒体库中的图片（像素坐标 x,y,width,height），生成新 jpg 并返回 /studio-media/<name> URL；可写入 image 字段。", "inputSchema": map[string]any{"type": "object", "properties": map[string]any{"name": map[string]any{"type": "string"}, "x": map[string]any{"type": "integer"}, "y": map[string]any{"type": "integer"}, "width": map[string]any{"type": "integer"}, "height": map[string]any{"type": "integer"}}, "required": []string{"name", "x", "y", "width", "height"}}},
+		{"name": "studio_upload_media", "description": "上传一张 base64 编码的图片到工作室媒体库（jpg/png/gif/webp，≤8MB），返回 /studio-media/<name> URL；可随后写入 content 的图片字段。", "inputSchema": map[string]any{"type": "object", "properties": map[string]any{"name": map[string]any{"type": "string", "description": "文件名，如 hero.png"}, "dataBase64": map[string]any{"type": "string", "description": "图片 base64（可带 data:image/...;base64, 前缀）"}}, "required": []string{"name", "dataBase64"}}},
+		{"name": "studio_delete_media", "description": "从媒体库删除指定图片文件（会同时让引用它的 URL 失效，请先确认内容中未使用）。", "inputSchema": map[string]any{"type": "object", "properties": map[string]any{"name": map[string]any{"type": "string"}}, "required": []string{"name"}}},
+		{"name": "studio_set_theme", "description": "快捷设置站点主题色（accent 樱粉 / accent2 天蓝 / lilac 薰衣草 / amber 蜜糖金，十六进制；仅写入草稿，需 studio_publish 发布）。", "inputSchema": map[string]any{"type": "object", "properties": map[string]any{"site": siteProp, "accent": map[string]any{"type": "string"}, "accent2": map[string]any{"type": "string"}, "lilac": map[string]any{"type": "string"}, "amber": map[string]any{"type": "string"}}, "required": []string{"site"}}},
 	}
 }
 
@@ -904,6 +988,18 @@ func (s *Server) mcpCallTool(name string, args map[string]any) (any, error) {
 			return nil, err
 		}
 		return item, nil
+	case "studio_upload_media":
+		item, err := s.studioUploadBase64(mcpStr(args, "name"), mcpStr(args, "dataBase64"))
+		if err != nil {
+			return nil, err
+		}
+		return item, nil
+	case "studio_delete_media":
+		name := mcpStr(args, "name")
+		if err := s.studioDeleteMedia(name); err != nil {
+			return nil, err
+		}
+		return map[string]any{"ok": true, "deleted": studioSafeName(name)}, nil
 	}
 	return nil, fmt.Errorf("unknown tool: %s", name)
 }

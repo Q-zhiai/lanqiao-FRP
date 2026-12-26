@@ -15,15 +15,15 @@ export default function TopologyGraph({ gateway, nodes }: { gateway: Overview['t
       {visible.map((node, index) => {
         const y = startY + index * gap;
         return <g key={node.id} className={`graph-node ${node.online ? 'is-online' : 'is-offline'}`}>
-          <path className="graph-node-link" d={`M224 ${137 + (index - 2) * 6}C265 ${137 + (index - 2) * 6} 270 ${y} 308 ${y}`} />
-          <circle className="graph-node-ring" cx="320" cy={y} r="12" /><circle className="graph-node-dot" cx="320" cy={y} r="4" />
-          <text className="graph-node-name" x="340" y={y - 2}>{node.name.length > 9 ? `${node.name.slice(0, 9)}…` : node.name}</text>
-          <text className="graph-node-meta" x="340" y={y + 11}>{node.rules} 条映射</text>
+          <path className="graph-node-link" d={`M224 ${137 + (index - 2) * 6}C260 ${137 + (index - 2) * 6} 262 ${y} 288 ${y}`} />
+          <circle className="graph-node-ring" cx="300" cy={y} r="12" /><circle className="graph-node-dot" cx="300" cy={y} r="4" />
+          <text className="graph-node-name" x="317" y={y - 2}>{node.name.length > 7 ? `${node.name.slice(0, 6)}…` : node.name}</text>
+          <text className="graph-node-meta" x="317" y={y + 12}>{node.rules} 条映射</text>
         </g>;
       })}
       <text className="graph-label" x="20" y="179">公网入口</text><text className="graph-value" x="20" y="193">{gateway.host}</text>
       <text className="graph-label" x="168" y="190">岚桥引擎</text><text className="graph-value" x="177" y="204">frps core</text>
-      {nodes.length > 5 && <text className="graph-value" x="320" y="267">+ {nodes.length - 5} 个主隧道</text>}
+      {nodes.length > 5 && <text className="graph-value" x="300" y="267">+ {nodes.length - 5} 个主隧道</text>}
     </svg>
   </div>;
 }

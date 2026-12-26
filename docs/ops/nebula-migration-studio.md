@@ -1,4 +1,4 @@
-# 岚桥 · 粉蓝云朵主题迁移与设计工作室运维手册
+﻿# 岚桥 · 粉蓝云朵主题迁移与设计工作室运维手册
 
 更新时间：2026-12-26。面向接手维护的工程师 / 运营。
 
@@ -69,6 +69,9 @@ VPS 旧 `/opt/lanqiao` 与新版本无关：旧 `lanqiao.service` 已 `disable -
   - `studio_rollback {site, version}` — 恢复到历史并发布
   - `studio_list_media` — 媒体库
   - `studio_crop_media {name,x,y,width,height}` — 服务端裁剪生成新 jpg
+  - `studio_upload_media {name,dataBase64}` — 上传 base64 图片（jpg/png/gif/webp，≤8MB）到媒体库，返回 `/studio-media/<name>`（2026-12-26 新增）
+  - `studio_delete_media {name}` — 删除媒体库图片（2026-12-26 新增）
+  - `studio_set_theme {site, accent?, accent2?, lilac?, amber?}` — 快捷改主题色草稿（2026-12-26 新增）
 - DSH 接入（已在本机 desktop profile 完成）：workspace bundle `@local/lanqiao-studio-mcp`（配置型，`serverName: lanqiao_studio`，headers 里用本地 token，**该 bundle 目录不提交仓库**），经 `plugin_manager install_bundle` 安装，`application: applied`；会话中已出现 `mcp__lanqiao_studio__studio_*` 工具并成功调用 `studio_list_sites`。其它机器/会话在「Plugins → Add plugin」选本地目录或按同一 `cordis.patch.yml` 配置即可。
 - 示例对话：「帮我把用户端欢迎语改成『晚上好呀』并发布」「把主题主色换成 #FF9DBB」「上传并裁一张 4:5 看板娘图填到欢迎卡」。模型应：先 get → update_content(patch) → 可选裁剪 → publish；写前可读 `history`，出错用 rollback。
 
@@ -107,3 +110,8 @@ VPS 旧 `/opt/lanqiao` 与新版本无关：旧 `lanqiao.service` 已 `disable -
   - 登录页 `DrawAuthBackdrop` 追加三张拍立得：bg20「ゆっくりでいいよ ♡」左侧、bg6「今日もかわいい♡」右上、bg13「おつかれさま ♡」右下（不挡登录卡与音乐胶囊）。
   - 矮窗口（VH<682，如 960×600）隐藏侧栏底部便签/拍立得，避免压住流量检测卡。`Program.cs --demo` 新增第 5 参数 `empty` 渲染空隧道自检。
   - 版本 0.6.4：`dist/LanqiaoPlay-v0.6.4.exe`（3,980,288 B，sha256 `2f7547481be287f1d049d2013903800aecda90d5f9cdd1e411b4a94782d3929f`），GitHub Release `v2.20.0` 的 `LanqiaoPlay.exe` 已替换（201，3,980,288 B）。自检渲染：`_archive/lanqiao-dev/win-mockups-v5/client-v064-empty-1919x1079.png`（用户原始 1919×1079 空态）、`client-v064-login-1280x800.png`、`client-v064-frp-empty-1919x1079.png`，另 `client-photo-empty-{1280x800,1366x768,960x600}.png`、`client-photo-overview-1919x1079.png` 全部人工查看；dotnet build 0 error/3 既有 warning。
+- **2026-12-26 15:00 收尾补齐**：
+  - GitHub Release `v2.20.0` 三个资产全部与已部署版本同步：`LanqiaoPlay.exe`（3,980,288 B，v0.6.4 照片墙版）、`playd-linux-amd64`（16,711,864 B，含 userweb v2226 与磁盘优先读取）、`lanqiao-linux-amd64.tar.gz`（最终 6,753,054 B，包名 `lanqiao-v2.22.0-linux-amd64/`：bin/lanqiao + web 最终 dist + deploy + manifest）。上传后 release assets 列表核对一致。
+  - 实时拓扑图（`TopologyGraph.tsx` + `styles-nebula.css`）：节点圆点/文字左移避免裁切（circle cx 300、text x317），节点名截断 7 字，字号提到 11.5px/10px/10px，粉蓝主题配色；线上实测 `ubuntu`「10 条映射」「公网入口 / frp.fmjj.top / 岚桥引擎 / frps core」清晰可读，无溢出。
+  - 设计工作室媒体库新增删除：后端 `DELETE /api/studio/media/{name}`（`handleStudioMediaDelete`）与 StudioPage 媒体卡片「删除」按钮（带确认，busy 禁用，样式 `.danger`）；MCP 工具扩到 10 个（新增 `studio_upload_media` base64 上传、`studio_delete_media`、`studio_set_theme` 加入 tools/list）。已实测 MCP upload（data:image/png;base64）→ URL 200 → list_media → delete → 404；坏扩展名 `.exe` 被拒；HTTP 登录会话 DELETE 200、重复删除 400；测试文件全部清理，媒体库为空。管理端 dist `index-BFtKKCmt.css`/`index-dVtSxG7e.js` 与 lanqiao 二进制已部署 home。
+

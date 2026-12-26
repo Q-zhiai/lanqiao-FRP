@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CircleAlert, Crop, ImagePlus, LoaderCircle, RefreshCw, RotateCcw, Save, Send, Sparkles, Upload, X } from 'lucide-react';
+import { CircleAlert, Crop, ImagePlus, LoaderCircle, RefreshCw, RotateCcw, Save, Send, Sparkles, Trash2, Upload, X } from 'lucide-react';
 import { ADMIN_THEME_EVENT } from '../lib/studioTheme';
 
 interface Field { path: string; label: string; type: string; group: string; hint?: string; min?: number; max?: number }
@@ -120,6 +120,17 @@ export default function StudioPage() {
     catch (e) { fail(e); } finally { setBusy(''); }
   };
 
+  const removeMedia = async (m: MediaItem) => {
+    if (!window.confirm('确定从媒体库删除「' + m.name + '」吗？已引用它的页面图片会失效。')) return;
+    setBusy('delete'); setErr('');
+    try {
+      await jfetch('/api/studio/media/' + encodeURIComponent(m.name), { method: 'DELETE' });
+      setMedia((list) => list.filter((x) => x.name !== m.name));
+      if (cropItem && cropItem.name === m.name) setCropItem(null);
+      flash('已删除：' + m.name);
+    } catch (e) { fail(e); } finally { setBusy(''); }
+  };
+
   return <div className="studio-page">
     <header className="page-header st-head">
       <div><div className="page-eyebrow">STUDIO · VISUAL WEB DESIGNER</div><h1>设计工作室</h1><p>像拼手账一样改网页：文案、主题色、媒体图片与裁剪，草稿预览后一键发布；DSH 可通过 MCP 一起设计。</p></div>
@@ -179,6 +190,7 @@ export default function StudioPage() {
               <div className="st-media-actions">
                 <button type="button" onClick={() => { if (pickerFor) { updateValue(pickerFor, m.url); flash('已填入图片字段'); } else { void navigator.clipboard?.writeText(m.url).then(() => flash('已复制图片地址：' + m.url)); } }}><ImagePlus size={12} />{pickerFor ? '用它' : '复制地址'}</button>
                 <button type="button" onClick={() => setCropItem(m)}><Crop size={12} />裁剪</button>
+                <button type="button" className="danger" disabled={busy !== ''} onClick={() => void removeMedia(m)} title="从媒体库删除"><Trash2 size={12} />删除</button>
               </div>
             </figure>)}
           </div>
