@@ -7,7 +7,7 @@ namespace LanqiaoPlay
 {
     static class Program
     {
-    public const string Version = "0.6.3";
+    public const string Version = "0.6.4";
 
         [STAThread]
         static void Main(string[] args)
@@ -79,6 +79,12 @@ namespace LanqiaoPlay
                         // Shown 事件里的自动登录在离线状态下会切回登录页，这里重新回到演示主界面并保持演示数据。
                         f.ShowMain();
                         f.ApplyDemoFixtures();
+                        // 可选：第 5 个参数传 empty 时渲染「还没有隧道」空状态（用于检查空态手账照片墙）
+                        if (args.Length >= 5 && string.Equals(args[4], "empty", StringComparison.OrdinalIgnoreCase))
+                        {
+                            f.tunData = new TunList { tunnels = new List<Tun>() };
+                            f.traffic = new TrafficDto { today_in = 0, today_out = 0, online = 0, rules_total = 0, cur_conns = 0 };
+                        }
                         // 演示截图里用示例地址展示，不再发起任何线上请求。
                         ServerConfig.Base = "https://play.example.com"; ServerConfig.Source = "自检演示";
                         if (args.Length >= 3) { f.page = args[2]; f.Invalidate(); }

@@ -35,6 +35,8 @@ namespace LanqiaoPlay
         int animTick; string authMode = "password"; string authHover = ""; string winHover = ""; bool musicPlaying; string musicNow = ""; int authFocus = -1; string srvStatus = ""; int srvMs = 0; bool pinging;
         Panel authPanel; TextBox emailBox, passBox, codeBox; Label authMsg; Button loginBtn;
         Image igHero, igRoom, igChibi1, igChibi2;
+        // 之前收集的二次元插画（userweb/assets/anime-bg*.jpg）：用于背景照片墙、空隧道拼贴、登录页拍立得
+        Image[] photoPool = new Image[0];
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ReleaseCapture();
         [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int msg, int wp, int lp);
 
@@ -63,6 +65,12 @@ namespace LanqiaoPlay
         {
             // 背景/贴纸：优先 exe 同目录 assets\*.jpg，其次内嵌资源
             igHero = Img("anime-hero.jpg"); igRoom = Img("anime-room.jpg"); igChibi1 = Img("anime-chibi.jpg"); igChibi2 = Img("anime-chibi2.jpg");
+            var pool = new List<Image>();
+            foreach (var n in new[] { "anime-bg4.jpg", "anime-bg6.jpg", "anime-bg7.jpg", "anime-bg10.jpg", "anime-bg12.jpg", "anime-bg13.jpg", "anime-bg14.jpg", "anime-bg17.jpg", "anime-bg19.jpg", "anime-bg20.jpg" })
+            {
+                var im = Img(n); if (im != null) pool.Add(im);
+            }
+            photoPool = pool.ToArray();
         }
         Image Img(string name)
         {
@@ -459,6 +467,14 @@ namespace LanqiaoPlay
             Hb.WashiTape(g, 1228, 250, 104, 22, 35, Color.FromArgb(225, 214, 237, 252), Color.FromArgb(235, 255, 255, 255), 5);
             Hb.WashiTape(g, 78, 600, 94, 21, -30, Color.FromArgb(220, 232, 220, 250), Color.FromArgb(230, 255, 255, 255), 5);
 
+            // 5.5) 之前收集的二次元照片：左右两侧的手账拍立得（不挡登录卡片与底部音乐胶囊）
+            DrawPolaroid(g, BgPhoto(9), 108, 462, 134, -6f, "ゆっくりでいいよ ♡", 0.5f, 0.2f, 2);
+            DrawPolaroid(g, BgPhoto(1), 1070, 254, 158, 5f, "今日もかわいい♡", 0.5f, 0.2f, 1);
+            DrawPolaroid(g, BgPhoto(5), 1150, 548, 140, -5f, "おつかれさま ♡", 0.5f, 0.18f, 0);
+            Hb.DrawStar4Straight(g, 992, 166, 5.4f, Color.FromArgb(220, 247, 190, 104));
+            Hb.DrawStar4Straight(g, 1236, 420, 4.6f, Color.FromArgb(210, 244, 143, 172));
+            Hb.DrawStar4Straight(g, 191, 404, 4.2f, Color.FromArgb(210, 127, 184, 229));
+
             // 6) 左下：粉蓝渐变音符徽章 + 提示胶囊
             float bob = (float)Math.Sin(animTick / 16.0) * 3f;
             var badge = new RectangleF(128, 652 + bob, 60, 60);
@@ -482,6 +498,165 @@ namespace LanqiaoPlay
             // 淡蓝云影 + 柔白云体
             Hb.Cloud(g, new RectangleF(x - w * 0.02f, y + h * 0.10f, w * 1.04f, h), Color.FromArgb(alpha * 22 / 100, 164, 205, 245));
             Hb.Cloud(g, new RectangleF(x, y, w, h), Color.FromArgb(alpha, 255, 255, 255));
+        }
+
+        // ================= 以前收集的二次元照片：手账照片墙绘制件 =================
+        Image BgPhoto(int i) { return photoPool != null && i >= 0 && i < photoPool.Length ? photoPool[i] : null; }
+
+        /// <summary>拍立得照片：旋转的白边相纸 + 樱粉硬投影 + 和纸胶带 + 手写小字。所有尺寸随 w 自适应。</summary>
+        void DrawPolaroid(Graphics g, Image img, float cx, float cy, float w, float rot, string caption, float fx = 0.5f, float fy = 0.22f, int tape = 0)
+        {
+            if (img == null || w <= 4f) return;
+            float h = w * 1.34f, pad = Math.Max(4.5f, w * 0.048f), capBand = string.IsNullOrEmpty(caption) ? pad * 1.05f : Math.Max(16f, w * 0.16f), rad = Math.Max(6f, w * 0.065f);
+            var state = g.Save();
+            g.TranslateTransform(cx, cy); g.RotateTransform(rot);
+            var frame = new RectangleF(-w / 2f, -h / 2f, w, h);
+            Hb.CandyShadow(g, frame, rad, Math.Max(3f, w * 0.032f));
+            Hb.FillRound(g, Color.FromArgb(255, 255, 250, 253), frame, rad);
+            using (var pen = new Pen(Color.FromArgb(255, 245, 211, 226), Math.Max(1.2f, w * 0.011f))) using (var fp = Hb.Round(frame, rad)) g.DrawPath(pen, fp);
+            var inner = new RectangleF(-(w - pad * 2f) / 2f, -h / 2f + pad, w - pad * 2f, h - pad * 2f - capBand);
+            using (var gp = Hb.Round(inner, rad * 0.58f))
+            {
+                var st = g.Save(); g.SetClip(gp, CombineMode.Intersect);
+                Hb.DrawCropped(g, img, inner, fx, fy);
+                // 相纸内照片下缘淡粉白渐隐，与手账纸色融合
+                using (var vb = new LinearGradientBrush(new RectangleF(inner.X, inner.Bottom - inner.Height * 0.18f, inner.Width, inner.Height * 0.18f + 1f), Color.FromArgb(0, 255, 247, 251), Color.FromArgb(42, 255, 247, 251), 90f))
+                    g.FillRectangle(vb, inner.X, inner.Bottom - inner.Height * 0.18f, inner.Width, inner.Height * 0.18f + 1f);
+                g.Restore(st);
+            }
+            if (!string.IsNullOrEmpty(caption))
+            {
+                float fs = Math.Max(8.2f, w * 0.070f);
+                Hb.Text(g, caption, Hb.Title(fs), Hb.PinkText, new RectangleF(-w / 2f + 2f, h / 2f - capBand + 1f, w - 4f, capBand - 3f), StringAlignment.Center, StringAlignment.Center);
+            }
+            if (tape > 0)
+            {
+                float tw = w * 0.34f, th = Math.Max(10f, w * 0.095f);
+                if (tape == 1) Hb.WashiTape(g, 0, -h / 2f + 1f, tw, th, -4f, Color.FromArgb(235, 255, 207, 225), Color.FromArgb(235, 255, 255, 255), 5);
+                else if (tape == 2) Hb.WashiTape(g, 0, -h / 2f + 1f, tw, th, 3f, Color.FromArgb(228, 207, 235, 252), Color.FromArgb(235, 255, 255, 255), 5);
+                else Hb.WashiTape(g, 0, -h / 2f + 1f, tw, th, -2f, Color.FromArgb(230, 232, 219, 250), Color.FromArgb(235, 255, 255, 255), 5);
+            }
+            g.Restore(state);
+        }
+
+        /// <summary>柔焦照片水印：大图低对比融进天空底色，只做氛围不抢文字。</summary>
+        void DrawSoftPortrait(Graphics g, Image img, RectangleF dest, float alpha, float fx = 0.5f, float fy = 0.22f, float rad = 28f)
+        {
+            if (img == null) return;
+            using (var gp = Hb.Round(dest, rad))
+            {
+                var st = g.Save(); g.SetClip(gp, CombineMode.Intersect);
+                Hb.DrawCropped(g, img, dest, fx, fy);
+                using (var wash = new SolidBrush(Color.FromArgb((int)(255f * (1f - alpha)), 255, 246, 251))) g.FillRectangle(wash, dest);
+                g.Restore(st);
+            }
+            using (var pen = new Pen(Color.FromArgb(150, 255, 255, 255), Math.Max(2f, dest.Width * 0.012f))) using (var bp = Hb.Round(dest, rad)) g.DrawPath(pen, bp);
+        }
+
+        /// <summary>主界面背景照片墙：柔焦大写真 + 右下角拍立得双照片 + 花瓣星点。仅在 uiK 虚拟坐标内绘制，随窗口缩放。</summary>
+        void DrawBackgroundPhotoWall(Graphics g)
+        {
+            if (photoPool == null || photoPool.Length == 0) return;
+            float vw = VW, vh = VH, k = uiK > 0.05f ? uiK : 1f;
+            var state = g.Save(); g.ScaleTransform(k, k);
+            Hb.BodyK = 1.16f; Hb.TitleK = 1.05f;
+            // 大幅写真：秋冬樱粉（右上淡入）/ 紫藤和服（左下淡入）
+            DrawSoftPortrait(g, BgPhoto(4), new RectangleF(vw - 472, vh - 520, 336, 456), 0.30f, 0.5f, 0.22f, 34f);
+            DrawSoftPortrait(g, BgPhoto(9), new RectangleF(262, vh - 392, 232, 316), 0.22f, 0.5f, 0.24f, 28f);
+            // 左下角小花与星点（照片之间）
+            Hb.DrawStar4Straight(g, vw - 320, vh - 448, 6.2f, Color.FromArgb(220, 247, 190, 104));
+            Hb.DrawStar4Straight(g, vw - 42, vh - 392, 5.2f, Color.FromArgb(210, 244, 143, 172));
+            Hb.DrawStar4Straight(g, vw - 300, vh - 46, 4.4f, Color.FromArgb(205, 127, 184, 229));
+            Hb.DrawStar4Straight(g, 310, vh - 330, 4.8f, Color.FromArgb(205, 244, 143, 172));
+            // 右下角拍立得双照片：白毛和服少女 + 蓝发和服少女
+            DrawPolaroid(g, BgPhoto(6), vw - 253, vh - 110, 116, -6f, "おつかれさま ♡", 0.5f, 0.2f, 1);
+            DrawPolaroid(g, BgPhoto(8), vw - 126, vh - 162, 136, 6f, "ゆっくりでいいよ ♪", 0.5f, 0.2f, 2);
+            // 柔和花瓣（不抢眼）
+            using (var petal = new SolidBrush(Color.FromArgb(135, 255, 190, 214)))
+            {
+                g.FillEllipse(petal, vw - 405, vh - 108, 11, 5.4f); g.FillEllipse(petal, vw - 448, vh - 70, 8, 4f); g.FillEllipse(petal, vw - 364, vh - 58, 7, 3.6f);
+                g.FillEllipse(petal, 274, vh - 60, 8, 4f); g.FillEllipse(petal, 492, vh - 34, 7, 3.6f);
+            }
+            g.Restore(state);
+        }
+
+        /// <summary>概览空隧道时的「小云拍照角」：拍立得照片墙 + 三步引导便签 + 兔耳云朵，填满下方空白。</summary>
+        void DrawEmptyOverviewGarden(Graphics g, float x, float y, float w, float h)
+        {
+            if (photoPool == null || photoPool.Length == 0 || w < 240f || h < 120f) return;
+            // 右下角留给 DrawBackgroundPhotoWall 的照片；这里在左侧与中部构图
+            float availW = w - 98f;
+            float s = Math.Min(1.06f, Math.Min(availW / 780f, h / 380f));
+            if (s < 0.79f)
+            {
+                // 小窗口（如 960×600）：紧凑版，照片 + 一条便签胶囊，保证文字可读
+                float sm = Math.Max(0.55f, Math.Min(0.95f, h / 270f));
+                float py = y + h * 0.56f;
+                DrawPolaroid(g, BgPhoto(1), x + 74f * sm + 10, py, 130f * sm, -4f, "今日もかわいい♡", 0.5f, 0.2f, 1);
+                DrawPolaroid(g, BgPhoto(5), x + 206f * sm + 10, py + 14f * sm, 116f * sm, 4f, "おつかれさま ♡", 0.5f, 0.18f, 2);
+                DrawPolaroid(g, BgPhoto(2), x + 326f * sm + 10, py, 112f * sm, -2f, "がんばって！♪", 0.5f, 0.2f, 0);
+                var tip = new RectangleF(x + 10, y + 4, Math.Min(w - 30, 470), 32);
+                Hb.FillRound(g, Color.FromArgb(240, 255, 253, 255), tip, 16);
+                using (var pen = new Pen(Hb.Pink, 1.4f) { DashPattern = new[] { 2.2f, 2.2f } }) using (var gp = Hb.Round(tip, 16)) g.DrawPath(pen, gp);
+                Hb.Text(g, "☁ 去 play.fmjj.top 新建第一条隧道吧～ 小云在这里等你 ♪", Hb.Body(11.6f, FontStyle.Bold), Hb.TextC, tip, StringAlignment.Center, StringAlignment.Center);
+                return;
+            }
+            var st = g.Save();
+            g.TranslateTransform(x, y + 2f); g.ScaleTransform(s, s);
+            // 1) 顶部手账小标签
+            var pill = new RectangleF(2, 0, 248, 30);
+            Hb.FillRound(g, Color.FromArgb(242, 255, 253, 255), pill, 15);
+            using (var pen = new Pen(Color.FromArgb(220, 127, 184, 229), 1.4f) { DashPattern = new[] { 2.2f, 2.2f } }) using (var gp = Hb.Round(pill, 15)) g.DrawPath(pen, gp);
+            Hb.DrawStar4Straight(g, 20, 15, 4.6f, Hb.Honey);
+            Hb.Text(g, "小云的拍照角 · 今日もかわいい ♡", Hb.Body(11.5f, FontStyle.Bold), Hb.LavenderInk, new RectangleF(32, 0, 212, 30), StringAlignment.Near, StringAlignment.Center);
+            // 2) 云朵兔兔趴底（在照片后面露出）
+            Hb.Cloud(g, new RectangleF(6, 286, 214, 72), Color.FromArgb(205, 255, 255, 255));
+            Hb.Cloud(g, new RectangleF(150, 306, 148, 52), Color.FromArgb(180, 255, 255, 255));
+            Hb.DrawStar4Straight(g, 436, 314, 5.2f, Color.FromArgb(210, 244, 143, 172));
+            Hb.DrawStar4Straight(g, 20, 262, 4.6f, Color.FromArgb(210, 247, 190, 104));
+            // 3) 三张拍立得照片（粉和服 / 蓝发双饮 / 紫藤和服）
+            DrawPolaroid(g, BgPhoto(1), 80, 212, 162, -4.5f, "今日もかわいい♡", 0.5f, 0.2f, 1);
+            DrawPolaroid(g, BgPhoto(2), 362, 204, 148, -2f, "がんばって！♪", 0.5f, 0.2f, 0);
+            DrawPolaroid(g, BgPhoto(5), 226, 230, 140, 4f, "おつかれさま ♡", 0.5f, 0.18f, 2);
+            // 4) 手写贴纸小气泡（照片上方）
+            var bubble = new RectangleF(92, 50, 174, 28);
+            var gb = g.Save(); g.TranslateTransform(bubble.X + bubble.Width / 2f, bubble.Y + bubble.Height / 2f); g.RotateTransform(-3f);
+            Hb.FillRound(g, Color.FromArgb(60, 244, 143, 172), new RectangleF(-bubble.Width / 2f, -bubble.Height / 2f + 4f, bubble.Width, bubble.Height), 14f);
+            Hb.FillRound(g, Color.White, new RectangleF(-bubble.Width / 2f, -bubble.Height / 2f, bubble.Width, bubble.Height), 14f);
+            Hb.Text(g, "今天也要元气满满 ♪", Hb.Title(12.2f), Hb.PinkInk, new RectangleF(-bubble.Width / 2f, -bubble.Height / 2f, bubble.Width, bubble.Height), StringAlignment.Center, StringAlignment.Center);
+            g.Restore(gb);
+            // 5) 三步引导便签卡（右侧）
+            var note = new RectangleF(452, 42, 300, 210);
+            var gs = g.Save(); g.TranslateTransform(note.X + note.Width / 2f, note.Y + note.Height / 2f); g.RotateTransform(1.3f);
+            var local = new RectangleF(-note.Width / 2f, -note.Height / 2f, note.Width, note.Height);
+            Hb.CardPanel(g, local, 22f, 4f);
+            Hb.WashiTape(g, -48, -note.Height / 2f + 1f, 96, 18, -5f, Color.FromArgb(232, 255, 207, 225), Color.FromArgb(235, 255, 255, 255), 5);
+            Hb.Text(g, "✦ 还没有隧道？", Hb.Body(11.2f, FontStyle.Bold), Hb.LavenderInk, new RectangleF(-note.Width / 2f + 20, -note.Height / 2f + 18, 220, 18));
+            Hb.Text(g, "三步开启第一条隧道 ♪", Hb.Title(16.5f), Hb.PinkInk, new RectangleF(-note.Width / 2f + 20, -note.Height / 2f + 38, note.Width - 40, 26));
+            string[] steps = { "打开 play.fmjj.top 登录手账星球", "到「我的 FRP 隧道」新建一条", "回到这里，点一下就能启动 ♪" };
+            Color[] numCols = { Hb.Pink, Hb.Sky, Hb.Lavender };
+            for (int i = 0; i < steps.Length; i++)
+            {
+                float sy = -note.Height / 2f + 76 + i * 30f;
+                using (var b = new SolidBrush(Color.FromArgb(235, numCols[i]))) g.FillEllipse(b, -note.Width / 2f + 20, sy, 20, 20);
+                Hb.Text(g, (i + 1).ToString(), Hb.Body(10.5f, FontStyle.Bold), Color.White, new RectangleF(-note.Width / 2f + 20, sy, 20, 20), StringAlignment.Center, StringAlignment.Center);
+                Hb.Text(g, steps[i], Hb.Body(11.5f, FontStyle.Bold), Color.FromArgb(255, 78, 66, 102), new RectangleF(-note.Width / 2f + 48, sy - 1, note.Width - 66, 22), StringAlignment.Near, StringAlignment.Center);
+            }
+            using (var pen = new Pen(Color.FromArgb(225, 244, 200, 218), 1.3f) { DashPattern = new[] { 2.4f, 2.4f } }) g.DrawLine(pen, -note.Width / 2f + 20, note.Height / 2f - 44, note.Width / 2f - 20, note.Height / 2f - 44);
+            Hb.Text(g, "小云会一直在这里等你哦 ♡", Hb.Body(11f, FontStyle.Bold), Hb.SkyInk, new RectangleF(-note.Width / 2f + 20, note.Height / 2f - 38, note.Width - 40, 22), StringAlignment.Center, StringAlignment.Center);
+            Hb.DrawStar4Straight(g, note.Width / 2f - 22, -note.Height / 2f + 24, 5.4f, Hb.Honey);
+            g.Restore(gs);
+            // 6) 便签右上角：蓝发猫耳女仆圆头像贴纸 + 应援气泡
+            var av = new RectangleF(704, 20, 68, 68);
+            Hb.CandyShadow(g, av, 34f, 4f);
+            using (var wb = new SolidBrush(Color.White)) g.FillEllipse(wb, av.X - 4, av.Y - 4, 76, 76);
+            using (var br = Hb.PinkSkyBrush(new RectangleF(av.X - 3, av.Y - 3, 74, 74), 45f)) using (var pen = new Pen(br, 3f)) g.DrawEllipse(pen, av.X - 3, av.Y - 3, 74, 74);
+            Hb.DrawCircleImage(g, BgPhoto(0), av, 0.5f, 0.18f);
+            var cheer = new RectangleF(646, 5, 112, 24);
+            Hb.FillRound(g, Color.White, cheer, 12);
+            using (var pen = new Pen(Hb.Pink, 1.3f) { DashPattern = new[] { 2f, 2f } }) using (var gp = Hb.Round(cheer, 12)) g.DrawPath(pen, gp);
+            Hb.Text(g, "がんばって ♪", Hb.Body(10.5f, FontStyle.Bold), Hb.PinkInk, cheer, StringAlignment.Center, StringAlignment.Center);
+            g.Restore(st);
         }
 
         Bitmap EnsureMainBg()
@@ -540,6 +715,8 @@ namespace LanqiaoPlay
             {
                 g.FillEllipse(b, W * 0.572f, 100, 3.2f, 3.2f); g.FillEllipse(b, W * 0.922f, H - 58, 3.6f, 3.6f); g.FillEllipse(b, W * 0.345f, H - 40, 3f, 3f);
             }
+            // 4) 之前收集的二次元照片：大幅柔焦写真 + 右下角拍立得照片墙
+            DrawBackgroundPhotoWall(g);
         }
 
         void DrawDots(Graphics g)
@@ -622,6 +799,8 @@ namespace LanqiaoPlay
             using (var b = new SolidBrush(Color.FromArgb(210, 127, 184, 229))) g.FillEllipse(b, tc.Right - 36, tc.Y + 46, 3.2f, 3.2f);
             using (var b = new SolidBrush(Color.FromArgb(210, 244, 143, 172))) { g.FillEllipse(b, tc.Right - 31, tc.Y + 56, 2.4f, 2.4f); g.FillEllipse(b, tc.Right - 40, tc.Y + 66, 2.4f, 2.4f); }
 
+            if (VH >= 682f)   // 矮窗口（如 960×600）隐藏底部拍立得/便签，避免压住流量检测卡与音乐按钮
+            {
             // 和纸胶带贴纸（樱粉斜纹）
             Hb.WashiTape(g, 51, VH - 80, 68, 18, -14, Color.FromArgb(236, 255, 214, 230), Color.FromArgb(236, 255, 255, 255), 5);
             // 便签：今日の予定（薰衣草 → 天蓝渐变便签）
@@ -668,9 +847,11 @@ namespace LanqiaoPlay
             var gsPol = g.Save(); g.TranslateTransform(pol.X + 32, pol.Y + 41); g.RotateTransform(-5);
             Hb.FillRound(g, Color.FromArgb(52, 244, 143, 172), new RectangleF(-34, -38, 68, 84), 9);
             Hb.FillStrokeRound(g, Color.White, Hb.LinePink, new RectangleF(-34, -42, 68, 84), 9, 1.6f);
-            if (igChibi1 != null) { Hb.FillRound(g, Hb.SoftSky2, new RectangleF(-29, -37, 58, 62), 5); Hb.DrawCropped(g, igChibi1, new RectangleF(-29, -37, 58, 62), 0.5f, 0.45f); } else Hb.FillRound(g, Hb.SoftPink, new RectangleF(-29, -37, 58, 62), 5);
-            Hb.Text(g, "今日も元気 ♪", Hb.Title(9f), Hb.PinkText, new RectangleF(-32, 26, 64, 12), StringAlignment.Center);
+            var polImg = BgPhoto(7) ?? igChibi1;
+            if (polImg != null) { Hb.FillRound(g, Hb.SoftSky2, new RectangleF(-29, -37, 58, 62), 5); Hb.DrawCropped(g, polImg, new RectangleF(-29, -37, 58, 62), 0.5f, 0.24f); } else Hb.FillRound(g, Hb.SoftPink, new RectangleF(-29, -37, 58, 62), 5);
+            Hb.Text(g, "かわいい♡", Hb.Title(9f), Hb.PinkText, new RectangleF(-32, 26, 64, 12), StringAlignment.Center);
             g.Restore(gsPol);
+            }
         }
 
         static string FmtBytes(long n) { if (n <= 0) return "0 B"; string[] u = { "B", "KB", "MB", "GB", "TB" }; double v = n; int i = 0; while (v >= 1024 && i < 4) { v /= 1024; i++; } return v.ToString("0.##") + " " + u[i]; }
@@ -723,6 +904,9 @@ namespace LanqiaoPlay
                 Hb.CardPanel(g, emptyR, 22f, 4f);
                 Hb.DrawStar4Straight(g, emptyR.X + 26, emptyR.Y + 28, 5.2f, Color.FromArgb(215, 244, 143, 172));
                 Hb.Text(g, "还没有隧道～ 请到网页版「我的 FRP 隧道」新建一条，然后回到客户端一键启动。", Hb.Body(12.5f), Hb.Muted, new RectangleF(256, y + 32, 960, 24));
+                // 下方空区：用以前收集的二次元照片布置「小云拍照角」+ 三步引导便签 + 兔耳云朵
+                float gy = y + 106f, gh = Math.Max(0f, VH - gy - 22f);
+                DrawEmptyOverviewGarden(g, 244f, gy, cw - 12f, gh);
                 return;
             }
             foreach (var t in tunData.tunnels)
@@ -783,6 +967,8 @@ namespace LanqiaoPlay
                 Hb.CardPanel(g, emptyR, 24f, 4f);
                 Hb.DrawStar4Straight(g, emptyR.X + 26, emptyR.Y + 30, 5.2f, Color.FromArgb(215, 244, 143, 172));
                 Hb.Text(g, "还没有隧道～ 点右上角「＋ 新建隧道」，或到网页版新建，然后在这里一键启动。", Hb.Body(14f), Hb.Muted, new RectangleF(256, y + 34, cw - 40, 26));
+                float gy = emptyR.Bottom + 18f, gh = Math.Max(0f, VH - gy - 22f);
+                DrawEmptyOverviewGarden(g, 244f, gy, cw - 12f, gh);
                 return;
             }
             foreach (var t in tunData.tunnels)
