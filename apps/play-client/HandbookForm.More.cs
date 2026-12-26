@@ -129,7 +129,40 @@ namespace LanqiaoPlay
         // ---------- 摸鱼电台（修复：每行独立索引、随机不重复、WMP 切歌可靠） ----------
         List<Dictionary<string, object>> musicItems = new List<Dictionary<string, object>>();
         string musicKw = ""; bool musicLoading; string musicMsg = "";
-        static readonly string[] RAND_KWS = { "晴天", "稻香", "夜曲", "七里香", "起风了", "小幸运", "海阔天空", "光辉岁月", "后来", "遇见", "十年", "花海" };
+        static readonly string[] RAND_KWS = { "周杰伦", "林俊杰", "薛之谦", "邓紫棋", "孙燕姿", "五月天", "陈奕迅", "毛不易", "周深", "汪苏泷", "许嵩", "蔡依林", "王菲", "告五人", "梁静茹", "张杰", "陶喆", "王力宏" };
+        string lastPlayedTitleKey = "";
+
+        // 歌名归一化去重：去掉 (Live)/(伴奏)/（超点大弦乐）等括号后缀、空格标点，英文小写；同名翻唱只保留第一条
+        static string MusicTitleKey(string song)
+        {
+            string s0 = (song ?? "").Trim().ToLowerInvariant();
+            string s1 = System.Text.RegularExpressions.Regex.Replace(s0, @"[\(\[（【][^\)\]）】]*[\)\]）】]", "");
+            s1 = System.Text.RegularExpressions.Regex.Replace(s1, @"[\s\-_'’·.,，。!！?？~～&＆/+]+", "");
+            foreach (var suf in new[] { "live版", "live", "现场版", "伴奏版", "伴奏", "纯音乐版", "翻唱版", "完整版", "remix", "dj版", "dj" }) if (s1.EndsWith(suf)) s1 = s1.Substring(0, s1.Length - suf.Length);
+            return s1.Length > 0 ? s1 : s0;
+        }
+        static List<Dictionary<string, object>> DedupeMusic(List<Dictionary<string, object>> raw)
+        {
+            var seenKey = new HashSet<string>(); var seenId = new HashSet<string>(); var outl = new List<Dictionary<string, object>>();
+            foreach (var m in raw)
+            {
+                string id = S(m, "id"), song = S(m, "song"); string k = MusicTitleKey(song);
+                if (k == "" || seenKey.Contains(k) || (id != "" && seenId.Contains(id))) continue;
+                seenKey.Add(k); if (id != "") seenId.Add(id); outl.Add(m);
+            }
+            return outl;
+        }
+        List<int> AvailableMusicIndexes()
+        {
+            var list = new List<int>();
+            for (int i = 0; i < musicItems.Count; i++)
+            {
+                string k = MusicTitleKey(S(musicItems[i], "song"));
+                if (i == lastPlayIdx || k == lastPlayedTitleKey) continue;
+                list.Add(i);
+            }
+            return list;
+        }
 
         int PickRandomIndex(int count, int avoid)
         {
@@ -154,8 +187,9 @@ namespace LanqiaoPlay
             try
             {
                 var r = await api.GetAsync<Dictionary<string, object>>("/api/user/music/search?q=" + Uri.EscapeDataString(kw) + "&num=30&page=1");
-                musicItems = Arr(r, "items");
-                if (musicItems.Count == 0) musicMsg = "没搜到结果，换个关键词试试～"; else musicMsg = (randomPick ? "随机到「" : "搜索「") + kw + "」· " + musicItems.Count + " 首 · 点任意歌曲在软件内播放";
+                int rawCount = Arr(r, "items").Count;
+                musicItems = DedupeMusic(Arr(r, "items"));
+                if (musicItems.Count == 0) musicMsg = "没搜到结果，换个关键词试试～"; else musicMsg = (randomPick ? "随机到歌手「" : "搜索「") + kw + "」· " + musicItems.Count + " 首不重复好歌 · 点任意歌曲在软件内播放" + (rawCount > musicItems.Count ? "（已合并 " + (rawCount - musicItems.Count) + " 条同名重复）" : "");
             }
             catch (Exception ex) { musicMsg = "搜歌失败：" + ex.Message; }
             musicLoading = false; Invalidate();
@@ -170,8 +204,20 @@ namespace LanqiaoPlay
                 if (!ok) { Flash("没拿到随机歌单，稍后再试～"); return; }
             }
             if (musicItems.Count == 0) { Flash("先搜索点歌加载几首歌吧～"); return; }
-            int idx = PickRandomIndex(musicItems.Count, lastPlayIdx);
-            await PlayMusicAt(idx);
+            var pool = AvailableMusicIndexes();
+            if (pool.Count == 0)
+            {
+                // 只有一首或全被标记为上一首：退回全列表并排除索引
+                pool = new List<int>(); for (int k = 0; k < musicItems.Count; k++) if (k != lastPlayIdx || musicItems.Count == 1) pool.Add(k);
+            }
+            // 随机最多尝试 4 首：个别 VIP/版权歌拿不到播放地址时自动换下一首，而不是卡住
+            int tries = Math.Min(4, pool.Count);
+            for (int t = 0; t < tries; t++)
+            {
+                int pick = rng.Next(pool.Count); int idx = pool[pick]; pool.RemoveAt(pick);
+                if (await PlayMusicAt(idx)) return;
+            }
+            Flash("随机到的几首歌暂时拿不到播放地址，再点一次随机听歌试试～");
         }
 
         void ToggleOrPlayMusic(int i)
@@ -182,26 +228,28 @@ namespace LanqiaoPlay
             _ = PlayMusicAt(i);
         }
 
-        async Task PlayMusicAt(int i)
+        async Task<bool> PlayMusicAt(int i)
         {
-            if (i < 0 || i >= musicItems.Count) return;
+            if (i < 0 || i >= musicItems.Count) return false;
             var m = musicItems[i]; var id = S(m, "id");
-            int seq = ++playSeq; lastPlayIdx = i;
+            int seq = ++playSeq;
             Flash("正在取播放地址…");
             try
             {
                 var u = await api.GetAsync<Dictionary<string, object>>("/api/user/music/url?id=" + Uri.EscapeDataString(id));
-                if (seq != playSeq) return; // 用户已点了别的歌/停止，丢弃旧的异步响应
+                if (seq != playSeq) return false; // 用户已点了别的歌/停止，丢弃旧的异步响应
                 var url = S(u, "url");
-                if (url == "") { Flash("这首歌拿不到播放地址（版权 / 登录态），换一首试试～"); return; }
+                if (url == "") { Flash("《" + S(m, "song") + "》拿不到播放地址（VIP / 版权），换一首试试～"); return false; }
                 string prevId = playingId; bool prevPlaying = musicPlaying;
                 playingId = id; musicNow = S(m, "song") + " - " + S(m, "singer");
-                if (!PlayInApp(url)) { playingId = prevId; musicPlaying = prevPlaying; Invalidate(); return; }
+                if (!PlayInApp(url)) { playingId = prevId; musicPlaying = prevPlaying; Invalidate(); return false; }
+                lastPlayIdx = i; lastPlayedTitleKey = MusicTitleKey(S(m, "song"));
                 musicPlaying = true;
                 Flash("♪ 正在播放：" + musicNow);
                 Invalidate();
+                return true;
             }
-            catch (Exception ex) { if (seq == playSeq) Flash("播放失败：" + ex.Message); }
+            catch (Exception ex) { if (seq == playSeq) Flash("播放失败：" + ex.Message); return false; }
         }
 
         void DrawMusic(Graphics g)

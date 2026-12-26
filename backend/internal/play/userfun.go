@@ -274,6 +274,54 @@ func (s *Server) qqVkey(id, ck, uin string) (string, error) {
 }
 
 // handleUserMusicSearch：搜歌（配了 QQ Cookie 用 QQ 音乐；否则用网易云 vkeys 搜索兜底——只能搜不能放）。
+var musicTitleBracketRe = regexp.MustCompile(`[\(\[（【][^\)\]）】]*[\)\]）】]`)
+var musicTitlePunctRe = regexp.MustCompile(`[\s\-_'’·.,，。!！?？~～&＆/+]+`)
+
+// musicTitleKey 把歌名归一化用于去重：去括号后缀（Live/伴奏/超点大弦乐等）、去标点空格、英文小写。
+func musicTitleKey(song string) string {
+	s := strings.ToLower(strings.TrimSpace(song))
+	for i := 0; i < 3; i++ {
+		ns := musicTitleBracketRe.ReplaceAllString(s, "")
+		if ns == s {
+			break
+		}
+		s = ns
+	}
+	s = musicTitlePunctRe.ReplaceAllString(s, "")
+	// 常见无括号版本后缀（仅处理结尾，避免误伤正常歌名）
+	for _, suf := range []string{"live版", "live", "现场版", "伴奏版", "伴奏", "纯音乐版", "翻唱版", "完整版", "remix", "dj版", "dj"} {
+		s = strings.TrimSuffix(s, suf)
+	}
+	if s == "" {
+		s = strings.ToLower(strings.TrimSpace(song))
+	}
+	return s
+}
+
+// dedupeMusicResults 按归一化歌名去重（同名翻唱/不同版本/重复条目只保留搜索结果里的第一条），避免整页都是同一首歌。
+func dedupeMusicResults(items []map[string]any, max int) []map[string]any {
+	seenKey := make(map[string]bool, len(items))
+	seenID := make(map[string]bool, len(items))
+	out := make([]map[string]any, 0, len(items))
+	for _, it := range items {
+		id := fmt.Sprint(it["id"])
+		song := fmt.Sprint(it["song"])
+		k := musicTitleKey(song)
+		if k == "" || seenKey[k] || (id != "" && id != "<nil>" && seenID[id]) {
+			continue
+		}
+		seenKey[k] = true
+		if id != "" && id != "<nil>" {
+			seenID[id] = true
+		}
+		out = append(out, it)
+		if max > 0 && len(out) >= max {
+			break
+		}
+	}
+	return out
+}
+
 func (s *Server) handleUserMusicSearch(w http.ResponseWriter, r *http.Request, u *User, tok string) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	if q == "" {
@@ -301,8 +349,11 @@ func (s *Server) handleUserMusicSearch(w http.ResponseWriter, r *http.Request, u
 	if ck != "" {
 		items, err := s.qqSearch(q, ck, uin, page, num)
 		if err == nil && len(items) > 0 {
-			writeJSON(w, 200, map[string]any{"items": items, "source": "qq", "page": page, "page_size": num, "has_more": len(items) >= num})
-			return
+			deduped := dedupeMusicResults(items, num)
+			if len(deduped) > 0 || page > 1 {
+				writeJSON(w, 200, map[string]any{"items": deduped, "source": "qq", "page": page, "page_size": num, "has_more": len(deduped) >= num, "raw_count": len(items)})
+				return
+			}
 		}
 		if err == nil && page > 1 {
 			writeJSON(w, 200, map[string]any{"items": []map[string]any{}, "source": "qq", "page": page, "page_size": num, "has_more": false})
@@ -329,7 +380,7 @@ func (s *Server) handleUserMusicSearch(w http.ResponseWriter, r *http.Request, u
 		writeError(w, 502, "音乐搜索返回异常")
 		return
 	}
-	items := toMusicItems(res.Data)
+	items := dedupeMusicResults(toMusicItems(res.Data), 12)
 	writeJSON(w, 200, map[string]any{"items": items, "source": "netease", "page": 1, "page_size": len(items), "has_more": false})
 }
 
