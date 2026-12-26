@@ -45,9 +45,32 @@ namespace LanqiaoPlay
             hint = extraAction != null ? "填好后点「确定」，验证码会发到你的邮箱哦～" : "填好后点「确定」就好啦～";
             UpdateRegion();
         }
+        [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+        bool dwmTried, dwmRound;
+        void ApplyDwm()
+        {
+            if (dwmTried) return; dwmTried = true;
+            try
+            {
+                if (Environment.OSVersion.Version.Build >= 22000)
+                {
+                    int pref = 2; // DWMWCP_ROUND
+                    if (DwmSetWindowAttribute(Handle, 33, ref pref, 4) == 0) { dwmRound = true; try { int border = 0x00E6CCEE; DwmSetWindowAttribute(Handle, 34, ref border, 4); } catch { } }
+                }
+            }
+            catch { }
+        }
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); ApplyDwm(); UpdateRegion(); }
+        protected override CreateParams CreateParams { get { var cp = base.CreateParams; cp.ClassStyle |= 0x20000; return cp; } }
         void UpdateRegion()
         {
-            try { using (var gp = Hb.Round(new RectangleF(0, 0, Width, Height), 26)) { var old = Region; Region = new System.Drawing.Region(gp); if (old != null) old.Dispose(); } } catch { }
+            try
+            {
+                if (!dwmTried) ApplyDwm();
+                if (dwmRound) { if (Region != null) { try { Region.Dispose(); } catch { } Region = null; } return; } // Win11 DWM 抗锯齿圆角
+                using (var gp = Hb.Round(new RectangleF(0, 0, Width, Height), 26)) { var old = Region; Region = new System.Drawing.Region(gp); if (old != null) old.Dispose(); }
+            }
+            catch { }
         }
         RectangleF CloseRect { get { return R(W - 52, 14, 32, 32); } }
         RectangleF OkRect { get { float by = 96 + labels.Length * 82 + 4; return extraAction != null ? R(58, by, 146, 50) : R(30, by, W - 60 - 132, 50); } }

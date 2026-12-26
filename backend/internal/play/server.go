@@ -126,6 +126,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/user/music/url", s.auth(s.handleUserMusicURL))
 	mux.HandleFunc("GET /api/user/bili/search", s.auth(s.handleUserBiliSearch))
 	mux.HandleFunc("GET /api/user/bili/popular", s.auth(s.handleUserBiliPopular))
+	mux.HandleFunc("GET /api/user/bili/play", s.auth(s.handleUserBiliPlay))
 
 	mux.HandleFunc("GET /api/client/update/latest", s.handleUpdateLatest)
 	mux.HandleFunc("GET /updates/{file}", s.handleUpdateDownload)

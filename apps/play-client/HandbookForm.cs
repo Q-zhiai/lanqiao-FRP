@@ -5,6 +5,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.Net.Http;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -31,7 +32,7 @@ namespace LanqiaoPlay
         float uiScale = 1f, uiOx = 0f, uiOy = 0f, uiK = 1f;
         float VW { get { return ClientSize.Width / uiK; } }
         float VH { get { return ClientSize.Height / uiK; } }
-        object wmp; bool dragging; Bitmap mainBg; int mainBgW, mainBgH; int pageAnimStart = -100000; int pageDir = 1; const int PageAnimMs = 260; readonly string[] PageOrder = { "overview", "frp", "rooms", "music", "bili", "profile" };
+        object wmp; bool dragging; Bitmap mainBg; bool dwmRounded, dwmTried; readonly Random rng = new Random(); string playingId = ""; int playSeq, lastRandKw = -1, lastPlayIdx = -1; int mainBgW, mainBgH; int pageAnimStart = -100000; int pageDir = 1; const int PageAnimMs = 260; readonly string[] PageOrder = { "overview", "frp", "rooms", "music", "bili", "profile" };
         int animTick; string authMode = "password"; string authHover = ""; string winHover = ""; bool musicPlaying; string musicNow = ""; int authFocus = -1; string srvStatus = ""; int srvMs = 0; bool pinging;
         Panel authPanel; TextBox emailBox, passBox, codeBox; Label authMsg; Button loginBtn;
         Image igHero, igRoom, igChibi1, igChibi2;
@@ -102,7 +103,7 @@ namespace LanqiaoPlay
 
         void BuildAuth()
         {
-            authPanel = new BufferedPanel { Size = new Size(600, 660), Location = new Point(340, 70), BackColor = Hb.Card };
+            authPanel = new BufferedPanel { Size = new Size(600, 660), Location = new Point(340, 70), BackColor = Color.Transparent }; // 透明底 + DrawAuthCard 抗锯齿圆角，避免 Region 锯齿
             
             authPanel.Paint += (s, e) => { try { var gg = e.Graphics; gg.SmoothingMode = SmoothingMode.AntiAlias; gg.TextRenderingHint = TextRenderingHint.AntiAliasGridFit; gg.PixelOffsetMode = PixelOffsetMode.HighQuality; gg.ScaleTransform(uiScale, uiScale); Hb.BodyK = 1f; Hb.TitleK = 1f; DrawAuthCard(gg); } catch (Exception ex) { try { e.Graphics.Clear(Hb.Paper); Hb.Text(e.Graphics, "登录界面绘制出错：" + ex.Message, Hb.Body(13f), Hb.PinkInk, new RectangleF(20, 20, 560, 60)); } catch { } } };
             emailBox = MkBox(70, 302, 460); passBox = MkBox(70, 388, 460); passBox.UseSystemPasswordChar = true; codeBox = MkBox(70, 388, 266);
@@ -342,6 +343,37 @@ namespace LanqiaoPlay
             try { tunData = await api.GetAsync<TunList>("/api/user/tunnels"); if (tunData == null) tunData = new TunList(); if (tunData.tunnels == null) tunData.tunnels = new List<Tun>(); } catch { }
             try { traffic = await api.GetAsync<TrafficDto>("/api/user/traffic"); } catch { }
             Invalidate();
+        }
+
+        // ================= 系统圆角（Win11 DWM 抗锯齿圆角；旧系统回退 Region） =================
+        [DllImport("dwmapi.dll")]
+        static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+        void ApplyDwmCorners()
+        {
+            if (dwmTried) return; dwmTried = true;
+            try
+            {
+                if (Environment.OSVersion.Version.Build >= 22000)
+                {
+                    int pref = 2; // DWMWCP_ROUND
+                    if (DwmSetWindowAttribute(Handle, 33, ref pref, 4) == 0)
+                    {
+                        dwmRounded = true;
+                        try { int border = 0x00E6CCEE; DwmSetWindowAttribute(Handle, 34, ref border, 4); } catch { } // 淡樱粉描边
+                    }
+                }
+            }
+            catch { }
+        }
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); ApplyDwmCorners(); }
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                var cp = base.CreateParams;
+                cp.ClassStyle |= 0x20000; // CS_DROPSHADOW：无边框窗口加柔和系统投影
+                return cp;
+            }
         }
 
         // ================= 绘制 =================
@@ -834,7 +866,7 @@ namespace LanqiaoPlay
             using (var nbr = new LinearGradientBrush(nb, Hb.PinkDeep, Hb.SkyDeep, 45f)) g.FillEllipse(nbr, nb);
             using (var pen = new Pen(Color.White, 1.8f)) g.DrawEllipse(pen, nb.X + 1f, nb.Y + 1f, nb.Width - 2f, nb.Height - 2f);
             Hb.DrawNoteIcon(g, nb.X + 13, nb.Y + 13, 0.66f, Color.White);
-            string label = musicPlaying ? "正在播放 ♪" : "点我放歌 ♪";
+            string label = musicPlaying ? "换一首 ♪" : "点我放歌 ♪";
             var pill = new RectangleF(100, VH - 70 + mbob * 0.5f, 110, 30);
             using (var sb = new SolidBrush(Color.FromArgb(40, 244, 143, 172))) g.FillEllipse(sb, pill.X, pill.Y + 3, pill.Width, pill.Height);
             Hb.FillRound(g, Color.FromArgb(246, 255, 253, 255), pill, 15);
@@ -1090,6 +1122,8 @@ namespace LanqiaoPlay
             try
             {
                 if (WindowState == FormWindowState.Maximized) { Region = null; return; }
+                if (!dwmTried) ApplyDwmCorners();
+                if (dwmRounded) { var oldR = Region; Region = null; if (oldR != null) oldR.Dispose(); return; } // Win11：交给 DWM 抗锯齿圆角，避免 1-bit Region 锯齿
                 using (var gp = Hb.Round(new RectangleF(0, 0, Width, Height), 24)) { var old = Region; Region = new System.Drawing.Region(gp); if (old != null) old.Dispose(); }
             }
             catch { }
@@ -1104,7 +1138,7 @@ namespace LanqiaoPlay
                 if (authPanel != null)
                 {
                     authPanel.Bounds = new Rectangle((int)Math.Round(uiOx + 340 * sc), (int)Math.Round(uiOy + 70 * sc), (int)Math.Round(600 * sc), (int)Math.Round(660 * sc));
-                    using (var gp = Hb.Round(new RectangleF(0, 0, authPanel.Width, authPanel.Height), 30 * sc)) { var old = authPanel.Region; authPanel.Region = new System.Drawing.Region(gp); if (old != null) old.Dispose(); }
+                    if (authPanel.Region != null) { try { authPanel.Region.Dispose(); } catch { } authPanel.Region = null; } // 不再用 1-bit Region 裁切：透明面板上直接抗锯齿绘制圆角
                     Hb.BodyK = 1f; Hb.TitleK = 1f;
                     emailBox.Location = new Point((int)Math.Round(70 * sc), (int)Math.Round(302 * sc)); emailBox.Width = (int)Math.Round(460 * sc); emailBox.Font = Hb.Body(16f * sc); emailBox.Height = (int)Math.Round(26 * sc);
                     passBox.Location = new Point((int)Math.Round(70 * sc), (int)Math.Round(388 * sc)); passBox.Width = (int)Math.Round(460 * sc); passBox.Font = Hb.Body(16f * sc); passBox.Height = (int)Math.Round(26 * sc);
@@ -1167,16 +1201,8 @@ namespace LanqiaoPlay
         }
         async Task PlayFromMascot()
         {
-            if (musicPlaying) { StopInApp(); musicPlaying = false; Flash("已停止播放，再点我换一首 ♪"); Invalidate(); return; }
-            if (musicLoading) return;
-            if (musicItems.Count == 0) await LoadMusic();
-            if (musicItems.Count == 0) { Flash("没拿到歌单，稍后再试～"); return; }
-            int idx = new Random().Next(Math.Min(10, musicItems.Count));
-            var m = musicItems[idx]; musicNow = S(m, "song") + " - " + S(m, "singer");
-            musicPlaying = true; Invalidate();
-            Flash("♪ 正在播放：" + musicNow);
-            await PlayMusicAt(idx);
-            Invalidate();
+            // 点左下小头像 = 从随机关键词歌单里随机换一首（排除当前正在播的这首，避免总是同一首）
+            await PlayRandomSong(true);
         }
         protected override void WndProc(ref Message m)
         {
@@ -1205,7 +1231,7 @@ namespace LanqiaoPlay
             }
             base.WndProc(ref m);
         }
-        void PlayInApp(string url)
+        bool PlayInApp(string url)
         {
             try
             {
@@ -1215,17 +1241,32 @@ namespace LanqiaoPlay
                     if (t == null) throw new Exception("没有内置播放组件");
                     wmp = Activator.CreateInstance(t);
                 }
-                dynamic w = wmp; w.settings.volume = 100; w.URL = url; w.controls.play();
+                dynamic w = wmp;
+                // WMP COM 切歌必须 stop + 清空 currentPlaylist，否则第二次设置 URL 可能仍停在上一首
+                try { w.controls.stop(); } catch { }
+                try { w.currentPlaylist.clear(); } catch { }
+                try { w.settings.volume = 100; w.settings.autoStart = true; } catch { }
+                w.URL = url;
+                w.controls.play();
+                return true;
             }
             catch
             {
                 StopInApp();
-                try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); Flash("内置播放组件不可用，已改用系统默认播放器播放"); } catch { Flash("播放失败：没有可用的播放器"); }
+                try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); Flash("内置播放组件不可用，已改用系统默认播放器播放"); return true; } catch { Flash("播放失败：没有可用的播放器"); return false; }
             }
         }
         void StopInApp()
         {
             try { if (wmp != null) { dynamic w = wmp; w.controls.stop(); } } catch { }
+        }
+        void StopMusic(bool notify = true)
+        {
+            playSeq++;
+            StopInApp();
+            musicPlaying = false; playingId = "";
+            if (notify) Flash("已停止播放 ♪");
+            Invalidate();
         }
         protected override void Dispose(bool disposing)
         {
@@ -1239,7 +1280,7 @@ namespace LanqiaoPlay
     {
         public BufferedPanel()
         {
-            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor, true);
             UpdateStyles();
         }
     }

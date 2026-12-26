@@ -512,3 +512,158 @@ func (s *Server) handleUserBiliPopular(w http.ResponseWriter, r *http.Request, u
 	}
 	writeJSON(w, 200, map[string]any{"items": items})
 }
+
+var biliBVIDRe = regexp.MustCompile(`^BV[0-9A-Za-z]{8,14}$`)
+
+// handleUserBiliPlay：客户端内置播放器用——返回视频基本信息和可直接播放的 MP4 地址（B 站 html5 接口 720P/360P，音视频合一）。
+func (s *Server) handleUserBiliPlay(w http.ResponseWriter, r *http.Request, u *User, tok string) {
+	bvid := strings.TrimSpace(r.URL.Query().Get("bvid"))
+	if !biliBVIDRe.MatchString(bvid) {
+		writeError(w, 400, "BV 号不合法")
+		return
+	}
+	vb, err := httpGetUA("https://api.bilibili.com/x/web-interface/view?bvid="+url.QueryEscape(bvid), 10*time.Second)
+	if err != nil {
+		writeError(w, 502, "B 站视频信息暂时不可用")
+		return
+	}
+	var viewResp struct {
+		Code    int    `json:"code"`
+		Message string `json:"message"`
+		Data    struct {
+			BVID        string `json:"bvid"`
+			Aid         int64  `json:"aid"`
+			Cid         int64  `json:"cid"`
+			Title       string `json:"title"`
+			Desc        string `json:"desc"`
+			Pic         string `json:"pic"`
+			Duration    int    `json:"duration"`
+			RedirectURL string `json:"redirect_url"`
+			Owner       struct {
+				Name string `json:"name"`
+			} `json:"owner"`
+			Pages []struct {
+				Cid      int64  `json:"cid"`
+				Page     int    `json:"page"`
+				Part     string `json:"part"`
+				Duration int    `json:"duration"`
+			} `json:"pages"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(vb, &viewResp); err != nil || viewResp.Code != 0 {
+		msg := "这个视频暂时拿不到详情"
+		if viewResp.Code != 0 {
+			msg = fmt.Sprintf("B 站返回错误（%d）：%s", viewResp.Code, viewResp.Message)
+		}
+		writeError(w, 502, msg)
+		return
+	}
+	vd := viewResp.Data
+	cid := vd.Cid
+	// 可选分P：?page=2
+	pageNo := 1
+	if v := strings.TrimSpace(r.URL.Query().Get("page")); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n >= 1 && n <= len(vd.Pages) {
+			pageNo = n
+		}
+	}
+	if len(vd.Pages) > 0 && pageNo-1 < len(vd.Pages) {
+		cid = vd.Pages[pageNo-1].Cid
+	}
+	if vd.RedirectURL != "" {
+		writeError(w, 502, "该内容为番剧/影视专享，需在 B 站登录后观看；客户端内播放器暂不支持此类型")
+		return
+	}
+	// 默认 360P（qn=32，体积小、内置播放器下载快、开播快）；?hd=1 时优先 720P（qn=64 & high_quality=1 返回 mp4720）。
+	// 均为音视频合一的 durl，内置播放器下载后可稳定播放。
+	type biliPlayResp struct {
+		Code    int    `json:"code"`
+		Message string `json:"message"`
+		Data    struct {
+			Quality        int    `json:"quality"`
+			Format         string `json:"format"`
+			Timelength     int    `json:"timelength"`
+			Durl           []struct {
+				Order    int      `json:"order"`
+				Length   int64    `json:"length"`
+				Size     int64    `json:"size"`
+				URL      string   `json:"url"`
+				BackupURL []string `json:"backup_url"`
+			} `json:"durl"`
+		} `json:"data"`
+	}
+	var chosen biliPlayResp
+	got := false
+	lastMsg := ""
+	opts := []struct{ qn, hq int }{{32, 0}, {16, 0}, {64, 1}}
+	if strings.TrimSpace(r.URL.Query().Get("hd")) == "1" {
+		opts = []struct{ qn, hq int }{{64, 1}, {32, 0}, {16, 0}}
+	}
+	for _, opt := range opts {
+		q := fmt.Sprintf("https://api.bilibili.com/x/player/playurl?bvid=%s&cid=%d&qn=%d&fnval=1&fnver=0&fourk=0&platform=html5&high_quality=%d", url.QueryEscape(bvid), cid, opt.qn, opt.hq)
+		pb, err := httpGetUA(q, 12*time.Second)
+		if err != nil {
+			lastMsg = "取播放地址失败"
+			continue
+		}
+		var pr biliPlayResp
+		if err := json.Unmarshal(pb, &pr); err != nil {
+			lastMsg = "B 站播放地址返回异常"
+			continue
+		}
+		if pr.Code == 0 && len(pr.Data.Durl) > 0 && pr.Data.Durl[0].URL != "" {
+			chosen = pr
+			got = true
+			break
+		}
+		if pr.Message != "" {
+			lastMsg = pr.Message
+		}
+	}
+	if !got {
+		msg := "这个视频受版权、地区或登录限制，暂时不能在客户端内播放"
+		if lastMsg != "" && lastMsg != "啥都木有" {
+			msg += "（" + lastMsg + "）"
+		}
+		writeError(w, 502, msg)
+		return
+	}
+	du := chosen.Data.Durl[0]
+	videoURL := du.URL
+	if strings.HasPrefix(videoURL, "http://") {
+		videoURL = "https://" + strings.TrimPrefix(videoURL, "http://")
+	}
+	backups := []string{}
+	for _, b := range du.BackupURL {
+		if strings.HasPrefix(b, "http://") {
+			b = "https://" + strings.TrimPrefix(b, "http://")
+		}
+		backups = append(backups, b)
+	}
+	qualityLabel := "流畅"
+	switch chosen.Data.Quality {
+	case 80:
+		qualityLabel = "超清 1080P"
+	case 64:
+		qualityLabel = "高清 720P"
+	case 32:
+		qualityLabel = "清晰 480P"
+	case 16:
+		qualityLabel = "流畅 360P"
+	}
+	pic := vd.Pic
+	if strings.HasPrefix(pic, "//") {
+		pic = "https:" + pic
+	}
+	title := vd.Title
+	if len(vd.Pages) > 1 && pageNo-1 < len(vd.Pages) && vd.Pages[pageNo-1].Part != "" {
+		title = fmt.Sprintf("%s · P%d %s", vd.Title, pageNo, vd.Pages[pageNo-1].Part)
+	}
+	writeJSON(w, 200, map[string]any{
+		"bvid": vd.BVID, "cid": cid, "page": pageNo, "pages": len(vd.Pages),
+		"title": title, "author": vd.Owner.Name, "pic": pic, "duration": vd.Duration,
+		"duration_text": durationText(vd.Duration), "url": videoURL, "backup_urls": backups,
+		"quality": chosen.Data.Quality, "quality_label": qualityLabel, "format": chosen.Data.Format,
+		"size": du.Size, "timelength_ms": chosen.Data.Timelength,
+	})
+}

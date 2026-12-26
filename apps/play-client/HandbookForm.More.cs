@@ -126,15 +126,28 @@ namespace LanqiaoPlay
             }
         }
 
-        // ---------- 摸鱼电台 ----------
+        // ---------- 摸鱼电台（修复：每行独立索引、随机不重复、WMP 切歌可靠） ----------
         List<Dictionary<string, object>> musicItems = new List<Dictionary<string, object>>();
         string musicKw = ""; bool musicLoading; string musicMsg = "";
         static readonly string[] RAND_KWS = { "晴天", "稻香", "夜曲", "七里香", "起风了", "小幸运", "海阔天空", "光辉岁月", "后来", "遇见", "十年", "花海" };
 
-        async Task LoadMusic()
+        int PickRandomIndex(int count, int avoid)
         {
-            await LoadMusicKw(RAND_KWS[new Random().Next(RAND_KWS.Length)], true);
+            if (count <= 1) return 0;
+            int idx = rng.Next(count);
+            if (idx == avoid) idx = (idx + 1 + rng.Next(count - 1)) % count;
+            return idx;
         }
+
+        async Task<bool> LoadMusic()
+        {
+            int ki = rng.Next(RAND_KWS.Length);
+            if (RAND_KWS.Length > 1) { for (int t = 0; t < 8 && ki == lastRandKw; t++) ki = rng.Next(RAND_KWS.Length); }
+            lastRandKw = ki;
+            await LoadMusicKw(RAND_KWS[ki], true);
+            return musicItems.Count > 0;
+        }
+
         async Task LoadMusicKw(string kw, bool randomPick = false)
         {
             musicLoading = true; musicKw = kw; musicMsg = randomPick ? "正在随机挑歌…" : "正在搜索…"; Invalidate();
@@ -142,107 +155,261 @@ namespace LanqiaoPlay
             {
                 var r = await api.GetAsync<Dictionary<string, object>>("/api/user/music/search?q=" + Uri.EscapeDataString(kw) + "&num=30&page=1");
                 musicItems = Arr(r, "items");
-                if (musicItems.Count == 0) musicMsg = "没搜到结果，换个关键词试试～"; else musicMsg = (randomPick ? "随机到「" : "搜索「") + kw + "」· " + musicItems.Count + " 首 · 点歌 → 软件内播放";
+                if (musicItems.Count == 0) musicMsg = "没搜到结果，换个关键词试试～"; else musicMsg = (randomPick ? "随机到「" : "搜索「") + kw + "」· " + musicItems.Count + " 首 · 点任意歌曲在软件内播放";
             }
             catch (Exception ex) { musicMsg = "搜歌失败：" + ex.Message; }
             musicLoading = false; Invalidate();
         }
+
+        async Task PlayRandomSong(bool newKeyword)
+        {
+            if (musicLoading) return;
+            if (newKeyword)
+            {
+                bool ok = await LoadMusic();
+                if (!ok) { Flash("没拿到随机歌单，稍后再试～"); return; }
+            }
+            if (musicItems.Count == 0) { Flash("先搜索点歌加载几首歌吧～"); return; }
+            int idx = PickRandomIndex(musicItems.Count, lastPlayIdx);
+            await PlayMusicAt(idx);
+        }
+
+        void ToggleOrPlayMusic(int i)
+        {
+            if (i < 0 || i >= musicItems.Count) return;
+            string id = S(musicItems[i], "id");
+            if (musicPlaying && !string.IsNullOrEmpty(playingId) && id == playingId) { StopMusic(); return; }
+            _ = PlayMusicAt(i);
+        }
+
         async Task PlayMusicAt(int i)
         {
             if (i < 0 || i >= musicItems.Count) return;
             var m = musicItems[i]; var id = S(m, "id");
+            int seq = ++playSeq; lastPlayIdx = i;
             Flash("正在取播放地址…");
             try
             {
                 var u = await api.GetAsync<Dictionary<string, object>>("/api/user/music/url?id=" + Uri.EscapeDataString(id));
+                if (seq != playSeq) return; // 用户已点了别的歌/停止，丢弃旧的异步响应
                 var url = S(u, "url");
                 if (url == "") { Flash("这首歌拿不到播放地址（版权 / 登录态），换一首试试～"); return; }
-                musicNow = S(m, "song") + " - " + S(m, "singer");
+                string prevId = playingId; bool prevPlaying = musicPlaying;
+                playingId = id; musicNow = S(m, "song") + " - " + S(m, "singer");
+                if (!PlayInApp(url)) { playingId = prevId; musicPlaying = prevPlaying; Invalidate(); return; }
                 musicPlaying = true;
-                PlayInApp(url);
                 Flash("♪ 正在播放：" + musicNow);
                 Invalidate();
             }
-            catch (Exception ex) { Flash("播放失败：" + ex.Message); }
+            catch (Exception ex) { if (seq == playSeq) Flash("播放失败：" + ex.Message); }
         }
+
         void DrawMusic(Graphics g)
         {
             if (!musicLoading && musicItems.Count == 0 && musicMsg == "") { _ = LoadMusic(); }
-            DrawMainHeader(g, "摸鱼电台", "客户端内随机听歌 / 搜索点歌 · 点歌曲 → 系统播放器播放（无需网页）");
+            DrawMainHeader(g, "摸鱼电台", "软件内听歌：随机听歌 / 搜索点歌，点任意歌曲都能切歌 · 点正在播放的条目可停止");
             float cw = VW - 232 - 32;
             var b = new RectangleF(232, 120, 150, 38);
             Hb.GradientPill(g, b, 19f, false, true, 4f);
-            Hb.PillText(g, "♪ 随机听歌", Hb.Title(15f), b);
-            AddHit("musrand", b, () => { if (!musicLoading) _ = LoadMusic(); });
-            var sb = new RectangleF(392, 120, 150, 38);
+            Hb.PillText(g, musicLoading ? "♪ 挑歌中…" : "♪ 随机听歌", Hb.Title(15f), b);
+            AddHit("musrand", b, () => { if (!musicLoading) _ = PlayRandomSong(true); });
+            var sb = new RectangleF(392, 120, 132, 38);
             Hb.SoftPill(g, sb, Color.FromArgb(255, 255, 253, 255), Hb.Pink, 1.8f, true);
             Hb.Text(g, "搜索点歌", Hb.Body(14f, FontStyle.Bold), Hb.PinkInk, sb, StringAlignment.Center, StringAlignment.Center);
             AddHit("mussearch", sb, SearchMusicDialog);
-            Hb.Text(g, musicMsg, Hb.Body(12.5f), Hb.Muted, new RectangleF(556, 126, VW - 590, 26));
-            float y = 168;
+            float msgX = 536;
+            if (musicPlaying)
+            {
+                var stop = new RectangleF(536, 120, 94, 38);
+                Hb.SoftPill(g, stop, Color.FromArgb(255, 255, 240, 245), Hb.PinkDeep, 1.8f, true);
+                Hb.Text(g, "■ 停止", Hb.Body(13f, FontStyle.Bold), Hb.PinkInk, stop, StringAlignment.Center, StringAlignment.Center);
+                AddHit("musstop", stop, () => StopMusic());
+                msgX = 646;
+            }
+            Hb.Text(g, musicMsg, Hb.Body(12.5f), Hb.Muted, new RectangleF(msgX, 126, Math.Max(80, VW - msgX - 18), 26));
+            float y = 178;
             for (int i = 0; i < musicItems.Count && y < VH - 64; i++)
             {
-                var m = musicItems[i]; bool on = false;
+                int idx = i; // 每轮独立闭包捕获：修复点击任意行都传入循环结束值导致只播同一首的问题
+                var m = musicItems[i]; bool on = musicPlaying && !string.IsNullOrEmpty(playingId) && S(m, "id") == playingId;
                 var r = new RectangleF(232, y, cw, 46);
                 Hb.CardPanel(g, r, 18f, 3f);
-                Hb.Text(g, (i + 1).ToString("00"), Hb.Body(11f, FontStyle.Bold), Hb.PinkInk, new RectangleF(r.X + 14, r.Y, 28, 46), StringAlignment.Center, StringAlignment.Center);
+                if (on)
+                {
+                    using (var tint = new LinearGradientBrush(r, Color.FromArgb(228, 255, 226, 240), Color.FromArgb(222, 222, 241, 255), 0f))
+                    using (var gp = Hb.Round(r, 18f)) g.FillPath(tint, gp);
+                }
+                Hb.Text(g, on ? "♪" : (i + 1).ToString("00"), Hb.Body(11f, FontStyle.Bold), on ? Hb.PinkDeep : Hb.PinkInk, new RectangleF(r.X + 14, r.Y, 28, 46), StringAlignment.Center, StringAlignment.Center);
                 Hb.Text(g, S(m, "song"), Hb.Title(15.5f), Hb.TextC, new RectangleF(r.X + 48, r.Y, 330, 46), StringAlignment.Near, StringAlignment.Center);
                 Hb.Text(g, S(m, "singer") + (S(m, "album") != "" ? " · " + S(m, "album") : ""), Hb.Body(12f), Hb.Muted, new RectangleF(r.X + 382, r.Y, 420, 46), StringAlignment.Near, StringAlignment.Center);
-                Hb.Text(g, S(m, "duration"), Hb.Body(11f), Hb.Muted, new RectangleF(r.Right - 120, r.Y, 50, 46), StringAlignment.Far, StringAlignment.Center);
-                var pl = new RectangleF(r.Right - 62, r.Y + 8, 54, 30);
-                Hb.FillRound(g, on ? Hb.SoftSky : Color.FromArgb(255, 255, 228, 239), pl, 15);
-                Hb.Text(g, "▶", Hb.Body(11f, FontStyle.Bold), on ? Hb.SkyInk : Hb.PinkInk, pl, StringAlignment.Center, StringAlignment.Center);
-                AddHit("play:" + i, r, () => { _ = PlayMusicAt(i); });
+                Hb.Text(g, S(m, "duration"), Hb.Body(11f), Hb.Muted, new RectangleF(r.Right - 128, r.Y, 54, 46), StringAlignment.Far, StringAlignment.Center);
+                var pl = new RectangleF(r.Right - 66, r.Y + 8, 56, 30);
+                Hb.FillRound(g, on ? Color.FromArgb(255, 255, 214, 231) : Color.FromArgb(255, 255, 228, 239), pl, 15);
+                if (on) Hb.FillStrokeRound(g, Color.FromArgb(255, 250, 172, 200), Hb.PinkDeep, pl, 15, 1.4f);
+                Hb.Text(g, on ? "■" : "▶", Hb.Body(11f, FontStyle.Bold), on ? Hb.PinkDeep : Hb.PinkInk, pl, StringAlignment.Center, StringAlignment.Center);
+                AddHit("play:" + i, r, () => ToggleOrPlayMusic(idx));
                 y += 50;
             }
         }
 
-        // ---------- 追番 / B 站 ----------
+        // ---------- 追番 / B 站（封面卡片墙 + 软件内嵌视频播放） ----------
         List<Dictionary<string, object>> biliItems = new List<Dictionary<string, object>>();
-        bool biliLoading; string biliMsg = "";
+        bool biliLoading; string biliMsg = ""; string biliMode = "popular", biliKw = ""; int biliPage = 1, biliPages = 1;
+        readonly Dictionary<string, Image> biliThumbs = new Dictionary<string, Image>();
+        readonly HashSet<string> biliThumbLoading = new HashSet<string>();
+        string BiliPic(string pic)
+        {
+            if (string.IsNullOrEmpty(pic)) return "";
+            if (pic.StartsWith("//")) pic = "https:" + pic;
+            if (pic.StartsWith("http://")) pic = "https://" + pic.Substring(7);
+            return pic;
+        }
+        void EnsureBiliThumb(string rawPic)
+        {
+            string url = BiliPic(rawPic); if (url == "" || url.StartsWith("demo://")) return;
+            lock (biliThumbLoading) { if (biliThumbs.ContainsKey(url) || biliThumbLoading.Contains(url)) return; biliThumbLoading.Add(url); }
+            _ = Task.Run(() => {
+                try
+                {
+                    using (var wc = new System.Net.WebClient())
+                    {
+                        wc.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36");
+                        wc.Headers.Add("Referer", "https://www.bilibili.com/");
+                        byte[] data = wc.DownloadData(url);
+                        using (var ms = new System.IO.MemoryStream(data))
+                        using (var img = Image.FromStream(ms))
+                        {
+                            var bmp = new Bitmap(img);
+                            InvokeIfNeeded(() => { lock (biliThumbs) { if (!biliThumbs.ContainsKey(url)) biliThumbs[url] = bmp; else bmp.Dispose(); } Invalidate(); });
+                        }
+                    }
+                }
+                catch { }
+                finally { lock (biliThumbLoading) { biliThumbLoading.Remove(url); } }
+            });
+        }
         async Task LoadBili()
         {
-            biliLoading = true; biliMsg = "正在加载热门…"; Invalidate();
-            try { var r = await api.GetAsync<Dictionary<string, object>>("/api/user/bili/popular"); biliItems = Arr(r, "items"); biliMsg = "热门视频 · " + biliItems.Count + " 条 · 点击条目 → 浏览器打开 B 站播放页（在线视频需浏览器）"; }
+            biliLoading = true; biliMode = "popular"; biliKw = ""; biliPage = 1; biliPages = 1; biliMsg = "正在加载热门…"; Invalidate();
+            try
+            {
+                var r = await api.GetAsync<Dictionary<string, object>>("/api/user/bili/popular");
+                biliItems = Arr(r, "items");
+                foreach (var v in biliItems) EnsureBiliThumb(S(v, "pic"));
+                biliMsg = "热门视频 · " + biliItems.Count + " 条 · 点封面卡片 → 软件内播放";
+            }
             catch (Exception ex) { biliMsg = "加载失败：" + ex.Message; }
             biliLoading = false; Invalidate();
         }
-        async Task LoadBiliSearch(string kw)
+        async Task LoadBiliSearch(string kw, int page = 1)
         {
-            biliLoading = true; biliMsg = "正在搜索 B 站…"; Invalidate();
-            try { var r = await api.GetAsync<Dictionary<string, object>>("/api/user/bili/search?q=" + Uri.EscapeDataString(kw) + "&page=1&page_size=30"); biliItems = Arr(r, "items"); biliMsg = "搜索「" + kw + "」· " + biliItems.Count + " 条 · 点击条目 → 浏览器打开 B 站播放页"; }
+            biliLoading = true; biliMode = "search"; biliKw = kw; biliMsg = "正在搜索 B 站…"; Invalidate();
+            try
+            {
+                var r = await api.GetAsync<Dictionary<string, object>>("/api/user/bili/search?q=" + Uri.EscapeDataString(kw) + "&page=" + page + "&page_size=15");
+                biliItems = Arr(r, "items");
+                int np; int.TryParse(S(r, "num_pages"), out np); biliPages = Math.Max(1, np); biliPage = page;
+                foreach (var v in biliItems) EnsureBiliThumb(S(v, "pic"));
+                biliMsg = "搜索「" + kw + "」第 " + page + "/" + biliPages + " 页 · " + biliItems.Count + " 条 · 点卡片软件内播放";
+            }
             catch (Exception ex) { biliMsg = "搜索失败：" + ex.Message; }
             biliLoading = false; Invalidate();
+        }
+        void OpenBiliPlayer(Dictionary<string, object> v)
+        {
+            string bvid = S(v, "bvid"); if (bvid == "") return;
+            try
+            {
+                var f = new BiliPlayerForm(api, bvid, S(v, "title"));
+                if (IsHandleCreated) f.Show(this); else f.Show();
+            }
+            catch (Exception ex) { Flash("无法打开内置播放器：" + ex.Message); }
         }
         void DrawBili(Graphics g)
         {
             if (!biliLoading && biliItems.Count == 0 && biliMsg == "") { _ = LoadBili(); }
-            DrawMainHeader(g, "追番 / B 站", "客户端内看热门 / 搜索视频 · 点击条目 → 浏览器打开 B 站播放页（在线视频需浏览器）");
+            DrawMainHeader(g, "追番 / B 站", "封面卡片浏览热门 / 搜索 · 点任意视频直接在软件内播放（无需跳转浏览器）");
             float cw = VW - 232 - 32;
-            var b = new RectangleF(232, 120, 150, 38);
-            Hb.GradientPill(g, b, 19f, false, true, 4f);
-            Hb.PillText(g, "↻ 刷新热门", Hb.Title(15f), b);
+            var b = new RectangleF(232, 116, 142, 36);
+            Hb.GradientPill(g, b, 18f, false, true, 4f);
+            Hb.PillText(g, "↻ 刷新热门", Hb.Title(14.5f), b);
             AddHit("bilireload", b, () => { if (!biliLoading) _ = LoadBili(); });
-            var w = new RectangleF(392, 120, 150, 38);
+            var w = new RectangleF(384, 116, 136, 36);
             Hb.SoftPill(g, w, Color.FromArgb(255, 238, 248, 255), Hb.Sky, 1.8f, true);
             Hb.Text(g, "搜索视频", Hb.Body(14f, FontStyle.Bold), Hb.SkyInk, w, StringAlignment.Center, StringAlignment.Center);
             AddHit("bilisearch", w, SearchBiliDialog);
-            Hb.Text(g, biliMsg, Hb.Body(12.5f), Hb.Muted, new RectangleF(556, 126, VW - 590, 26));
-            float y = 168; int shown = 0;
-            foreach (var v in biliItems)
+            if (biliMode == "search" && !biliLoading)
             {
-                if (y > VH - 64) break;
-                var r = new RectangleF(232, y, cw, 46);
-                Hb.CardPanel(g, r, 18f, 3f);
-                Hb.Text(g, (shown + 1).ToString("00"), Hb.Body(11f, FontStyle.Bold), Hb.PinkInk, new RectangleF(r.X + 14, r.Y, 28, 46), StringAlignment.Center, StringAlignment.Center);
-                Hb.Text(g, S(v, "title"), Hb.Body(13f, FontStyle.Bold), Hb.TextC, new RectangleF(r.X + 48, r.Y, 580, 46), StringAlignment.Near, StringAlignment.Center);
-                Hb.Text(g, "UP：" + S(v, "author") + " · " + S(v, "duration") + " · " + S(v, "typename"), Hb.Body(11.5f), Hb.Muted, new RectangleF(r.X + 640, r.Y, 280, 46), StringAlignment.Near, StringAlignment.Center);
-                var bv = S(v, "bvid");
-                var open = new RectangleF(r.Right - 74, r.Y + 8, 64, 30);
-                Hb.FillRound(g, Hb.SoftSky, open, 15);
-                Hb.Text(g, "打开", Hb.Body(11f, FontStyle.Bold), Hb.SkyInk, open, StringAlignment.Center, StringAlignment.Center);
-                if (bv != "") AddHit("bilio:" + bv, r, () => { try { Process.Start(new ProcessStartInfo("https://www.bilibili.com/video/" + bv) { UseShellExecute = true }); } catch { } });
-                y += 50; shown++;
+                bool hasPrev = biliPage > 1;
+                var prev = new RectangleF(VW - 264, 116, 108, 36);
+                Hb.SoftPill(g, prev, Color.White, hasPrev ? Hb.Pink : Hb.LinePink, 1.6f, true);
+                Hb.Text(g, "‹ 上一页", Hb.Body(13f, FontStyle.Bold), hasPrev ? Hb.PinkInk : Hb.Muted, prev, StringAlignment.Center, StringAlignment.Center);
+                if (hasPrev) AddHit("biliprev", prev, () => { if (!biliLoading) _ = LoadBiliSearch(biliKw, biliPage - 1); });
+                bool hasNext = biliPage < biliPages;
+                var next = new RectangleF(VW - 148, 116, 108, 36);
+                Hb.SoftPill(g, next, Color.White, hasNext ? Hb.Sky : Hb.LinePink, 1.6f, true);
+                Hb.Text(g, "下一页 ›", Hb.Body(13f, FontStyle.Bold), hasNext ? Hb.SkyInk : Hb.Muted, next, StringAlignment.Center, StringAlignment.Center);
+                if (hasNext) AddHit("bilinext", next, () => { if (!biliLoading) _ = LoadBiliSearch(biliKw, biliPage + 1); });
+            }
+            float msgW = biliMode == "search" && !biliLoading ? Math.Max(80, VW - 536 - 286) : Math.Max(80, VW - 566);
+            Hb.Text(g, biliMsg, Hb.Body(12f), Hb.Muted, new RectangleF(536, 122, msgW, 26));
+            int cols = 5; float gap = 12f, top = 158f, bottomPad = 14f, textBlock = 58f;
+            float cardW = (cw - gap * (cols - 1)) / cols;
+            float coverH = cardW * 9f / 16f;
+            float cardH = coverH + textBlock;
+            int rows = Math.Max(1, (int)Math.Floor((VH - top - bottomPad + gap) / (cardH + gap)));
+            int maxCards = Math.Min(biliItems.Count, cols * rows);
+            for (int i = 0; i < maxCards; i++)
+            {
+                var v = biliItems[i]; int col = i % cols, row = i / cols;
+                float x = 232 + col * (cardW + gap), y = top + row * (cardH + gap);
+                var card = new RectangleF(x, y, cardW, cardH);
+                var cover = new RectangleF(x + 6, y + 6, cardW - 12, coverH - 2);
+                Hb.CandyShadow(g, card, 20f, 4f);
+                Hb.FillRound(g, Color.White, card, 20f);
+                using (var cg = Hb.Round(cover, 15f))
+                {
+                    var st = g.Save(); g.SetClip(cg, CombineMode.Intersect);
+                    string purl = BiliPic(S(v, "pic")); Image thumb = null;
+                    if (purl != "" && biliThumbs.TryGetValue(purl, out thumb) && thumb != null) Hb.DrawCropped(g, thumb, cover, 0.5f, 0.42f);
+                    else
+                    {
+                        using (var lb = new LinearGradientBrush(cover, Color.FromArgb(255, 255, 225, 240), Color.FromArgb(255, 221, 239, 255), 30f)) g.FillRectangle(lb, cover);
+                        Hb.Cloud(g, new RectangleF(cover.X + cover.Width * 0.34f, cover.Y + cover.Height * 0.28f, cover.Width * 0.32f, cover.Height * 0.30f), Color.FromArgb(185, 255, 255, 255));
+                    }
+                    using (var shade = new LinearGradientBrush(new RectangleF(cover.X, cover.Bottom - 40, cover.Width, 40), Color.FromArgb(0, 40, 24, 46), Color.FromArgb(120, 40, 24, 46), 90f)) g.FillRectangle(shade, cover.X, cover.Bottom - 40, cover.Width, 40);
+                    g.Restore(st);
+                }
+                float pr = Math.Min(19f, coverH * 0.19f); var pbtn = new RectangleF(cover.X + cover.Width / 2f - pr, cover.Y + cover.Height / 2f - pr - 1, pr * 2, pr * 2);
+                using (var pb = new SolidBrush(Color.FromArgb(155, 255, 255, 255))) g.FillEllipse(pb, pbtn);
+                using (var pen = new Pen(Color.FromArgb(225, 255, 255, 255), 1.6f)) g.DrawEllipse(pen, pbtn);
+                using (var tri = new SolidBrush(Hb.PinkDeep)) g.FillPolygon(tri, new[] { new PointF(pbtn.X + pr * 0.78f, pbtn.Y + pr * 0.56f), new PointF(pbtn.X + pr * 0.78f, pbtn.Y + pr * 1.44f), new PointF(pbtn.X + pr * 1.48f, pbtn.Y + pr) });
+                string dur = S(v, "duration");
+                if (dur != "")
+                {
+                    float dw = Math.Max(38f, dur.Length * 6.7f + 14f); var dpill = new RectangleF(cover.Right - dw - 6, cover.Bottom - 23, dw, 18);
+                    using (var db = new SolidBrush(Color.FromArgb(180, 44, 32, 56))) using (var dg = Hb.Round(dpill, 9f)) g.FillPath(db, dg);
+                    Hb.Text(g, dur, Hb.Body(10f, FontStyle.Bold), Color.White, dpill, StringAlignment.Center, StringAlignment.Center);
+                }
+                int maxTitle = Math.Max(8, (int)((cardW - 28) / 13.6f));
+                string title = S(v, "title"); if (title.Length > maxTitle) title = title.Substring(0, maxTitle - 1) + "…";
+                Hb.Text(g, title, Hb.Title(Math.Max(12.5f, Math.Min(14.5f, cardW * 0.068f))), Hb.TextC, new RectangleF(x + 12, y + coverH + 1, cardW - 24, 25), StringAlignment.Near, StringAlignment.Center);
+                int maxMeta = Math.Max(6, (int)((cardW - 76) / 10.8f));
+                string meta = "UP：" + S(v, "author"); if (meta.Length > maxMeta) meta = meta.Substring(0, maxMeta - 1) + "…";
+                Hb.Text(g, meta, Hb.Body(10.8f), Hb.Muted, new RectangleF(x + 12, y + coverH + 27, cardW - 72, 22), StringAlignment.Near, StringAlignment.Center);
+                var mini = new RectangleF(card.Right - 60, y + coverH + 29, 48, 20);
+                Hb.FillRound(g, Color.FromArgb(255, 255, 228, 239), mini, 10);
+                Hb.Text(g, "▶ 播放", Hb.Body(9.2f, FontStyle.Bold), Hb.PinkInk, mini, StringAlignment.Center, StringAlignment.Center);
+                var vv = v;
+                if (S(v, "bvid") != "") AddHit("biliplay:" + S(v, "bvid"), card, () => OpenBiliPlayer(vv));
+            }
+            if (biliLoading)
+            {
+                Hb.Text(g, "☁ 正在把封面搬过来…", Hb.Body(13f, FontStyle.Bold), Hb.Muted, new RectangleF(232, top + 24, cw, 30), StringAlignment.Center, StringAlignment.Center);
+            }
+            else if (biliItems.Count == 0)
+            {
+                Hb.Text(g, "还没有视频，点「↻ 刷新热门」或「搜索视频」试试～", Hb.Body(13f), Hb.Muted, new RectangleF(232, top + 24, cw, 30), StringAlignment.Center, StringAlignment.Center);
             }
         }
 
@@ -331,7 +498,7 @@ namespace LanqiaoPlay
                 new Dictionary<string, object> { { "id", "demo-m9" }, { "song", "海阔天空" }, { "singer", "Beyond" }, { "album", "乐与怒" }, { "duration", "05:25" } }
             };
 
-            biliLoading = false; biliMsg = "热门视频 · 8 条 · 点击条目 → 浏览器打开 B 站播放页（在线视频需浏览器）";
+            biliLoading = false; biliMsg = "热门视频 · 8 条 · 点封面卡片 → 软件内播放";
             biliItems = new List<Dictionary<string, object>>
             {
                 new Dictionary<string, object> { { "bvid", "BV1demo0001" }, { "title", "【手账拼贴】把春天贴进本子里｜星云手账 vol.1" }, { "author", "云朵收藏家" }, { "duration", "04:32" }, { "typename", "生活" } },
@@ -343,6 +510,9 @@ namespace LanqiaoPlay
                 new Dictionary<string, object> { { "bvid", "BV1demo0007" }, { "title", "三分钟早餐：蜜糖吐司配一杯热牛奶" }, { "author", "厨房里的云" }, { "duration", "03:05" }, { "typename", "美食" } },
                 new Dictionary<string, object> { { "bvid", "BV1demo0008" }, { "title", "晚安电台｜今天也辛苦啦，听首温柔的歌再睡吧" }, { "author", "夜航星" }, { "duration", "22:41" }, { "typename", "音乐" } }
             };
+            // 离线自检缩略图：用已收集的二次元照片展示封面卡片版式
+            lock (biliThumbs) { biliThumbs.Clear(); for (int i = 0; i < biliItems.Count; i++) { string key = "demo://" + i; var im = photoPool != null && photoPool.Length > 0 ? photoPool[i % photoPool.Length] : igHero; if (im != null) biliThumbs[key] = im; biliItems[i]["pic"] = key; } }
+            musicMsg = "随机到「晴天」· 9 首 · 点任意歌曲在软件内播放";
         }
     }
 }

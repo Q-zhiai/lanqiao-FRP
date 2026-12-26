@@ -7,12 +7,13 @@ namespace LanqiaoPlay
 {
     static class Program
     {
-    public const string Version = "0.6.4";
+    public const string Version = "0.6.5";
 
         [STAThread]
         static void Main(string[] args)
         {
             ServerConfig.Init(args);
+            try { System.Net.ServicePointManager.SecurityProtocol |= System.Net.SecurityProtocolType.Tls12 | System.Net.SecurityProtocolType.Tls11; System.Net.ServicePointManager.Expect100Continue = false; } catch { }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             if (args.Length >= 2 && args[0] == "--logo")
@@ -100,6 +101,34 @@ namespace LanqiaoPlay
                 }
                 catch (Exception ex) { try { File.WriteAllText(args[1] + ".err.txt", ex.ToString()); } catch { } }
                 finally { ServerConfig.Base = demoPrevBase; ServerConfig.Source = demoPrevSource; if (demoBackupToken != "") AutoLogin.SaveToken(demoBackupToken); }
+                return;
+            }
+            if (args.Length >= 3 && args[0] == "--bilitest")
+            {
+                // 开发自检：离屏打开内置 B 站播放器，验证 MediaPlayer 能取流并播放 >2 秒；结果写入 args[1]
+                string report = args[1]; string bvid = args[2];
+                try
+                {
+                    string tk = Environment.GetEnvironmentVariable("LQ_TEST_TOKEN") ?? "";
+                    if (tk == "") { System.IO.File.WriteAllText(report, "ERR no LQ_TEST_TOKEN"); return; }
+                    var cli = new ApiClient { Token = tk };
+                    using (var f = new BiliPlayerForm(cli, bvid, ""))
+                    {
+                        f.StartPosition = FormStartPosition.Manual; f.Location = new System.Drawing.Point(-3000, -3000);
+                        f.Show(); Application.DoEvents();
+                        var t0 = DateTime.Now; double maxPos = 0; string lastState = "";
+                        while ((DateTime.Now - t0).TotalSeconds < 22)
+                        {
+                            Application.DoEvents(); System.Threading.Thread.Sleep(100);
+                            lastState = f.DebugState; if (f.DebugPosition > maxPos) maxPos = f.DebugPosition;
+                            if (lastState.StartsWith("error:")) break;
+                            if (lastState == "playing" && maxPos > 2.5) break;
+                        }
+                        System.IO.File.WriteAllText(report, "state=" + lastState + " pos=" + maxPos.ToString("0.00") + " total=" + f.DebugTotal.ToString("0") + " title=" + f.DebugTitle + " elapsed=" + (DateTime.Now - t0).TotalSeconds.ToString("0.0"));
+                        f.Close();
+                    }
+                }
+                catch (Exception ex) { try { System.IO.File.WriteAllText(report, "ERR " + ex); } catch { } }
                 return;
             }
             if (args.Length >= 2 && args[0] == "--render")
