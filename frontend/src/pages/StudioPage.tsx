@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CircleAlert, Crop, ImagePlus, LoaderCircle, RefreshCw, RotateCcw, Save, Send, Sparkles, Upload, X } from 'lucide-react';
+import { ADMIN_THEME_EVENT } from '../lib/studioTheme';
 
 interface Field { path: string; label: string; type: string; group: string; hint?: string; min?: number; max?: number }
 interface SiteMeta { name: string; title: string; description: string; fields: Field[]; defaults: Record<string, unknown>; draftUpdatedAt?: string; publishedAt?: string }
@@ -82,6 +83,13 @@ export default function StudioPage() {
   const isChanged = (path: string) => !!doc && JSON.stringify(getPath(content, path)) !== JSON.stringify(getPath(doc.published, path));
 
   const updateValue = (path: string, value: any) => { setContent((prev: any) => setPath(prev, path, value)); setDirty(true); };
+  /** 移动端分区 chip：平滑滚到对应分组，尊重 prefers-reduced-motion */
+  const jumpToGroup = (index: number) => {
+    const el = document.getElementById('st-group-' + index);
+    if (!el) return;
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  };
 
   const saveDraft = async (silent = false) => {
     setBusy('save'); setErr('');
@@ -96,12 +104,13 @@ export default function StudioPage() {
       setDoc((d) => d ? { ...d, ...saved } : d); setDirty(false);
       const r = await jfetch<DocResp>('/api/studio/content/' + site + '/publish', { method: 'POST', body: '{}' });
       setDoc((d) => d ? { ...d, ...r, history: r.history || d.history } : d); setContent(r.draft); setDirty(false); flash('已发布上线，刷新对应页面即可看到');
+      if (site === 'admin') window.dispatchEvent(new Event(ADMIN_THEME_EVENT));
     } catch (e) { fail(e); } finally { setBusy(''); }
   };
   const rollback = async () => {
     if (!version) { setErr('请先选择一个历史版本'); return; }
     setBusy('rollback'); setErr('');
-    try { const r = await jfetch<DocResp>('/api/studio/content/' + site + '/rollback', { method: 'POST', body: JSON.stringify({ version }) }); setDoc((d) => d ? { ...d, ...r } : d); setContent(r.draft); setDirty(false); flash('已回滚到 ' + version); }
+    try { const r = await jfetch<DocResp>('/api/studio/content/' + site + '/rollback', { method: 'POST', body: JSON.stringify({ version }) }); setDoc((d) => d ? { ...d, ...r } : d); setContent(r.draft); setDirty(false); flash('已回滚到 ' + version); if (site === 'admin') window.dispatchEvent(new Event(ADMIN_THEME_EVENT)); }
     catch (e) { fail(e); } finally { setBusy(''); }
   };
   const onUpload = async (files: FileList | null) => {
@@ -135,8 +144,11 @@ export default function StudioPage() {
 
     <div className="st-grid">
       <div className="st-form">
+        {groups.length > 0 && <nav className="st-quick-jump" aria-label="表单分区快速跳转">
+          {groups.map((g, index) => <button type="button" key={g.name} onClick={() => jumpToGroup(index)}>{g.name}</button>)}
+        </nav>}
         {!doc && <div className="panel st-panel"><div className="st-empty">正在读取工作室内容…</div></div>}
-        {groups.map((g) => <section className="panel st-panel" key={g.name}>
+        {groups.map((g, index) => <section className="panel st-panel" key={g.name} id={'st-group-' + index}>
           <div className="st-group-title"><b>{g.name}</b><span className="st-group-count">{g.fields.length} 项</span><i /></div>
           <div className="st-fields">
             {g.fields.map((f) => <FieldControl key={f.path} field={f} value={getPath(content, f.path)} changed={isChanged(f.path)} onChange={(v) => updateValue(f.path, v)} onPickImage={() => setPickerFor(f.path)} />)}
@@ -187,6 +199,12 @@ export default function StudioPage() {
     </div></div>}
 
     {cropItem && <CropDialog item={cropItem} onClose={() => setCropItem(null)} onDone={async (r) => { await loadMedia(); flash('裁剪完成：' + r.name); setCropItem(null); if (pickerFor) updateValue(pickerFor, r.url); }} />}
+
+    {/* 移动端固定底部操作条：桌面端由 CSS display:none 隐藏；弹窗打开时不渲染，且 z-index(60) 低于遮罩(120)，不会盖住媒体库/裁剪弹窗 */}
+    {!pickerFor && !cropItem && <div className="st-mbar" role="group" aria-label="保存与发布快捷操作">
+      <button type="button" className={'button button-secondary button-small' + (busy === 'save' ? ' is-busy' : '')} disabled={busy !== ''} aria-busy={busy === 'save'} onClick={() => void saveDraft().catch(() => undefined)}>{busy === 'save' ? <LoaderCircle size={15} className="spin" /> : <Save size={15} />}{busy === 'save' ? '保存中…' : '保存草稿'}</button>
+      <button type="button" className={'button button-primary button-small' + (busy === 'publish' ? ' is-busy' : '')} disabled={busy !== ''} aria-busy={busy === 'publish'} onClick={() => void publish()}>{busy === 'publish' ? <LoaderCircle size={15} className="spin" /> : <Send size={15} />}{busy === 'publish' ? '发布中…' : '发布上线'}</button>
+    </div>}
   </div>;
 }
 

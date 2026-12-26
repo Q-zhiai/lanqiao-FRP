@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { BrandMark } from '../components/ui';
 import { useAuth } from '../context/AuthContext';
 import { errorMessage } from '../lib/api';
+import { ADMIN_THEME_STYLE_ID, applyAdminTheme } from '../lib/studioTheme';
 
 /** 管理端登录 · 星云控制台（D 稿：粉蓝云朵 1A + 华丽动态 2A） */
 export default function LoginPage() {
@@ -17,8 +18,14 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [site, setSite] = useState<any>(null);
   useEffect(() => {
+    let alive = true;
+    // 先套一份默认主题，避免接口返回前按钮/徽章沿用固定的旧配色；接口返回后再按 site.theme 覆盖
+    if (!document.getElementById(ADMIN_THEME_STYLE_ID)) applyAdminTheme(undefined);
     fetch('/api/studio/public/admin', { credentials: 'omit', cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null)).then((c) => { if (c && typeof c === 'object') setSite(c); }).catch(() => undefined);
+      .then((r) => (r.ok ? r.json() : null))
+      .then((c) => { if (!alive || !c || typeof c !== 'object') return; applyAdminTheme(c.theme); setSite(c); })
+      .catch(() => undefined);
+    return () => { alive = false; };
   }, []);
   const brand = site?.brand || {};
   const loginCfg = site?.login || {};

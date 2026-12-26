@@ -40,6 +40,11 @@ const fmtTime = (s?: string) => {
   try { const d = new Date(s); if (isNaN(d.getTime())) return s; return d.toLocaleString('zh-CN', { hour12: false }); } catch { return s; }
 };
 
+/** 仅移动端显示的手账风提示：表格可左右滑动；桌面端由 CSS display:none 隐藏，不影响表格结构与数据 */
+function SwipeHint() {
+  return <div className="playadmin-swipe-hint" aria-hidden="true"><i>←</i><span>左右滑动查看完整表格</span><i>→</i></div>;
+}
+
 export default function PlayAdminPage() {
   const [overview, setOverview] = useState<PlayOverview | null>(null);
   const [users, setUsers] = useState<PlayUser[]>([]);
@@ -146,6 +151,7 @@ export default function PlayAdminPage() {
         <div className="search-box"><Search size={14} /><input value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void loadAll(); }} placeholder="搜索邮箱 / 昵称 / 好友码" aria-label="搜索联机用户" /></div>
         <Button variant="secondary" size="small" onClick={() => void loadAll()}>搜索</Button>
       </div>
+      <SwipeHint />
       <div className="playadmin-table-wrap"><table className="playadmin-table">
         <thead><tr><th>ID</th><th>邮箱</th><th>昵称</th><th>好友码</th><th>状态</th><th>连接</th><th>中转流量</th><th>建房</th><th>最后活跃</th><th>注册时间</th><th></th></tr></thead>
         <tbody>
@@ -168,6 +174,7 @@ export default function PlayAdminPage() {
 
     {tab === 'rooms' && <Panel className="playadmin-panel">
       <PanelHeader title="联机房间" meta="最近 100 个（含已关闭）" />
+      <SwipeHint />
       <div className="playadmin-table-wrap"><table className="playadmin-table">
         <thead><tr><th>房间码</th><th>房间名</th><th>房主</th><th>人数</th><th>中转</th><th>状态</th><th>创建时间</th><th></th></tr></thead>
         <tbody>
@@ -204,6 +211,7 @@ export default function PlayAdminPage() {
       </Panel>
       <Panel className="playadmin-panel">
         <PanelHeader title="已上传版本" meta="最新在上；推送使用最新一条" />
+        <SwipeHint />
         <div className="playadmin-table-wrap"><table className="playadmin-table">
           <thead><tr><th>版本</th><th>文件</th><th>大小</th><th>SHA256</th><th>更新说明</th><th>上传时间</th></tr></thead>
           <tbody>

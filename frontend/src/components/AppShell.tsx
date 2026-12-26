@@ -4,6 +4,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useApiData } from '../hooks/useApiData';
 import { api } from '../lib/api';
+import { ADMIN_THEME_EVENT, ADMIN_THEME_STYLE_ID, applyAdminTheme } from '../lib/studioTheme';
 import type { Overview } from '../types';
 import { BrandMark, IconButton } from './ui';
 
@@ -32,7 +33,18 @@ export default function AppShell() {
     return () => window.clearInterval(timer);
   }, []);
   useEffect(() => {
-    fetch('/api/studio/public/admin', { credentials: 'omit', cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((c) => { if (c && typeof c === 'object') setSite(c); }).catch(() => undefined);
+    let alive = true;
+    if (!document.getElementById(ADMIN_THEME_STYLE_ID)) applyAdminTheme(undefined);
+    const loadSite = () => {
+      fetch('/api/studio/public/admin', { credentials: 'omit', cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((c) => { if (!alive || !c || typeof c !== 'object') return; applyAdminTheme(c.theme); setSite(c); })
+        .catch(() => undefined);
+    };
+    loadSite();
+    // 设计工作室发布 / 回滚管理端内容后即时重取主题色；刷新页面也会重新走这里
+    window.addEventListener(ADMIN_THEME_EVENT, loadSite);
+    return () => { alive = false; window.removeEventListener(ADMIN_THEME_EVENT, loadSite); };
   }, []);
   const sb = site?.sidebar || {};
 
