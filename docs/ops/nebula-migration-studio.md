@@ -1,4 +1,4 @@
-﻿# 岚桥 · 粉蓝云朵主题迁移与设计工作室运维手册
+# 岚桥 · 粉蓝云朵主题迁移与设计工作室运维手册
 
 更新时间：2026-12-26。面向接手维护的工程师 / 运营。
 
@@ -114,4 +114,4 @@ VPS 旧 `/opt/lanqiao` 与新版本无关：旧 `lanqiao.service` 已 `disable -
   - GitHub Release `v2.20.0` 三个资产全部与已部署版本同步：`LanqiaoPlay.exe`（3,980,288 B，v0.6.4 照片墙版）、`playd-linux-amd64`（16,711,864 B，含 userweb v2226 与磁盘优先读取）、`lanqiao-linux-amd64.tar.gz`（最终 6,753,054 B，包名 `lanqiao-v2.22.0-linux-amd64/`：bin/lanqiao + web 最终 dist + deploy + manifest）。上传后 release assets 列表核对一致。
   - 实时拓扑图（`TopologyGraph.tsx` + `styles-nebula.css`）：节点圆点/文字左移避免裁切（circle cx 300、text x317），节点名截断 7 字，字号提到 11.5px/10px/10px，粉蓝主题配色；线上实测 `ubuntu`「10 条映射」「公网入口 / frp.fmjj.top / 岚桥引擎 / frps core」清晰可读，无溢出。
   - 设计工作室媒体库新增删除：后端 `DELETE /api/studio/media/{name}`（`handleStudioMediaDelete`）与 StudioPage 媒体卡片「删除」按钮（带确认，busy 禁用，样式 `.danger`）；MCP 工具扩到 10 个（新增 `studio_upload_media` base64 上传、`studio_delete_media`、`studio_set_theme` 加入 tools/list）。已实测 MCP upload（data:image/png;base64）→ URL 200 → list_media → delete → 404；坏扩展名 `.exe` 被拒；HTTP 登录会话 DELETE 200、重复删除 400；测试文件全部清理，媒体库为空。管理端 dist `index-BFtKKCmt.css`/`index-dVtSxG7e.js` 与 lanqiao 二进制已部署 home。
-
+- **用户端移动端顶栏重新设计（2026-12-26 15:10，theme-nebula.css v13/v13b/v13c/v14，`index.html ?v=2227`）**：原窄屏隐藏了「换背景 / 下载游戏客户端 / 换模板」且无等价入口。现 ≤1024px（含手机竖屏、平板、844×390 横屏）顶栏改为两行：首行仅新 Logo + 品牌副标；第二行居中虚线快捷栏，依次为「❄ 换背景」「⤓ 下载游戏客户端」「⤆ 退出」「▱ 换模板」四个等高 28px 圆角胶囊（≤430px 隐藏用户名避免换行；320px 自动换为居中的两行，topH≈126px）。实测 390×844：sw=cw=390，topH=96，四入口一行完整可见；320×568、844×390、820×1180、1024×768 全部无横向溢出、四入口可见、0 JS 错误；桌面端不变。截图 `_archive/lanqiao-dev/win-mockups-v5/web-mobile-top-v14-390.png`、`web-mobile-top-v15-{land,1024,820}.png`。playd 已重建（16,715,960 B，sha256 `48b617aa…7f37bc`）部署，并再次替换 GitHub Release `playd-linux-amd64` 资产；部署后恢复 `/opt/wwwroot/lanqiao-user/content.json`（881 B）以免删除静态发布副本。
